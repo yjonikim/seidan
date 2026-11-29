@@ -28,11 +28,13 @@ OPTIONS
     --no-solar          use clock time for the hour branch (default: true
                         solar time = clock + longitude offset + equation
                         of time; both times are always printed)
-    --guiren a|b        noble-man day/night table (default a):
-                        a: day 甲丑 乙子 丙亥 丁亥 戊丑 己子 庚丑 辛午 壬巳 癸巳
-                           (the scheme used by the inaugural Oct 18, 2026 cast)
+    --guiren a|b        noble-man day/night table (default b):
                         b: day 甲未 乙申 丙酉 丁亥 戊丑 己子 庚丑 辛寅 壬卯 癸巳
-                           (the other common school; night = mirror pair)
+                           (house table since the Nov 7, 2026 ruling;
+                           night = mirror pair)
+                        a: day 甲丑 乙子 丙亥 丁亥 戊丑 己子 庚丑 辛午 壬巳 癸巳
+                           (the other school; used by the inaugural
+                           Oct 18, 2026 cast, kept for replaying it)
     --day-boundary midnight|zishi
                         when the day pillar flips (default midnight;
                         zishi flips at 23:00 local)
@@ -197,7 +199,7 @@ class Board:
     pass
 
 def cast(date, clock_hm, utc_off, lon, use_solar=True,
-         guiren_scheme="a", day_boundary="midnight"):
+         guiren_scheme="b", day_boundary="midnight"):
     bd = Board()
     hh, mm = clock_hm
     local = datetime.datetime(date.year, date.month, date.day, hh, mm)
@@ -513,7 +515,8 @@ def render(bd, question=None, benming=None, xingnian=None, xingnian_note=""):
 
 def selftest():
     """Validate against the inaugural Oct 18, 2026 cast (Thousand Oaks)."""
-    bd = cast(datetime.date(2026, 10, 18), (14, 17), -7.0, -118.8376)
+    bd = cast(datetime.date(2026, 10, 18), (14, 17), -7.0, -118.8376,
+              guiren_scheme="a")   # inaugural cast predates the house table
     checks = [
         ("day pillar 乙丑",   (bd.dstem, bd.dbranch) == (1, 1)),
         ("hour 未",           bd.hour == 7),
@@ -531,6 +534,17 @@ def selftest():
         ("中传 戌 is void",     bd.middle in bd.voids),
         ("hidden stems 乙丑/—/辛未",
             bd.hidden.get(1) == 1 and bd.hidden.get(10) is None and bd.hidden.get(7) == 7),
+    ]
+    # default (house) noble table, against three recorded LIC casts
+    lic = -73.94
+    n4 = cast(datetime.date(2026, 11, 4), (23, 16), -5.0, lic)
+    n5 = cast(datetime.date(2026, 11, 5), (1, 21), -5.0, lic)
+    n7 = cast(datetime.date(2026, 11, 7), (12, 54), -5.0, lic)
+    checks += [
+        ("default scheme is b",          n7.gscheme == "b"),
+        ("Nov 4 壬午 night noble 巳",     (n4.dstem, n4.dbranch, n4.gday, n4.gui) == (8, 6, "night", 5)),
+        ("Nov 5 癸未 night noble 卯",     (n5.dstem, n5.dbranch, n5.gday, n5.gui) == (9, 7, "night", 3)),
+        ("Nov 7 乙酉 day noble 申",       (n7.dstem, n7.dbranch, n7.gday, n7.gui) == (1, 9, "day", 8)),
     ]
     ok = True
     for name, passed in checks:
@@ -566,7 +580,7 @@ def main(argv):
 
     bd = cast(date, (hh, mm), utc_off, lon,
               use_solar=not opts.get("no-solar", False),
-              guiren_scheme=opts.get("guiren", "a").lower(),
+              guiren_scheme=opts.get("guiren", "b").lower(),
               day_boundary=opts.get("day-boundary", "midnight"))
 
     benming = xingnian = None

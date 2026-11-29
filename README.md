@@ -124,8 +124,11 @@ voids, hour branch from true solar time, yue jiang from the Sun's longitude,
 both plates, four lessons, the course-type cascade (all nine patterns), three
 transmissions with hidden stems and the twelve generals, and optional
 benming / xingnian overlays. School choices are documented in the file
-header. `python3 dlr.py --selftest` replays the Oct 18, 2026 inaugural board
-(15 checks). Its day pillars agree with lunar-javascript.
+header. The noble-man table defaults to scheme b (the house table since
+Nov 7, 2026); `--guiren a` gives the other school. `python3 dlr.py --selftest`
+replays the Oct 18, 2026 inaugural board under scheme a and checks the default
+table against three later casts (19 checks). Its day pillars agree with
+lunar-javascript.
 
 ## tree.js — partnership screen
 
