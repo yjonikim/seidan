@@ -167,11 +167,70 @@ const FIX = ["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female"]
     let sub = "", subEnd = 0;
     if (!major[0].includes("Node")) { const si = seven.findIndex(x => x[0] === major[0]); let sacc = mStart;
       for (let k = 0; k < 7; k++) { const [pl, yrs] = seven[(si + k) % 7]; const len = major[1] * yrs / 70; if (a2 < sacc + len) { sub = pl; subEnd = sacc + len; break; } sacc += len; } }
-    return [major[0], sub, mStart, mStart + major[1], subEnd]; };
+    const c0 = 75 * Math.round((ageY - a2) / 75);   /* the dates carry the cycle offset (fixed after the old code, which printed first-cycle dates past 75) */
+    return [major[0], sub, c0 + mStart, c0 + mStart + major[1], c0 + subEnd]; };
   let same = true;
   for (const isDay of [true, false]) for (let a = 0; a < 150; a += 0.0137) { const o = old(isDay, a), f = X.firdariaAt(isDay, a);
     if (o[0] !== f.major || (o[1] || null) !== f.sub || o[2] !== f.mStart || o[3] !== f.mEnd || (o[1] && Math.abs(o[4] - f.subEnd) > 1e-9)) { same = false; console.log("  differs at", isDay, a, o, f); break; } }
-  ok(same, "firdariaAt() default = the previous in-line code at 21,900 ages (day and night)");
+  ok(same, "firdariaAt() default = the previous in-line code (plus the cycle offset) at 21,900 ages (day and night)");
+
+  /* past age 75 the cycle repeats and the dates carry the offset: cycle n starts at birth + 75n years.
+     Hand arithmetic. Day (both node orders): Sun 0-10 Venus -18 Mercury -31 Moon -40 Saturn -51 Jupiter -63 Mars -70 NNode -73 SNode -75.
+     Night, nodes middle: Moon 0-9 Saturn -20 Jupiter -32 Mars -39 NNode -42 SNode -44 Sun -54 Venus -62 Mercury -75.
+     Night, nodes end: ... Mars 32-39 Sun -49 Venus -57 Mercury -70 NNode -73 SNode -75.
+       74.9 day: SNode 73-75. night middle: Mercury 62-75, last sub Venus from 75 - 13x8/70 = 73.514286 (prop) or 75 - 13/7 = 73.142857 (equal).
+       75.0 / 75.5: day Sun 75-85, sub Sun until 75 + 10x10/70 = 76.428571 (prop) or 75 + 10/7 (equal, the same);
+                    night Moon 75-84, sub Moon until 75 + 9x9/70 = 76.157143 (prop) or 75 + 9/7 = 76.285714 (equal).
+       110 (35 in cycle 2): day Moon 106-115; prop subs Moon 1.157143, Saturn 1.414286, Jupiter 1.542857 -> Jupiter 108.571429-110.114286;
+                    equal 9/7 each -> the fourth, Mars, 109.857143-111.142857.
+                    night middle: Mars 107-114; prop Mars .7 Sun 1 Venus .8 Mercury 1.3 -> Mercury 109.5-110.8; equal one year each -> Mercury 110-111.
+                    night end: Mars 107-114, the same subs.
+       151 (1 in cycle 3): day Sun 150-160, sub Sun until 151.428571; night Moon 150-159, sub Moon until 151.157143 (prop) / 151.285714 (equal). */
+  {
+    const T = [
+      [true, "middle", 74.9, "proportional", "SNode", null, 73, 75, 0], [true, "end", 74.9, "equal", "SNode", null, 73, 75, 0],
+      [true, "middle", 75.0, "proportional", "Sun", "Sun", 75, 85, 75 + 100 / 70], [true, "middle", 75.0, "equal", "Sun", "Sun", 75, 85, 75 + 10 / 7],
+      [true, "end", 75.5, "proportional", "Sun", "Sun", 75, 85, 75 + 100 / 70], [true, "middle", 75.5, "equal", "Sun", "Sun", 75, 85, 75 + 10 / 7],
+      [true, "middle", 110, "proportional", "Moon", "Jupiter", 106, 115, 106 + 9 * (9 + 11 + 12) / 70], [true, "end", 110, "equal", "Moon", "Mars", 106, 115, 106 + 4 * 9 / 7],
+      [true, "middle", 151, "proportional", "Sun", "Sun", 150, 160, 150 + 100 / 70], [true, "end", 151, "equal", "Sun", "Sun", 150, 160, 150 + 10 / 7],
+      [false, "middle", 74.9, "proportional", "Mercury", "Venus", 62, 75, 75], [false, "middle", 74.9, "equal", "Mercury", "Venus", 62, 75, 75],
+      [false, "end", 74.9, "proportional", "SNode", null, 73, 75, 0], [false, "end", 74.9, "equal", "SNode", null, 73, 75, 0],
+      [false, "middle", 75.0, "proportional", "Moon", "Moon", 75, 84, 75 + 81 / 70], [false, "end", 75.0, "equal", "Moon", "Moon", 75, 84, 75 + 9 / 7],
+      [false, "middle", 75.5, "equal", "Moon", "Moon", 75, 84, 75 + 9 / 7], [false, "end", 75.5, "proportional", "Moon", "Moon", 75, 84, 75 + 81 / 70],
+      [false, "middle", 110, "proportional", "Mars", "Mercury", 107, 114, 110.8], [false, "middle", 110, "equal", "Mars", "Mercury", 107, 114, 111],
+      [false, "end", 110, "proportional", "Mars", "Mercury", 107, 114, 110.8], [false, "end", 110, "equal", "Mars", "Mercury", 107, 114, 111],
+      [false, "middle", 151, "proportional", "Moon", "Moon", 150, 159, 150 + 81 / 70], [false, "end", 151, "equal", "Moon", "Moon", 150, 159, 150 + 9 / 7],
+    ];
+    const near = (x, y) => Math.abs(x - y) < 1e-9;
+    for (const [isDay, nodes, age, subs, major, sub, ms, me, se] of T) {
+      const f = X.firdariaAt(isDay, age, { subs, nodes }), tag = `${isDay ? "day" : "night"}/${subs}/${nodes} age ${age}`;
+      ok(f.major === major && f.sub === sub && near(f.mStart, ms) && near(f.mEnd, me) && (sub === null || near(f.subEnd, se)) && f.cycles === Math.floor(age / 75),
+        `${tag}: ${major}${sub ? "/" + sub : ""} ${ms}-${me}${sub ? " sub until " + se.toFixed(6) : ""} (got ${f.major}/${f.sub} ${f.mStart}-${f.mEnd} sub ${f.subStart}-${f.subEnd}, cycles ${f.cycles})`);
+      if (age === 110) {   /* 74.9 + 35.1 is in cycle 1 too: same lord, same offset */
+        const sub0 = X.firdariaAt(isDay, age - 75, { subs, nodes });
+        ok(sub0.major === f.major && sub0.sub === f.sub && near(sub0.mStart + 75, f.mStart) && near(sub0.subStart + 75, f.subStart) && near(sub0.subEnd + 75, f.subEnd), `${tag}: the age-35 period moved by exactly 75 years`);
+      }
+    }
+    /* contiguity: every period, major and sub, starts where the last one ended, through 75 and 150, in all four conventions */
+    for (const isDay of [true, false]) for (const subs of ["proportional", "equal"]) for (const nodes of ["middle", "end"]) {
+      const o = { subs, nodes }, tag = `${isDay ? "day" : "night"}/${subs}/${nodes}`;
+      let prev = null, good = true, crossed = 0;
+      for (let a = 0; a < 160 && good; a += 0.01) {
+        const f = X.firdariaAt(isDay, a, o);
+        if (!(f.mStart <= a + 1e-9 && a < f.mEnd + 1e-9) || (f.sub && !(f.subStart <= a + 1e-9 && a < f.subEnd + 1e-9))) { good = false; console.log("  outside its period", tag, a, f); }
+        if (prev && prev.mStart !== f.mStart) { if (!near(prev.mEnd, f.mStart)) { good = false; console.log("  gap", tag, a, prev, f); } if (near(f.mStart % 75, 0)) crossed++; }
+        else if (prev && f.sub && prev.sub && prev.subStart !== f.subStart && !near(prev.subEnd, f.subStart)) { good = false; console.log("  sub gap", tag, a, prev, f); }
+        prev = f;
+      }
+      ok(good && crossed === 2, `${tag}: periods contiguous from birth to 160, across the 75 and 150 boundaries (${crossed} crossings)`);
+      const e = X.firdariaAt(isDay, 74.999999, o), s = X.firdariaAt(isDay, 75, o);
+      ok(near(e.mEnd, 75) && near(s.mStart, 75) && (!e.sub || near(e.subEnd, 75)) && near(s.subStart, 75), `${tag}: the last period of cycle 1 ends at 75 where cycle 2 begins`);
+    }
+    /* CLI: day chart born 1903-06-21. At 75.5 Sun / Sun 1978.06-1988.06, sub until 76.4286 y = 1979.11; at 110.0 Moon / Jupiter 2009.06-2018.06, sub until 110.1143 y = 2013.08 */
+    ok(fir(DAY, "--asof", "1978-12-21") === "Firdaria: Sun / Sun — major 1978.06–1988.06, sub until 1979.11  [nodes follow Mars; subs ×yrs/70]", "day age 75.5, second-cycle dates: " + fir(DAY, "--asof", "1978-12-21"));
+    ok(fir(DAY, "--asof", "2013-06-21") === "Firdaria: Moon / Jupiter — major 2009.06–2018.06, sub until 2013.08  [nodes follow Mars; subs ×yrs/70]", "day age 110, second-cycle dates: " + fir(DAY, "--asof", "2013-06-21"));
+    ok(fir(DAY, "--asof", "1978-06-01") === "Firdaria: SNode — major 1976.06–1978.06  [nodes follow Mars; subs ×yrs/70]", "day age 74.95, still the first cycle: " + fir(DAY, "--asof", "1978-06-01"));
+  }
 }
 
 /* ================= 4. default output: fixture byte-identical apart from the listed additions ================= */

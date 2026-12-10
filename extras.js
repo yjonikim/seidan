@@ -181,10 +181,11 @@ function firdariaPeriods(isDay, opt) {   /* opt: { subs: "proportional"|"equal",
   }
   return out;
 }
-function firdariaAt(isDay, ageY, opt) {  /* -> { major, years, mStart, mEnd, sub (or null), subStart, subEnd, cycles }; ages inside the 75-year cycle */
+function firdariaAt(isDay, ageY, opt) {  /* -> { major, years, mStart, mEnd, sub (or null), subStart, subEnd, cycles }; ages from birth (cycle n starts at age 75n) */
   const a = ageY % 75, P = firdariaPeriods(isDay, opt), p = P.find(x => a < x.end) || P[P.length - 1];
   const s = p.subs.find(x => a < x.end) || null;
-  return { major: p.lord, years: p.years, mStart: p.start, mEnd: p.end, sub: s ? s.lord : null, subStart: s ? s.start : 0, subEnd: s ? s.end : 0, cycles: Math.floor(ageY / 75) };
+  const cycles = Math.round((ageY - a) / 75), c0 = 75 * cycles;   /* from the remainder itself, so cycle and period never disagree */
+  return { major: p.lord, years: p.years, mStart: c0 + p.start, mEnd: c0 + p.end, sub: s ? s.lord : null, subStart: s ? c0 + s.start : 0, subEnd: s ? c0 + s.end : 0, cycles };
 }
 function firdariaLabel(isDay, opt) {     /* the convention tag printed with the firdaria line */
   const o = opt || {};
