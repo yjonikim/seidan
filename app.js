@@ -398,7 +398,7 @@
       for (const ly of fly.layers)
         fh += ly.inEffect
           ? `<tr><td>${LABEL[ly.key]}</td><td>${g(ly.gz)}</td><td>${ly.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(ly.palace)}</td></tr>`
-          : `<tr><td>${LABEL[ly.key]}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
+          : `<tr><td>${LABEL[ly.key]}</td><td colspan="3">none in effect (${fly.beforeBirth ? "before birth" : `past the last ${g("\u5927\u9650")}`})</td></tr>`;   /* the reason the CLI prints too */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
     } catch (err) { $("zwFlyOut").innerHTML = ""; }
     const center = document.createElement("div");

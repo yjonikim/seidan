@@ -454,7 +454,14 @@ if (site) {
       ok(sA === cA, `${tag}: site BaZi extras are the CLI's lines`); }
     ok(/not born yet as of 2026-12-09, no phase applies/.test(txt.panchOut) && !/ACTIVE/.test(txt.panchOut), `${tag}: site Sadhe Sati gives no verdict`);
     ok(/\(not born yet as of 2026-12-09, listed from birth\)/.test(txt.dashaOut), `${tag}: site Vimshottari note`);
-    ok(/Decade 大限none in effect on this date/.test(txt.zwFlyOut), `${tag}: site flying 四化 has no decade`);
+    ok(/Decade 大限none in effect \(before birth\)/.test(txt.zwFlyOut), `${tag}: site flying 四化 has no decade, and says why`);
+  }
+  /* past the last 大限 (born 1903, as of 2026-12-09): the site gives the reason the CLI gives, 大限 glossed as elsewhere on the site */
+  if (site) {
+    const c = ["1903-06-10", "06:00", "+0", "+0", "53.4", "-2.98", "male"], err = site.calc(c, ASOF), out = cli([...c, "--asof", ASOF, "--only", "zwds", "--fly", ASOF]);
+    const html = site.$("zwFlyOut").innerHTML;
+    ok(!err && /^Decadal 大限: none in effect \(2026-12-09 is past the last 大限\)$/m.test(out) &&
+      /<td colspan="3">none in effect \(past the last 大限<span class="gl">decade<\/span>\)<\/td>/.test(html), `site flying 四化 past the last 大限: ${(html.match(/none in effect[^<]*(<span[^>]*>[^<]*<\/span>)?[^<]*/) || [""])[0]}`);
   }
   ok(n === 36, "unborn sweep: 36 charts (6 places x 1 day / 1 year / 50 years x 2 times)");
   /* and the day of birth itself, and the day after, are born: marks come back */
