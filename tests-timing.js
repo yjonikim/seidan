@@ -274,7 +274,7 @@ function makeSite() {
   const localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
   const win = { document, localStorage, console, Date, Math, JSON, Promise, setTimeout, clearTimeout, Uint8Array, Uint32Array, TextEncoder,
     confirm: () => true, alert: () => {}, getComputedStyle: () => ({ getPropertyValue: () => "" }), Image: function () {}, Blob: function () {}, URL: { createObjectURL: () => "", revokeObjectURL: () => {} },
-    navigator: {}, crypto: crypto.webcrypto, Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB };
+    navigator: {}, crypto: crypto.webcrypto, Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB, SeidanJyotish: require("./core-jyotish.js") };
   win.window = win;
   localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
   localStorage.setItem("calculador.gloss", "off");

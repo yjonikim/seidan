@@ -518,68 +518,23 @@ if (flyDate) {
 
 /* ---- Jyotish (sidereal, Lahiri) ---- */
 if (want("jyotish")) {
-  const RASI = ["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya",
-                "Tula","Vrischika","Dhanu","Makara","Kumbha","Meena"];
-  const NAKS = ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha",
-                "Magha","P.Phalguni","U.Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha",
-                "Mula","P.Ashadha","U.Ashadha","Shravana","Dhanishta","Shatabhisha","P.Bhadrapada","U.Bhadrapada","Revati"];
-  const DASHA = [["Ketu",7],["Venus",20],["Sun",6],["Moon",10],["Mars",7],["Rahu",18],["Jupiter",16],["Saturn",19],["Mercury",17]];
-  const AB = { Lagna:"As", Sun:"Su", Moon:"Mo", Mars:"Ma", Mercury:"Me",
-               Jupiter:"Ju", Venus:"Ve", Saturn:"Sa", Rahu:"Ra", Ketu:"Ke" };
-  const jt = (ut.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-  /* Lahiri: mean ayanamsa (Swiss Ephemeris SIDM_LAHIRI, 23.8570924 at J2000) plus nutation in longitude, so it
-     can be taken off true-of-date tropical longitudes. The mean node is a mean-equinox point: mean ayanamsa only. */
-  const ayanMean = 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600;
-  const ayan = ayanMean + A.e_tilt(A.MakeTime(ut)).dpsi / 3600;
-  const mnode = ((125.04452 - 1934.136261 * jt + 0.0020708 * jt * jt) % 360 + 360) % 360;
-  const sid = (L) => ((L - ayan) % 360 + 360) % 360;
-  const rahuL = ((mnode - ayanMean) % 360 + 360) % 360;
-  const fmtS = (L) => { const s = Math.floor(L / 30), tm = Math.min(Math.round((L - s * 30) * 60), 1799);  /* whole minutes; never 60′, never 30° */
-    return `${String(Math.floor(tm / 60)).padStart(2)}\u00B0${String(tm % 60).padStart(2, "0")}\u2032 ${RASI[s]}`; };
-  const nakOf = (L) => { const w = 360 / 27, i = Math.floor(L / w);
-    return { i, name: NAKS[i], pada: Math.floor((L % w) / (w / 4)) + 1,
-             lord: DASHA[i % 9][0], frac: (L % w) / w }; };
-  const nav9 = (L) => Math.floor(L / (10 / 3)) % 12;
-  const lagna = sid(asc), lagnaS = Math.floor(lagna / 30);
-  const gs = [{ body: "Lagna", lon: lagna }];
-  for (const b of ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"]) {
-    const r = rows.find(x => x.body === b);
-    gs.push({ body: b, lon: sid(r.lon), rx: r.rx });
-  }
-  gs.push({ body: "Rahu", lon: rahuL, rx: true },
-          { body: "Ketu", lon: (rahuL + 180) % 360, rx: true });
-  const atm = Math.round(ayan * 60), am = Math.floor(atm / 60), amin = atm % 60;
-  console.log(`\n=== JYOTISH (Lahiri ayanamsa ${am}\u00B0${String(amin).padStart(2,"0")}\u2032, mean-node Rahu, whole-sign) ===`);
-  for (const g of gs) {
-    const s = Math.floor(g.lon / 30), h = ((s - lagnaS + 12) % 12) + 1;
-    const n = nakOf(g.lon);
-    console.log(`${g.body.padEnd(8)} ${fmtS(g.lon)}  H${String(h).padEnd(3)} ${n.name} (${n.pada}) [${n.lord}]  D9 ${RASI[nav9(g.lon)]}${g.rx && g.body !== "Lagna" ? "  Rx" : ""}`);
-  }
-  {
-    /* ---- vargas (Parashara): sign index per division for a sidereal longitude ---- */
-    const VARGA_ORDER = ["D1", "D2", "D3", "D4", "D7", "D9", "D10", "D12", "D30"];
-    const RASI3 = ["Mes", "Vrs", "Mit", "Kar", "Sim", "Kan", "Tul", "Vrc", "Dha", "Mak", "Kum", "Mee"];
-    function vargaSigns(L) {
-      const s = Math.floor(L / 30), d = L - s * 30, odd = s % 2 === 0;        /* Aries (index 0) is an odd sign */
-      const part = (n) => Math.min(n - 1, Math.floor(d / (30 / n) + 1e-9));
-      return {
-        D1: s,
-        D2: (d < 15) === odd ? 4 : 3,                                         /* hora: Sun's = Leo, Moon's = Cancer */
-        D3: (s + 4 * part(3)) % 12,                                           /* drekkana: 1st, 5th, 9th */
-        D4: (s + 3 * part(4)) % 12,                                           /* chaturthamsa: 1st, 4th, 7th, 10th */
-        D7: (s + (odd ? 0 : 6) + part(7)) % 12,                               /* saptamsa: odd from itself, even from the 7th */
-        D9: Math.floor(L / (10 / 3)) % 12,                                    /* navamsa */
-        D10: (s + (odd ? 0 : 8) + part(10)) % 12,                             /* dasamsa: odd from itself, even from the 9th */
-        D12: (s + part(12)) % 12,                                             /* dwadasamsa: from itself */
-        D30: (odd ? [0, 10, 8, 2, 6] : [1, 5, 11, 9, 7])[[5, 10, 18, 25, 30].findIndex((e, i) => d < (odd ? e : [5, 12, 20, 25, 30][i]))],  /* trimsamsa: unequal parts ruled by Ma Sa Ju Me Ve (odd) / Ve Me Ju Sa Ma (even) */
-      };
-    }
-    console.log(`Vargas (Parashara):  ${VARGA_ORDER.map(v => v.padEnd(4)).join(" ")}`);
-    for (const g of gs) { const v = vargaSigns(g.lon);
-      console.log(`  ${g.body.padEnd(18)} ${VARGA_ORDER.map(k => RASI3[v[k]].padEnd(4)).join(" ")}${v.D1 === v.D9 ? " vargottama" : ""}`); }
-    if (full) { for (const line of X.higherVargaLines(gs, RASI3)) console.log(line);   /* D16-D60, shared with the site (extras.js vargaSign) */
-      console.log(X.vimsopakaLine(gs)); }
-  }
+  /* every formula and rule of this section is in core-jyotish.js, shared with the site; this block only formats */
+  const J = require("./core-jyotish.js");
+  const j = J.compute(A, { ut, rows, asc, mc, lat, lon, clockoff, date, asof: asofD, unborn, satNow: bodyLon("Saturn", asofD) }, "plain");
+  const RASI = J.RASI, RASI3 = J.RASI3, DASHA = J.DASHA, AB = J.GRAHA_AB, nakOf = J.nakOf;
+  const gs = j.grahas, lagnaS = j.lagnaSign, ayan = j.ayan;
+  const fmtS = (L) => { const q = J.sidDegMin(L);   /* whole minutes; never 60′, never 30° */
+    return `${String(q.deg).padStart(2)}°${String(q.min).padStart(2, "0")}′ ${RASI[q.sign]}`; };
+  const [am, amin] = J.ayanDegMin(ayan);
+  console.log(`\n=== JYOTISH (Lahiri ayanamsa ${am}°${String(amin).padStart(2,"0")}′, mean-node Rahu, whole-sign) ===`);
+  for (const g of gs)
+    console.log(`${g.body.padEnd(8)} ${fmtS(g.lon)}  H${String(g.house).padEnd(3)} ${g.nak.name} (${g.nak.pada}) [${g.nak.lord}]  D9 ${RASI[g.nav]}${g.rx && g.body !== "Lagna" ? "  Rx" : ""}`);
+  /* vargas (Parashara): the D1-D30 table, then D16-D60 and Vimsopaka with --full; one set of rules (core-jyotish.js vargaSignAt) */
+  console.log(`Vargas (Parashara):  ${J.VARGA_ORDER.map(v => v.padEnd(4)).join(" ")}`);
+  for (const v of j.vargas)
+    console.log(`  ${v.body.padEnd(18)} ${J.VARGA_ORDER.map(k => RASI3[v.signs[k]].padEnd(4)).join(" ")}${v.vargottama ? " vargottama" : ""}`);
+  if (full) { for (const line of X.higherVargaLines(gs, RASI3)) console.log(line);   /* D16-D60, shared with the site (extras.js vargaSign) */
+    console.log(X.vimsopakaLine(gs)); }
   for (const line of X.charaKarakas(gs, karakaScheme === "8" ? 8 : 7)) console.log(line);   /* --karakas 8 adds Rahu and Pitrikaraka */
   for (const line of X.ashtakavarga(gs, avVariant)) console.log(line);   /* --av, validated with the other options */
   { /* shadbala (shadbala.js). --sb takes a comma list of convention switches; --full adds the sub-parts */
