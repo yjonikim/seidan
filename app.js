@@ -867,7 +867,8 @@
     for (const id of ["synA", "synB"]) {
       const sel = $(id), keep = sel.value; sel.innerHTML = "";
       for (const n of names) { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); }
-      if (names.includes(keep)) sel.value = keep;
+      /* B must not stay on A's chart once a second chart exists (with one saved chart both selects start on it) */
+      if (names.includes(keep) && !(id === "synB" && names.length > 1 && keep === $("synA").value)) sel.value = keep;
       else if (id === "synB" && names.length > 1) sel.value = names.find(n => n !== $("synA").value);
     }
   }
