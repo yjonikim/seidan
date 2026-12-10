@@ -92,18 +92,19 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
 
 /* ---------- (b) --gloss off: byte-identical to the build before this change, bar the ◀身 line ---------- */
 {
-  const BEFORE = [   /* sha256 of chart.js --only bazi,zwds output at commit 8502c8a (before --gloss and the Body mark) */
-    [[...FIX, "--asof", "2026-12-09"], "009e4bb09b2b0d640dd9e9b91d11f9fdbb693689982b1735bdac6e7c74a2b137"],
-    [[...FIX, "--asof", "2026-12-09", "--full", "--fly", "2026-12-09"], "d2c8c3b211007aea461196ae00fa68e7937eeb44026ddda7cce3b29003c19a33"],
-    [["1975-03-21", "06:30", "-5", "-5", "40.7128", "-74.006", "male", "--asof", "2026-12-09"], "48e53793ea83989041ff58564758819febeb4ce6d10e95943203476604ab5f1e"],
-    [["2001-11-05", "23:40", "+1", "+1", "48.8566", "2.3522", "female", "--asof", "2030-06-01", "--full"], "2391940130654390d5d68e7f15a01f3cce4afcfb768e45718855e21bde403b87"],
-    [["1962-02-04", "12:10", "+8", "+8", "22.3193", "114.1694", "male", "--asof", "2026-12-09", "--fly", "2027-03-01"], "81dc4da63ed7aa17d8f946f0af74b5e38b194c84608828d02268c17f70877681"],
+  const BEFORE = [   /* sha256 of chart.js --only bazi,zwds output at commit 8502c8a (before --gloss and the Body mark), with the
+                         "(luck ...)" tag cut from the Years ahead lines (that label now follows the luck pillar's real start date) */
+    [[...FIX, "--asof", "2026-12-09"], "4c596fa1151773da41dbed2084b2be4e06a443fe66888da75d995822b8afd516"],
+    [[...FIX, "--asof", "2026-12-09", "--full", "--fly", "2026-12-09"], "1722ec421690a7bc87f916cc9c18dc304a682036c5dfdef471c10b4c2cefe1af"],
+    [["1975-03-21", "06:30", "-5", "-5", "40.7128", "-74.006", "male", "--asof", "2026-12-09"], "60ce020cafdeca66281fc18841204eadfb4743c2102c8420f9b06c21014467b0"],
+    [["2001-11-05", "23:40", "+1", "+1", "48.8566", "2.3522", "female", "--asof", "2030-06-01", "--full"], "9c624d3f020f37fa992cd2052349e9ca88a9766430ccb08ff2ff86ff1cbec7b1"],
+    [["1962-02-04", "12:10", "+8", "+8", "22.3193", "114.1694", "male", "--asof", "2026-12-09", "--fly", "2027-03-01"], "bb7b6376788f32de7295148a55fceb89560c426e1fcc36e0fb4e25a16e5ba41d"],
   ];
   for (const [args, sha] of BEFORE) {
     /* hashed over the BaZi and ZWDS sections only (--only bazi,zwds): the Western, timing and Jyotish sections changed for other reasons in the same release */
     const out = cli([...args, "--only", "bazi,zwds"]), marked = out.split("\n").filter(l => l.includes("◀身"));
     ok(`(b) ${args.slice(0, 2).join(" ")} ${args.slice(7).join(" ")}: exactly one ◀身 line, at the end of a palace line`, marked.length === 1 && /^\S\S \S+\s.* ◀身$/.test(marked[0]), marked);
-    const restored = out.replace(" ◀身\n", "\n");
+    const restored = out.replace(" ◀身\n", "\n").replace(/^(  \d{4} \S+ \S+) \(luck [^)]*\):/gm, "$1:");
     ok(`(b) ${args.slice(0, 2).join(" ")} ${args.slice(7).join(" ")}: otherwise byte-identical to before`, crypto.createHash("sha256").update(restored).digest("hex") === sha);
   }
   const fx = cli([...FIX, "--only", "zwds"]).split("\n");
@@ -184,6 +185,32 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   ok("(e) fixture, 2026-12-09: 丙辰, as before", luck("2026-12-09") === "丙辰 2022");
   ok("(e) fixture, 1992-01-15 (before the first pillar starts): no current pillar", luck("1992-01-15") === null, luck("1992-01-15"));
   ok("(e) fixture, 1992-05-08: first pillar 己未", luck("1992-05-08") === "己未 1992", luck("1992-05-08"));
+  /* the "Years ahead" lines name the luck pillar in effect at that year's 立春, and the handover when another starts before the next 立春.
+     Fixture: 丙辰 2022-05-08 to 2032-05-08, then 乙卯; the first pillar 己未 starts 1992-05-08 (立春 falls on 3-5 February) */
+  const ahead = (asof, extra) => cli([...FIX, "--asof", asof, "--only", "bazi", ...(extra || [])]).split("\n").filter(l => /^  \d{4} /.test(l)).map(l => l.split(":")[0]);
+  const a31 = ahead("2031-06-01");
+  ok("(e) Years ahead from 2031-06-01: 2032 starts in 丙辰 and hands over to 乙卯 in 2032-05; 2033-2036 are 乙卯",
+    a31.join("|") === "  2032 壬子 正印 (luck 丙辰, then 乙卯 from 2032-05)|  2033 癸丑 偏印 (luck 乙卯)|  2034 甲寅 劫财 (luck 乙卯)|  2035 乙卯 比肩 (luck 乙卯)|  2036 丙辰 伤官 (luck 乙卯)", a31);
+  ok("(e) Years ahead with --gloss: the pillars glossed as elsewhere", ahead("2031-06-01", ["--gloss"])[0] === "  2032 壬子 Ren-Rat 正印 Direct Resource (luck 丙辰 Bing-Dragon, then 乙卯 Yi-Rabbit from 2032-05)", ahead("2031-06-01", ["--gloss"])[0]);
+  const a90 = ahead("1990-06-01");
+  ok("(e) Years ahead before the first pillar: no label, then the first pillar from its start month, then that pillar",
+    a90.map(l => l.replace(/^  (\d{4}) \S+ \S+ ?/, "$1")).join("|") === "1991|1992(luck 己未 from 1992-05)|1993(luck 己未)|1994(luck 己未)|1995(luck 己未)", a90);
+  /* the year line follows the pillar at 立春, not the calendar year: 2022 (丙辰 from 2022-05-08) opens in 丁巳 */
+  ok("(e) Years ahead, 2022: opens in 丁巳 and hands over to 丙辰 (the old label credited 丙辰 with all of 2022)", ahead("2021-06-01")[0].endsWith("(luck 丁巳, then 丙辰 from 2022-05)"), ahead("2021-06-01")[0]);
+  /* synthetic charts: each handover month is a real luck start date, and falls between that year's 立春 and the next */
+  {
+    let checked = 0, bad = [];
+    for (let i = 0; i < 40; i++) {
+      const y = 1930 + ri(90), mo = 1 + ri(12), d = 1 + ri(28), hh = ri(24), mm = ri(60), off = ri(25) - 12, so = (off >= 0 ? "+" : "") + off;
+      const args = [`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`, `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`, so, so, (ri(120) - 60).toFixed(2), (off * 15).toFixed(2), i % 2 ? "male" : "female"];
+      const out = cli([...args, "--asof", `${y + 3 + ri(60)}-06-01`, "--only", "bazi"]);
+      for (const l of out.split("\n").filter(l => /^  \d{4} .*\(luck /.test(l))) {
+        const m = l.match(/^  (\d{4}) \S+ \S+ \(luck (?:(\S\S), then )?(\S\S)(?: from (\d{4})-(\d\d))?\)/); if (!m || (m[2] && !m[4])) { bad.push(l); continue; }
+        if (m[4]) { checked++; const yr = +m[4], mon = +m[5]; if (!((yr === +m[1] && mon >= 2) || (yr === +m[1] + 1 && mon <= 2)) || m[2] === m[3]) bad.push(l); }
+      }
+    }
+    ok(`(e) Years ahead handovers on 40 synthetic charts fall inside their 立春 year (${checked} handovers)`, bad.length === 0 && checked > 0, bad.slice(0, 3));
+  }
   /* the helper itself, against lunar-javascript's own start date, on synthetic charts */
   let n = 0, good = 0, janFlips = 0;
   for (let i = 0; i < 300; i++) {

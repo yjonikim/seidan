@@ -379,9 +379,12 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
     L.push(`Years ahead (year pillar from Li Chun, against the natal pillars${unborn ? "; listed from the birth year" : ""}):`);
     for (let k = 1; k <= 5; k++) {
       const yy = unborn ? o.ct.y + k - 1 : asY + k, gz = lib.Solar.fromYmd(yy, 6, 15).getLunar().getYearInGanZhiByLiChun(), god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
-      const lk = yun.getDaYun().filter(p => p.getGanZhi()).find(p => yy >= p.getStartYear() && yy < p.getStartYear() + 10);
+      /* the luck pillar in effect at this year's 立春 (by its real start date), and the one that takes over before the next 立春, if any */
+      const jq = lib.Solar.fromYmd(yy, 6, 15).getLunar().getJieQiTable(), lc = jq["立春"].toYmd(), lcNext = jq["LI_CHUN"].toYmd();
+      const lk = currentLuck(yun, lc), nx = luckPillars(yun).find(x => x.start > lc && x.start < lcNext);
+      const lkTag = lk ? `luck ${gl(lk.pillar.getGanZhi())}${nx ? `, then ${gl(nx.pillar.getGanZhi())} from ${nx.start.slice(0, 7)}` : ""}` : nx ? `luck ${gl(nx.pillar.getGanZhi())} from ${nx.start.slice(0, 7)}` : "";
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `${n}: ${r.join("; ")}`);
-      L.push(`  ${yy} ${gl(gz)} ${gl(god)}${lk ? ` (luck ${gl(lk.getGanZhi())})` : ""}: ${hits.length ? hits.join(" | ") : "quiet against the natal pillars"}`);
+      L.push(`  ${yy} ${gl(gz)} ${gl(god)}${lkTag ? ` (${lkTag})` : ""}: ${hits.length ? hits.join(" | ") : "quiet against the natal pillars"}`);
     }
   }
   return L;
