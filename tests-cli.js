@@ -323,7 +323,7 @@ async function regressions() {
   const tree = (...a) => run([path.join(DIR, "tree.js"), ...a]);
   await good("14 tree valid run with --self", tree(...C2, "--name", "Q2", "--self", C.join(" ")));
   r = await good("14 tree polar subject: no 'nullth' houses", tree(...C2, "--self", "1985-12-21 12:00 +1 +1 78.2 15.6 female"));
-  ok("14 tree polar subject prints n/a for Placidus", /n\/a Placidus/.test(r.out));
+  ok("14 tree polar subject prints a Porphyry house, not n/a", /\d(st|nd|rd|th) Porphyry/.test(r.out) && !/n\/a/.test(r.out));
   await bad("14 tree --self with unknown time (screen needs her houses)", tree(...C2, "--self", [C[0], "-", ...C.slice(2)].join(" ")));
   await bad("14 tree bad --self crashed before the usage check", tree(...C2, "--self", "garbage"));
   await bad("14 tree unknown option", tree(...C2, "--bogus"));

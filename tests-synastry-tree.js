@@ -19,6 +19,17 @@ ok("untimed chart: three pillars, no hour", c.pillars.slice(0, 3).every(Boolean)
 c = mk("1980-01-15", "09:00", 2, 78.22, 15.65, "female");
 ok("polar Ascendant is the rising point", Math.abs(c.asc - 26.57) < 0.05);
 ok("polar night is nocturnal", c.isDay === false);
+/* inside the polar circle Porphyry cusps stand in for the house overlays, as in chart.js */
+ok("polar chart carries Porphyry cusps", Array.isArray(c.porphyry) && c.porphyry.length === 13 && c.cusps === null);
+ok("polar Porphyry house agrees with extras.cuspHouse", X.cuspHouse(c.porphyry, c.asc + 1) === 1 && X.cuspHouse(c.porphyry, c.mc + 1) === 10);
+ok("non-polar chart has no Porphyry stand-in", mk("1995-07-01", "12:00", 0, 40, 0, "male").porphyry === null);
+{
+  const kir = ["1980-01-15", "09:00", "2", "2", "78.22", "15.65", "female"];
+  const syn = execFileSync("node", ["synastry.js", ...kir, "--self", "1990-06-15 10:00 0 0 51.5 0 male"], { cwd: __dirname, encoding: "utf8" });
+  ok("synastry.js names Porphyry for the polar chart and prints no ? house", /Porphyry for/.test(syn) && !/\d+\/\?/.test(syn));
+  const tr = execFileSync("node", ["tree.js", ...kir], { cwd: __dirname, encoding: "utf8" });
+  ok("tree.js runs on a polar chart", tr.length > 200 && !/undefined|NaN/.test(tr));
+}
 /* below the polar circle sect is unchanged: Sun above the horizon at local noon */
 ok("noon chart is diurnal", mk("1995-07-01", "12:00", 0, 40, 0, "male").isDay === true);
 ok("midnight chart is nocturnal", mk("1995-07-01", "00:00", 0, 40, 0, "male").isDay === false);

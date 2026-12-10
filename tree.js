@@ -116,6 +116,7 @@ function build(p) {
     const g = CW.angles(A, ut, p.lat, p.lon);
     c.mc = g.mc; c.asc = g.asc;
     c.cusps = CW.placidusCusps(g.ramc, p.lat, g.eps, c.asc, c.mc);
+    c.porphyry = c.cusps ? null : XT.porphyryCusps(c.asc, c.mc);   /* polar circles: Porphyry stands in, as in chart.js */
   }
   /* the Chinese systems come from core-chinese.js, the engine chart.js and the site use: true solar time, the pillars
      (節 compared in one clock) and the ZWDS board */
@@ -128,13 +129,15 @@ function build(p) {
   if (timed) c.zwds = CN.zwdsChart({ ct, gender: p.gender });
   return c;
 }
-const placHouse = (c, L) => c.cusps ? (CW.placidusHouse(c.cusps, L) || null) : null;
+const XT = require("./extras.js");
+const placHouse = (c, L) => c.cusps ? (CW.placidusHouse(c.cusps, L) || null) : c.porphyry ? XT.cuspHouse(c.porphyry, L) : null;
+const quad = (c) => c.porphyry ? "Porphyry" : "Placidus";   /* which quadrant system placHouse used for this chart */
 const wsHouse = (c, L) => CW.wholeSignHouse(L, c.asc);
 const starPalace = (z, star) => z.palaces.find(p => [...p.majorStars, ...p.minorStars].some(s => s.name === star));
 const palaceStars = (p) => [...p.majorStars, ...p.minorStars].map(s => s.name);
 const g = (map, k) => map[k] || k;
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
-const ordP = (h) => h == null ? "n/a" : ord(h);          /* Placidus house; none inside the polar circles */
+const ordP = (h) => h == null ? "n/a" : ord(h);          /* quadrant house; n/a only without a birth time */
 
 /* ---------- the screen ---------- */
 function screen(self, them) {
@@ -203,7 +206,7 @@ function screen(self, them) {
   for (const b of ["Moon", "Mars", "Saturn"]) { if (them.pos[b] === undefined) continue; const x = aspect(them.pos[b], J, 5);
     if (x && (["square", "opposite"].includes(x[0]) || (x[0] === "conjunct" && b !== "Moon")))
       add("west", "-", `Their ${b} ${x[0]} ${self.name}'s Jupiter (${x[1].toFixed(1)}°)${b === "Moon" ? ": their security needs pull against her growth (the control's signature)" : ""}`); }
-  const hs = (L) => `${ordP(placHouse(self, L))} Placidus / ${ord(wsHouse(self, L))} whole-sign`;
+  const hs = (L) => `${ordP(placHouse(self, L))} ${quad(self)} / ${ord(wsHouse(self, L))} whole-sign`;
   const sh = placHouse(self, them.pos.Saturn);
   add("west", sh === 12 ? "-" : [10, 11].includes(sh) ? "+" : sh === 2 ? "-" : ".",
       `Their Saturn falls in ${self.name}'s ${hs(them.pos.Saturn)} house${sh === 12 ? " (hidden labor / invisibility — control pattern)" : [10, 11].includes(sh) ? " (structure for her career / patron house)" : sh === 2 ? " (constraint on her money)" : ""}`);
@@ -218,7 +221,7 @@ function screen(self, them) {
     for (const [pt, L] of [["Sun", self.pos.Sun], ["Mercury", self.pos.Mercury]]) {
       const [w, pl] = where(pt, L);
       const t = (w === 10 || pl === 10) ? "-" : (w === 7 || pl === 7) ? "+" : ".";
-      add("west", t, `${self.name}'s ${pt} falls in their ${ord(w)} whole-sign / ${ordP(pl)} Placidus${t === "-" ? " (she is their public reputation — control pattern)" : t === "+" ? " (she lands as partner)" : ""}`);
+      add("west", t, `${self.name}'s ${pt} falls in their ${ord(w)} whole-sign / ${ordP(pl)} ${quad(them)}${t === "-" ? " (she is their public reputation — control pattern)" : t === "+" ? " (she lands as partner)" : ""}`);
     }
     for (const [pt, L] of [["MC", self.mc], ["Saturn", self.pos.Saturn]]) { const [w, pl] = where(pt, L);
       if (w === 2 || pl === 2) add("west", "-", `${self.name}'s ${pt} falls in their 2nd (her career lives in their wallet — control pattern)`); }

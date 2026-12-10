@@ -117,6 +117,7 @@ function build(p) {
     const g = CW.angles(A, ut, p.lat, p.lon);
     c.mc = g.mc; c.asc = g.asc;
     c.cusps = CW.placidusCusps(g.ramc, p.lat, g.eps, c.asc, c.mc);
+    c.porphyry = c.cusps ? null : XSB().porphyryCusps(c.asc, c.mc);   /* polar circles: Porphyry stands in, as in chart.js */
     c.isDay = CW.isDayChart(c.pos.Sun, g.ramc, p.lat, g.eps);   /* Sun above the horizon */
   }
   /* the Chinese systems come from core-chinese.js, the engine chart.js and the site use: true solar time, the pillars
@@ -142,7 +143,8 @@ function build(p) {
   }
   return c;
 }
-const placHouse = (c, L) => c.cusps ? (CWB().placidusHouse(c.cusps, L) || null) : null;
+const XSB = () => IS_NODE ? require("./extras.js") : window.SeidanExtras;   /* resolved at call time */
+const placHouse = (c, L) => c.cusps ? (CWB().placidusHouse(c.cusps, L) || null) : c.porphyry ? XSB().cuspHouse(c.porphyry, L) : null;
 const wsHouse = (c, L) => CWB().wholeSignHouse(L, c.asc);
 
 /* ================= WESTERN ================= */
@@ -202,7 +204,7 @@ function west(a, b) {
       .map(([k, lon]) => `${k} ${wsHouse(host, lon)}/${placHouse(host, lon) ?? "?"}`);
     return `  ${guest.name}'s planets in ${host.name}'s houses: ${parts.join(", ")}`;
   };
-  L.push("House overlays (whole-sign / Placidus):");
+  L.push(`House overlays (whole-sign / Placidus${a.porphyry || b.porphyry ? "; Porphyry for " + [a, b].filter(c => c.porphyry).map(c => c.name).join(" and ") + ", born inside a polar circle" : ""}):`);
   L.push(overlay(a, b)); L.push(overlay(b, a));
   const anti = [];
   for (const [x, lx] of Object.entries(pa)) for (const [y, ly] of Object.entries(pb)) {
