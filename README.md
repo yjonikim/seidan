@@ -61,6 +61,21 @@ sections (`戊辰 Wu-Dragon`, `正财 Direct Wealth`, `贪狼 Tan Lang (平 neut
 the `chart.js` header. `extras.js` and `synastry.js` are loaded by both the
 CLI and the site, so those layers print the same text in both places.
 
+## Architecture
+
+The Western core and the timing layer live in one file, `core-west.js`, loaded
+by the CLI (`require`) and by the site (global `SeidanWest`, script tag before
+`app.js`): planet positions and retrograde flags, Asc / MC / RAMC with the true
+obliquity, Placidus cusps and houses, sect, dignities, lots, profection, natal
+aspects, solar phase, Hermetic lots, planetary day and hour, prenatal syzygy,
+transits, progressions, solar arc and the directed hits. Its functions are
+pure: plain inputs in, plain data out, the astronomy library passed in, no DOM,
+no console, no `process`. `chart.js` keeps argument parsing and text layout,
+`app.js` keeps rendering, storage and wiring, and `synastry.js` and `tree.js`
+build their charts from the same functions. `extras.js` stays the home of the
+second-tier techniques (firdaria, releasing, solar return, stars, mansions),
+which `core-west.js` calls where it needs them.
+
 ## Time zone fields (the one tricky part)
 
 - **Clock UTC offset**: the offset on the wall clock at birth, *including* DST

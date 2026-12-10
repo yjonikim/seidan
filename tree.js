@@ -65,8 +65,7 @@ const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff
                        lat: 37.5665, lon: 126.978, gender: "female" };
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-/* true obliquity of the ecliptic of date, radians (per chart: it depends on the birth instant) */
-const obliquity = (t) => A.e_tilt(A.MakeTime(t)).tobl * D2R;
+const CW = require("./core-west.js");   /* positions, angles and Placidus cusps: the engine chart.js and the site run */
 const SIGNS = ["Ari","Tau","Gem","Cnc","Leo","Vir","Lib","Sco","Sag","Cap","Aqu","Pis"];
 const fmt = (L) => `${Math.floor(L % 30)}°${String(Math.floor(((L % 30) % 1) * 60)).padStart(2, "0")}′ ${SIGNS[Math.floor(L / 30)]}`;
 const sep = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -106,47 +105,19 @@ const CLASH = { "子":"午","午":"子","丑":"未","未":"丑","寅":"申","申
 const COMBO = { "子":"丑","丑":"子","寅":"亥","亥":"寅","卯":"戌","戌":"卯","辰":"酉","酉":"辰","巳":"申","申":"巳","午":"未","未":"午" };
 
 /* ---------- chart builder ---------- */
-function bodyLon(name, t) {
-  if (name === "Sun") return A.SunPosition(t).elon;
-  if (name === "Moon") return A.EclipticGeoMoon(t).lon;
-  return A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
-}
-function placidus(ramc, lat, asc, mc, EPS) {
-  if (Math.abs(lat) >= 90 - EPS * R2D) return null;   /* undefined inside the polar circle (as in chart.js) */
-  const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(EPS)) * R2D) + 360) % 360;
-  function iter(offset, diurnal, frac) {
-    let ra = ramc + offset;
-    for (let i = 0; i < 40; i++) {
-      const dec = Math.atan(Math.tan(EPS) * Math.sin(ra * D2R));
-      const x = Math.tan(lat * D2R) * Math.tan(dec);
-      if (Math.abs(x) > 1) return null;
-      const ad = Math.asin(x) * R2D, sa = diurnal ? 90 + ad : 90 - ad;
-      ra = diurnal ? ramc + sa * frac : ramc + 180 - sa * frac;
-    }
-    return raToEcl(ra);
-  }
-  const c11 = iter(30, true, 1 / 3), c12 = iter(60, true, 2 / 3), c2 = iter(120, false, 2 / 3), c3 = iter(150, false, 1 / 3);
-  if ([c11, c12, c2, c3].some(c => c === null)) return null;
-  const c = new Array(13);
-  c[1] = asc; c[2] = c2; c[3] = c3; c[4] = (mc + 180) % 360; c[5] = (c11 + 180) % 360; c[6] = (c12 + 180) % 360;
-  c[7] = (asc + 180) % 360; c[8] = (c2 + 180) % 360; c[9] = (c3 + 180) % 360; c[10] = mc; c[11] = c11; c[12] = c12;
-  return c;
-}
 function build(p) {
   const timed = p.time && p.time !== "-";
   const [y, m, d] = p.date.split("-").map(Number);
-  const [hh, mm] = timed ? p.time.split(":").map(Number) : [12, 0];
-  const ut = new Date(Date.UTC(y, m - 1, d, hh, mm) - p.clockoff * 3600e3);
+  const ut = CW.utDate({ date: p.date, time: timed ? p.time : "12:00", clockoff: p.clockoff });
   const c = { name: p.name, timed, pos: {} };
-  for (const b of BODIES) c.pos[b] = bodyLon(b, ut);
+  for (const b of BODIES) c.pos[b] = CW.bodyLon(A, b, ut);
   if (!timed) delete c.pos.Moon;                       // Moon moves ~13°/day: unusable without a time
   const gast = A.SiderealTime(ut);
   if (timed) {
-    const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360, EPS = obliquity(ut);
-    c.mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D) + 360) % 360;
-    c.asc = ((Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(p.lat * D2R) * Math.sin(EPS))) * R2D) + 360) % 360;
-    if (((c.asc - c.mc) % 360 + 360) % 360 > 180) c.asc = (c.asc + 180) % 360;   /* polar circles: keep the rising point (as in chart.js) */
-    c.cusps = placidus(ramc, p.lat, c.asc, c.mc, EPS);
+    /* true obliquity of date; inside the polar circles the rising point, and no Placidus cusps (null) */
+    const g = CW.angles(A, ut, p.lat, p.lon);
+    c.mc = g.mc; c.asc = g.asc;
+    c.cusps = CW.placidusCusps(g.ramc, p.lat, g.eps, c.asc, c.mc);
   }
   /* true solar time for the Chinese systems (same routine as chart.js) */
   let ct;
@@ -172,10 +143,8 @@ function build(p) {
   }
   return c;
 }
-const placHouse = (c, L) => { if (!c.cusps) return null;
-  for (let h = 1; h <= 12; h++) { const a = c.cusps[h], b = c.cusps[h === 12 ? 1 : h + 1];
-    if ((L - a + 360) % 360 < (b - a + 360) % 360) return h; } return null; };
-const wsHouse = (c, L) => ((Math.floor(L / 30) - Math.floor(c.asc / 30) + 12) % 12) + 1;
+const placHouse = (c, L) => c.cusps ? (CW.placidusHouse(c.cusps, L) || null) : null;
+const wsHouse = (c, L) => CW.wholeSignHouse(L, c.asc);
 const starPalace = (z, star) => z.palaces.find(p => [...p.majorStars, ...p.minorStars].some(s => s.name === star));
 const palaceStars = (p) => [...p.majorStars, ...p.minorStars].map(s => s.name);
 const g = (map, k) => map[k] || k;
