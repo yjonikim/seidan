@@ -310,10 +310,11 @@ function lunarDateGloss(y, m, d, leap) { return `lunar ${y}, ${leap ? "leap " : 
    start offset, in the same chart clock baziLunar() uses) and each later one ten years after.
    luckPillars -> [{ pillar (DaYun), start, end }] with dates as "YYYY-MM-DD" (end exclusive);
    currentLuck -> the entry in effect on the calendar date ymd, or null before the first pillar
-   starts (童限) and after the last one listed ends. */
+   starts (童限) and after the last one listed ends. Sixteen are listed by default (about 150
+   years), so a centenarian's current pillar and its handover are still found. */
 function luckPillars(yun, n) {
   const s0 = yun.getStartSolar();
-  return yun.getDaYun(n || 10).filter(p => p.getGanZhi()).map((p, i) => ({ pillar: p, start: s0.nextYear(10 * i).toYmd(), end: s0.nextYear(10 * (i + 1)).toYmd() }));
+  return yun.getDaYun(n || 17).filter(p => p.getGanZhi()).map((p, i) => ({ pillar: p, start: s0.nextYear(10 * i).toYmd(), end: s0.nextYear(10 * (i + 1)).toYmd() }));
 }
 function currentLuck(yun, ymdStr, n) { return luckPillars(yun, n).find(x => ymdStr >= x.start && ymdStr < x.end) || null; }
 /* ---------------- BaZi lunar object with solar terms in the chart's own clock ----------------

@@ -140,7 +140,9 @@ function bazi(o) {
     { key: "day", gz: ec.getDay(), god: "日主", hide: ec.getDayHideGan(), zgods: ec.getDayShiShenZhi() },
     { key: "hour", gz: ec.getTime(), god: ec.getTimeShiShenGan(), hide: ec.getTimeHideGan(), zgods: ec.getTimeShiShenZhi() },
   ];
-  const luckList = L.X.luckPillars(yun).slice(0, 9).map(({ pillar: x, start, end }) => ({
+  /* the row shows nine pillars (to about age 100), or as many as it takes to reach the one in effect on the as-of date */
+  const allLuck = L.X.luckPillars(yun), curIdx = (o.asofYmd && !o.unborn) ? allLuck.findIndex(x => o.asofYmd >= x.start && o.asofYmd < x.end) : -1;
+  const luckList = allLuck.slice(0, Math.max(9, curIdx + 1)).map(({ pillar: x, start, end }) => ({
     gz: x.getGanZhi(), god: L.LunarUtil.SHI_SHEN[dm + x.getGanZhi()[0]] || "?", age: x.getStartAge(), year: x.getStartYear(), start, end,
     isVoid: xk.includes(x.getGanZhi()[1]),
     current: !!o.asofYmd && !o.unborn && o.asofYmd >= start && o.asofYmd < end,

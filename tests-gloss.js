@@ -221,13 +221,13 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
     n++;
     const k = 1 + ri(7), st = L[k].start;
     const a = X.currentLuck(yun, st), b = X.currentLuck(yun, dayBefore(st)), jan = X.currentLuck(yun, `${st.slice(0, 4)}-01-01`);
-    const fine = L.length === 9 && L[0].start === s0.toYmd() && st === s0.nextYear(10 * k).toYmd() && +st.slice(0, 4) === L[k].pillar.getStartYear() &&
+    const fine = L.length === 16 && L[0].start === s0.toYmd() && st === s0.nextYear(10 * k).toYmd() && +st.slice(0, 4) === L[k].pillar.getStartYear() &&
       a && a.pillar.getGanZhi() === L[k].pillar.getGanZhi() && b && b.pillar.getGanZhi() === L[k - 1].pillar.getGanZhi() &&
-      X.currentLuck(yun, dayBefore(L[0].start)) === null && X.currentLuck(yun, L[8].end) === null && X.currentLuck(yun, dayBefore(L[8].end)).pillar.getGanZhi() === L[8].pillar.getGanZhi();
+      X.currentLuck(yun, dayBefore(L[0].start)) === null && X.currentLuck(yun, L[15].end) === null && X.currentLuck(yun, dayBefore(L[15].end)).pillar.getGanZhi() === L[15].pillar.getGanZhi() && X.currentLuck(yun, L[8].end).pillar.getGanZhi() === L[9].pillar.getGanZhi();
     if (fine) good++;
     if (st.slice(5) !== "01-01" && jan && jan.pillar.getGanZhi() === L[k - 1].pillar.getGanZhi()) janFlips++;
   }
-  ok(`(e) luckPillars/currentLuck on ${n} synthetic charts: start = birth + offset + 10y steps; day before = previous pillar; none before the first or after the ninth`, good === n, { good, n });
+  ok(`(e) luckPillars/currentLuck on ${n} synthetic charts: start = birth + offset + 10y steps; day before = previous pillar; none before the first or after the sixteenth; the tenth follows the ninth`, good === n, { good, n });
   ok("(e) on 1 January of a start year the previous pillar is still current", janFlips >= n - 2, janFlips);
   /* site and CLI share the helper */
   /* the luck-pillar list now lives in core-chinese.js (one copy for the site and the CLI), which calls the helper */
@@ -239,5 +239,16 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   ok("(e) baziExtras: the gloss hook only wraps terms", marked.length === plain.length && marked.every((l, i) => l.replace(/[<>]/g, "") === plain[i]) && marked[0].includes("<大林木>"));
 }
 
+/* ---------- a centenarian still has a current luck pillar, a handover, and a row that reaches it ---------- */
+{
+  const old = ["1850-03-10", "09:00", "0", "0", "51.5", "-0.1", "male", "--only", "bazi"];
+  const o = cli([...old, "--asof", "1955-06-01"]).split("\n");
+  ok("(f) age 105: the current luck pillar line is printed", o.some(l => /^Luck pillar 己丑 \(from 1948, age 99\)/.test(l)));
+  ok("(f) age 105: the handover to the eleventh pillar shows in its year", o.some(l => /^  1958 .*\(luck 己丑, then 庚寅 from 1958-10\)/.test(l)));
+  const row = o[o.findIndex(l => l.startsWith("Luck pillars")) + 1] || "";
+  ok("(f) age 105: the pillar row reaches the pillar in effect (ten shown)", (row.match(/@/g) || []).length === 10 && row.includes("己丑"));
+  const young = cli([...old, "--asof", "1900-06-01"]).split("\n"), rowY = young[young.findIndex(l => l.startsWith("Luck pillars")) + 1] || "";
+  ok("(f) age 50: the row still shows nine", (rowY.match(/@/g) || []).length === 9);
+}
 console.log(`gloss tests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

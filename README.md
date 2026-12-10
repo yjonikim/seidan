@@ -182,7 +182,7 @@ node run-tests.js            # 87 assertions: two fixture charts, CLI output, ex
 node synastry.js --selftest  # 21 checks
 node tree.js --selftest      # 10 checks
 node blind.js --selftest     # 7 checks
-node tests-gloss.js          # 117 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
+node tests-gloss.js          # 121 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
 node tests-vargas.js         # 42 checks: D16-D60, Vimsopaka, 8 karakas, sunrise vara, site against CLI
 ```
 
