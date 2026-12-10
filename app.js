@@ -752,15 +752,11 @@
       date: p.date, asof: now, unborn: isUnborn(p), satNow: bodyLon("Saturn", now) }, "iast");
   }
   let jyStyle = localStorage.getItem("calculador.jystyle") || "north";
-  function bySignLabels(j, useNav) {
-    const out = Array.from({ length: 12 }, () => []);
-    for (const g2 of j.grahas) {
-      let lab = GRAHA_AB[g2.body];
-      if (!useNav) lab += ` ${Math.floor(g2.lon % 30)}\u00B0`;
-      if (g2.rx && g2.body !== "Lagna") lab += "\u1D3F";
-      out[useNav ? g2.nav : g2.sign].push(lab);
-    }
-    return out;
+  /* who sits in which sign and which sign each house holds: core-jyotish.js chartLayout; only the label text is made here */
+  function chartLabels(j, useNav) {
+    const lay = SJ.chartLayout(j, useNav);
+    return { lagnaS: lay.lagnaSign, houseSigns: lay.houseSigns,
+      labels: lay.bySign.map(list => list.map(o => o.ab + (useNav ? "" : ` ${o.deg}\u00B0`) + (o.rx ? "\u1D3F" : ""))) };
   }
   function svgLines(x, y, lines, signNum) {
     const all = [`#${signNum}`, ...lines];
@@ -773,8 +769,7 @@
   const DIAMOND_POS = [[160,60],[85,32],[32,85],[85,160],[32,235],[85,288],
                        [160,260],[235,288],[288,235],[235,160],[288,85],[235,32]];
   function northChart(j, useNav, title) {
-    const labels = bySignLabels(j, useNav);
-    const lagnaS = useNav ? j.grahas[0].nav : j.lagnaSign;
+    const { labels, houseSigns } = chartLabels(j, useNav);
     let s = `<svg viewBox="0 0 320 320" role="img" aria-label="${title} chart, North Indian style">`;
     s += `<rect x="10" y="10" width="300" height="300" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
     s += `<line x1="10" y1="10" x2="310" y2="310" stroke="var(--ink)" stroke-width="1"/>`;
@@ -782,7 +777,7 @@
     for (const [a, b] of [[[160,10],[10,160]],[[10,160],[160,310]],[[160,310],[310,160]],[[310,160],[160,10]]])
       s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--ink)" stroke-width="1"/>`;
     for (let h = 0; h < 12; h++) {
-      const signIdx = (lagnaS + h) % 12;
+      const signIdx = houseSigns[h];
       const [x, y] = DIAMOND_POS[h];
       s += svgLines(x, y, labels[signIdx], signIdx + 1);
     }
@@ -793,8 +788,7 @@
   const SOUTH_POS = { 11:[0,0], 0:[1,0], 1:[2,0], 2:[3,0], 3:[3,1], 4:[3,2],
                       5:[3,3], 6:[2,3], 7:[1,3], 8:[0,3], 9:[0,2], 10:[0,1] };
   function southChart(j, useNav, title) {
-    const labels = bySignLabels(j, useNav);
-    const lagnaS = useNav ? j.grahas[0].nav : j.lagnaSign;
+    const { labels, lagnaS } = chartLabels(j, useNav);
     let s = `<svg viewBox="0 0 320 320" role="img" aria-label="${title} chart, South Indian style">`;
     for (let sn = 0; sn < 12; sn++) {
       const [cx, cy] = SOUTH_POS[sn];
