@@ -397,26 +397,9 @@ for (const line of tradExtras(A, { rows, asc, mc, isDay, fortune, spirit, ut, la
 
 
 /* ---- time for Chinese systems ---- */
-function trueSolarLocal() {
-  const obs = new A.Observer(lat, lon, 0);
-  const ra = A.Equator(A.Body.Sun, ut, obs, true, true).ra;
-  const ha = ((gast * 15 + lon - ra * 15) % 360 + 360) % 360;
-  const tst = (ha / 15 + 12) % 24;
-  const lmt = new Date(ut.getTime() + (lon / 15) * 3600e3);
-  let day = new Date(Date.UTC(lmt.getUTCFullYear(), lmt.getUTCMonth(), lmt.getUTCDate()));
-  const lmtH = lmt.getUTCHours() + lmt.getUTCMinutes() / 60;
-  if (tst - lmtH > 12) day = new Date(day.getTime() - 864e5);
-  if (lmtH - tst > 12) day = new Date(day.getTime() + 864e5);
-  return { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate(),
-           hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
-}
-function standardLocal() {
-  const t = new Date(ut.getTime() + stdoff * 3600e3);
-  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(),
-           hh: t.getUTCHours(), mm: t.getUTCMinutes() };
-}
-const ct = useSolar ? trueSolarLocal() : standardLocal();
-const tstr = `${ct.hh}:${String(ct.mm).padStart(2, "0")} ${useSolar ? "true solar" : "standard"}`;
+const CN = require("./core-chinese.js");   /* the Chinese engine, shared with the site: true solar time, BaZi, ZWDS */
+const ct = CN.chineseTime({ ut, lat, lon, stdoff, useSolar });
+const tstr = CN.timeLabel(ct, useSolar);
 
 /* ---- BaZi ---- */
 if (want("bazi")) {

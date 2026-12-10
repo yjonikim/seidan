@@ -90,29 +90,8 @@
     const [hh, mm] = p.time.split(":").map(Number);
     return new Date(Date.UTC(y, m - 1, d, hh, mm) - p.clockoff * 3600e3);
   }
-  function standardLocal(p) {
-    // components of local *standard* time (BaZi/ZWDS convention)
-    const t = new Date(utDate(p).getTime() + p.stdoff * 3600e3);
-    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(),
-             hh: t.getUTCHours(), mm: t.getUTCMinutes() };
-  }
-
-  function trueSolarLocal(p) {
-    const A = window.Astronomy, ut = utDate(p);
-    const obs = new A.Observer(p.lat, p.lon, 0);
-    const ra = A.Equator(A.Body.Sun, ut, obs, true, true).ra;
-    const gast = A.SiderealTime(ut);
-    const ha = ((gast * 15 + p.lon - ra * 15) % 360 + 360) % 360;
-    const tst = (ha / 15 + 12) % 24;
-    const lmt = new Date(ut.getTime() + (p.lon / 15) * 3600e3);
-    let d = new Date(Date.UTC(lmt.getUTCFullYear(), lmt.getUTCMonth(), lmt.getUTCDate()));
-    const lmtH = lmt.getUTCHours() + lmt.getUTCMinutes() / 60;
-    if (tst - lmtH > 12) d = new Date(d.getTime() - 864e5);
-    if (lmtH - tst > 12) d = new Date(d.getTime() + 864e5);
-    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(),
-             hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
-  }
-  function chineseTime(p) { return p.solartime ? trueSolarLocal(p) : standardLocal(p); }
+  /* the chart clock for BaZi/ZWDS: true solar time, or the zone's standard time (core-chinese.js, shared with chart.js) */
+  function chineseTime(p) { return window.SeidanChinese.chineseTime({ ut: utDate(p), lat: p.lat, lon: p.lon, stdoff: p.stdoff, useSolar: !!p.solartime }); }
   function fmtLon(L) {
     const [s, deg, min] = signDegMin(L);
     return `${deg}°${String(min).padStart(2, "0")}′ ${SIGNS[s]}`;
