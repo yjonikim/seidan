@@ -119,28 +119,15 @@ function build(p) {
     c.mc = g.mc; c.asc = g.asc;
     c.cusps = CW.placidusCusps(g.ramc, p.lat, g.eps, c.asc, c.mc);
   }
-  /* true solar time for the Chinese systems (same routine as chart.js) */
-  let ct;
-  if (timed) {
-    const ra = A.Equator(A.Body.Sun, ut, new A.Observer(p.lat, p.lon, 0), true, true).ra;
-    const ha = ((gast * 15 + p.lon - ra * 15) % 360 + 360) % 360, tst = (ha / 15 + 12) % 24;
-    const lmt = new Date(ut.getTime() + (p.lon / 15) * 3600e3);
-    let day = new Date(Date.UTC(lmt.getUTCFullYear(), lmt.getUTCMonth(), lmt.getUTCDate()));
-    const lmtH = lmt.getUTCHours() + lmt.getUTCMinutes() / 60;
-    if (tst - lmtH > 12) day = new Date(day.getTime() - 864e5);
-    if (lmtH - tst > 12) day = new Date(day.getTime() + 864e5);
-    ct = { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate(), hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
-  } else ct = { y, m, d, hh: 12, mm: 0 };
-  /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
-  const XB = require("./extras.js");
-  const lunar = XB.baziLunar({ Solar }, ct, ut.getTime()), ec = lunar.getEightChar();
-  c.pillars = [ec.getYear(), ec.getMonth(), ec.getDay(), timed ? ec.getTime() : null];
-  c.dm = ec.getDay()[0]; c.dayBranch = ec.getDay()[1];
-  c.yearStem = lunar.getYearGan();                    // lunar-year stem (ZWDS convention, matches iztro)
-  if (timed) {
-    const ti = ct.hh === 23 ? 12 : Math.floor((ct.hh + 1) / 2);
-    c.zwds = astro.bySolar(`${ct.y}-${ct.m}-${ct.d}`, ti, p.gender, true, "zh-CN");
-  }
+  /* the Chinese systems come from core-chinese.js, the engine chart.js and the site use: true solar time, the pillars
+     (節 compared in one clock) and the ZWDS board */
+  const CN = require("./core-chinese.js");
+  const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon }) : { y, m, d, hh: 12, mm: 0 };
+  const bp = CN.pillars({ ct, utMs: ut.getTime() });
+  c.pillars = [bp.year, bp.month, bp.day, timed ? bp.hour : null];
+  c.dm = bp.dayMaster; c.dayBranch = bp.dayBranch;
+  c.yearStem = bp.lunarYearStem;                      // lunar-year stem (ZWDS convention, matches iztro)
+  if (timed) c.zwds = CN.zwdsChart({ ct, gender: p.gender });
   return c;
 }
 const placHouse = (c, L) => c.cusps ? (CW.placidusHouse(c.cusps, L) || null) : null;

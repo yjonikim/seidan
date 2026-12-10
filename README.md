@@ -76,6 +76,16 @@ build their charts from the same functions. `extras.js` stays the home of the
 second-tier techniques (firdaria, releasing, solar return, stars, mansions),
 which `core-west.js` calls where it needs them.
 
+The Chinese systems run from one file, `core-chinese.js` (`SeidanChinese` in the
+browser), loaded by `chart.js`, the site, `synastry.js` and `tree.js`: the chart
+clock (true solar or standard time), the four pillars with ten gods and hidden
+stems, the luck pillars with their real start dates, the 神煞 scan, the as-of
+pillars, the iztro board with its time index, and the flying 四化 layers with the
+before-birth and past-the-last-decade test. Its functions take plain inputs and
+return plain data; `chart.js` only formats that data as text (`--gloss`
+included) and `app.js` only renders it. The gloss dictionary and the second-tier
+BaZi lines stay in `extras.js`.
+
 ## Time zone fields (the one tricky part)
 
 - **Clock UTC offset**: the offset on the wall clock at birth, *including* DST
