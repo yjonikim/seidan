@@ -21,6 +21,17 @@ from astro_ref import *
 STEMS = "甲乙丙丁戊己庚辛壬癸"; BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
 def gz(i): return STEMS[i % 10] + BRANCHES[i % 12]
 
+HIDDEN = {"子": "癸", "丑": "己癸辛", "寅": "甲丙戊", "卯": "乙", "辰": "戊乙癸", "巳": "丙庚戊", "午": "丁己", "未": "己丁乙",
+          "申": "庚壬戊", "酉": "辛", "戌": "戊辛丁", "亥": "壬甲"}
+def ten_god(dm, other):
+    """ten god of stem index `other` seen from day-master stem index `dm` (elements 木火土金水 = index // 2)"""
+    ed, eo = dm // 2, other // 2; same = (dm % 2) == (other % 2)
+    if eo == ed: return "比肩" if same else "劫财"
+    if eo == (ed + 1) % 5: return "食神" if same else "伤官"       # the day master produces it
+    if eo == (ed + 2) % 5: return "偏财" if same else "正财"       # the day master controls it
+    if eo == (ed + 3) % 5: return "七杀" if same else "正官"       # it controls the day master
+    return "偏印" if same else "正印"                              # it produces the day master
+
 def true_solar(jd, lon_east):
     """-> (y, m, d, minutes after local apparent midnight) of true solar time"""
     ra = swe.calc_ut(jd, swe.SUN, swe.FLG_MOSEPH | swe.FLG_EQUATORIAL)[0][0]
