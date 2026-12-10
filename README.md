@@ -48,7 +48,8 @@ Engines, vendored as flat files (no CDN calls at runtime):
 npm install lunar-javascript iztro astronomy-engine
 node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
-              [--return YEAR] [--fly DATE] [--full] [--gloss] [--std-time]
+              [--return YEAR] [--fly [DATE]] [--full] [--gloss] [--std-time]
+              [--mansion N [--days D] [--tz OFFSET]]
               [--firdaria equal|proportional] [--firdaria-nodes middle|end]
               [--av jhora|alt] [--sb LIST] [--karakas 7|8]
 ```
@@ -181,14 +182,9 @@ node run-tests.js            # 87 assertions: two fixture charts, CLI output, ex
 node synastry.js --selftest  # 21 checks
 node tree.js --selftest      # 10 checks
 node blind.js --selftest     # 7 checks
-node tests-gloss.js          # 112 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
-node tests-vargas.js         # 41 checks: D16-D60, Vimsopaka, 8 karakas, sunrise vara, site against CLI
+node tests-gloss.js          # 117 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
+node tests-vargas.js         # 42 checks: D16-D60, Vimsopaka, 8 karakas, sunrise vara, site against CLI
 ```
-
-## Not built yet
-
-- Shadbala (held until it matches a reference implementation component by
-  component)
 
 ## dlr.py — Da Liu Ren board caster
 

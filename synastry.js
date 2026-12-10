@@ -46,13 +46,11 @@
 /* Runs in Node (CLI) and in the browser (the site's Synastry tab loads this same file). */
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
 const A = IS_NODE ? require("astronomy-engine") : window.Astronomy;
-const { Solar, LunarUtil } = IS_NODE ? require("lunar-javascript") : window;
-const { astro } = IS_NODE ? require("iztro") : window.iztro;
+const { LunarUtil } = IS_NODE ? require("lunar-javascript") : window;
 
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };
 
-const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 /* positions, angles, Placidus cusps and sect come from core-west.js, the engine chart.js and the site run.
    Resolved at call time: in the page this file loads before core-west.js. */
 const CWB = () => IS_NODE ? require("./core-west.js") : window.SeidanWest;

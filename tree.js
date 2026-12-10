@@ -58,13 +58,11 @@
    - Same-sky caveat: people born the same year share year-stem results. */
 "use strict";
 const A = require("astronomy-engine");
-const { Solar, LunarUtil } = require("lunar-javascript");
-const { astro } = require("iztro");
+const { LunarUtil } = require("lunar-javascript");
 
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };
 
-const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const CW = require("./core-west.js");   /* positions, angles and Placidus cusps: the engine chart.js and the site run */
 const SIGNS = ["Ari","Tau","Gem","Cnc","Leo","Vir","Lib","Sco","Sag","Cap","Aqu","Pis"];
 const fmt = (L) => `${Math.floor(L % 30)}°${String(Math.floor(((L % 30) % 1) * 60)).padStart(2, "0")}′ ${SIGNS[Math.floor(L / 30)]}`;

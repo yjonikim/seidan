@@ -50,8 +50,6 @@
 "use strict";
 const X = require("./extras.js");
 const A = require("astronomy-engine");
-const { Solar } = require("lunar-javascript");
-const { astro } = require("iztro");
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
 const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end] [--karakas 7|8]";
@@ -135,7 +133,6 @@ if ("--only" in opt) {
 const want = (k) => !only || only.has(k);
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
-const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
 const CW = require("./core-west.js");   /* the Western core and timing math, shared with the site */
 const [y, m, d] = date.split("-").map(Number);
@@ -160,7 +157,7 @@ const fmt = (L) => {
    null) and Porphyry cusps stand in. */
 const bodyLon = (name, t) => CW.bodyLon(A, name, t);
 const natal = CW.natal(A, { ut, lat, lon, noPlacidus: "?" });
-const { gast, ramc, eps, mc, asc, ascSign, cusps, porphyry, rows } = natal;
+const { ramc, eps, mc, asc, cusps, porphyry, rows } = natal;
 const { placidusHouse, natalAspects, boundLord, faceLord } = CW;   /* engine functions under the names tests-west.js evaluates in this file's scope */
 
 if (want("west")) console.log("=== WESTERN (tropical) ===");

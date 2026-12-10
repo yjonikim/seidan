@@ -509,7 +509,7 @@
     vh += `</tbody></table>`;
     $("vargaMoreBtn").textContent = `Higher vargas (D16\u2013D60): ${vargaMore ? "on" : "off"}`;
     $("karakaBtn").textContent = `Chara k\u0101rakas: ${karaka8 ? "8 (with R\u0101hu)" : "7"}`;
-    if (vargaMore) {   /* higher vargas D16 to D60; the math lives in extras.js (vargaSign), shared with chart.js --full */
+    if (vargaMore) {   /* higher vargas D16 to D60; the math lives in core-jyotish.js (vargaSignAt, read through extras.js vargaSign), shared with chart.js --full */
       try {
         const XV = window.SeidanExtras;
         vh += `<p class="bazimeta">Higher vargas (Parashara): ${XV.HIGHER_VARGAS.map(D => `D${D} ${HIGHER_VARGA_NAMES[D]}`).join(" \u00B7 ")}</p>` +
