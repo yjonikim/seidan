@@ -85,11 +85,7 @@
   function unbornNote() { return "not born yet as of " + asOf().toISOString().slice(0, 10); }
 
   /* ---------- shared time math ---------- */
-  function utDate(p) {
-    const [y, m, d] = p.date.split("-").map(Number);
-    const [hh, mm] = p.time.split(":").map(Number);
-    return new Date(Date.UTC(y, m - 1, d, hh, mm) - p.clockoff * 3600e3);
-  }
+  function utDate(p) { return window.SeidanWest.utDate(p); }   /* core-west.js */
   function standardLocal(p) {
     // components of local *standard* time (BaZi/ZWDS convention)
     const t = new Date(utDate(p).getTime() + p.stdoff * 3600e3);
@@ -119,86 +115,17 @@
   }
 
   /* ---------- Western ---------- */
-  function placidusCusps(ramc, lat, eps, asc, mc) {
-    /* inside the polar circle the semi-arc iteration does not converge (and some degrees never
-       rise), so Placidus is undefined there, as in chart.js and the Swiss Ephemeris */
-    if (Math.abs(lat) >= 90 - eps * R2D) return null;
-    const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
-    function iter(offset, diurnal, frac) {
-      let ra = ramc + offset;
-      for (let i = 0; i < 40; i++) {
-        const dec = Math.atan(Math.tan(eps) * Math.sin(ra * D2R));
-        const x = Math.tan(lat * D2R) * Math.tan(dec);
-        if (Math.abs(x) > 1) return null;
-        const ad = Math.asin(x) * R2D;
-        const sa = diurnal ? 90 + ad : 90 - ad;
-        ra = diurnal ? ramc + sa * frac : ramc + 180 - sa * frac;
-      }
-      return raToEcl(ra);
-    }
-    const c11 = iter(30, true, 1 / 3), c12 = iter(60, true, 2 / 3);
-    const c2 = iter(120, false, 2 / 3), c3 = iter(150, false, 1 / 3);
-    if ([c11, c12, c2, c3].some(c => c === null)) return null;
-    const cu = new Array(13);
-    cu[1] = asc; cu[2] = c2; cu[3] = c3; cu[4] = (mc + 180) % 360;
-    cu[5] = (c11 + 180) % 360; cu[6] = (c12 + 180) % 360;
-    cu[7] = (asc + 180) % 360; cu[8] = (c2 + 180) % 360;
-    cu[9] = (c3 + 180) % 360; cu[10] = mc; cu[11] = c11; cu[12] = c12;
-    return cu;
-  }
-  function placidusHouse(cu, L) {
-    for (let h = 1; h <= 12; h++) {
-      const a = cu[h], b = cu[h === 12 ? 1 : h + 1];
-      if (((L - a + 360) % 360) < ((b - a + 360) % 360)) return h;
-    }
-    return 0;
-  }
-
-  function bodyLon(name, date) {
-    const A = window.Astronomy;
-    if (name === "Sun") return A.SunPosition(date).elon;
-    if (name === "Moon") return A.EclipticGeoMoon(date).lon;
-    return A.Ecliptic(A.GeoVector(A.Body[name], date, true)).elon;
-  }
+  /* the math is core-west.js (window.SeidanWest), the same file chart.js runs; this file renders it */
+  const CW = window.SeidanWest;
+  function bodyLon(name, date) { return CW.bodyLon(window.Astronomy, name, date); }
   let bodyLonCache = {};
   function calcWestern(p) {
+    /* positions, angles (true obliquity; the rising point inside the polar circles), Placidus or Porphyry
+       cusps and sect (Sun above the horizon), all from the engine */
+    const n = CW.natal(window.Astronomy, { ut: utDate(p), lat: p.lat, lon: p.lon, noPlacidus: "—" });
     bodyLonCache = {};
-    const A = window.Astronomy;
-    const date = utDate(p);
-    const gast = A.SiderealTime(date);
-    const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360;
-    /* true obliquity of the ecliptic of date (mean + nutation), per chart, as in chart.js */
-    const eps = A.e_tilt(A.MakeTime(date)).tobl * D2R;
-    let mc = Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D;
-    mc = (mc + 360) % 360;
-    let asc = Math.atan2(Math.cos(ramc * D2R),
-      -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(p.lat * D2R) * Math.sin(eps))) * R2D;
-    asc = (asc + 360) % 360;
-    /* inside the polar circles the formula returns the setting point for part of the day; the
-       Ascendant is the rising one, always 0-180 deg ahead of the MC (same rule as chart.js) */
-    if ((asc - mc + 360) % 360 > 180) asc = (asc + 180) % 360;
-    const ascSign = Math.floor(asc / 30);
-    const bodies = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];
-    const cusps = placidusCusps(ramc, p.lat, eps, asc, mc);
-    /* Placidus undefined (polar circles only): Porphyry cusps stand in as the quadrant system (extras.js) */
-    const porphyry = cusps ? null : window.SeidanExtras.porphyryCusps(asc, mc);
-    const rows = bodies.map((b) => {
-      const L = bodyLon(b, date);
-      bodyLonCache[b] = L;
-      const L2 = bodyLon(b, new Date(date.getTime() + 3600e3));
-      const rx = b !== "Sun" && b !== "Moon" &&
-                 (((L2 - L + 540) % 360) - 180) < 0;
-      const house = ((Math.floor(L / 30) - ascSign + 12) % 12) + 1;
-      const ph = cusps ? placidusHouse(cusps, L) : "—";
-      const po = porphyry ? window.SeidanExtras.cuspHouse(porphyry, L) : null;
-      return { body: b, lon: L, lon2: L2, rx, house, ph, po };
-    });
-    /* sect: is the Sun's ecliptic point above the horizon? (geometric test, as in chart.js; the
-       old "Sun in the half from Descendant to Ascendant" test breaks inside the polar circles) */
-    const sl = bodyLonCache.Sun * D2R, sra = Math.atan2(Math.sin(sl) * Math.cos(eps), Math.cos(sl)),
-      sdec = Math.asin(Math.sin(eps) * Math.sin(sl));
-    const isDay = Math.sin(p.lat * D2R) * Math.sin(sdec) + Math.cos(p.lat * D2R) * Math.cos(sdec) * Math.cos(ramc * D2R - sra) > 0;
-    return { rows, asc, mc, cusps, porphyry, isDay, eps, ramc, lat: p.lat, epsDeg: eps * R2D };
+    for (const r of n.rows) bodyLonCache[r.body] = r.lon;
+    return { rows: n.rows, asc: n.asc, mc: n.mc, cusps: n.cusps, porphyry: n.porphyry, isDay: n.isDay, eps: n.eps, ramc: n.ramc, lat: p.lat, epsDeg: n.eps * R2D };
   }
   function renderWestern(w) {
     const tb = $("planetTable").querySelector("tbody");

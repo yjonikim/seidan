@@ -137,9 +137,10 @@ const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
+const CW = require("./core-west.js");   /* the Western core and timing math, shared with the site */
 const [y, m, d] = date.split("-").map(Number);
 const [hh, mm] = time.split(":").map(Number);
-const ut = new Date(Date.UTC(y, m - 1, d, hh, mm) - clockoff * 3600e3);
+const ut = CW.utDate({ date, time, clockoff });
 const unborn = asofMs < ut.getTime();                          /* born after the as-of date: no "current" layer applies */
 const unbornNote = `not born yet as of ${asofD.toISOString().slice(0, 10)}`;
 
@@ -154,78 +155,17 @@ const fmt = (L) => {
 };
 
 /* ---- Western ---- */
-function bodyLon(name, t) {
-  if (name === "Sun") return A.SunPosition(t).elon;
-  if (name === "Moon") return A.EclipticGeoMoon(t).lon;
-  return A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
-}
-const gast = A.SiderealTime(ut);
-const ramc = (((gast + lon / 15) * 15) % 360 + 360) % 360;
-/* true obliquity of the ecliptic of date (mean + nutation), as the Swiss Ephemeris uses for the angles */
-const eps = A.e_tilt(A.MakeTime(ut)).tobl * D2R;
-const mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
-let asc = ((Math.atan2(Math.cos(ramc * D2R),
-  -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D) + 360) % 360;
-/* Inside the polar circles the formula above returns the setting (western) point for part of
-   the day; the Ascendant is the rising one, which always lies 0-180 deg ahead of the MC (the
-   Swiss Ephemeris rule). Never triggers below the polar circle. */
-if ((asc - mc + 360) % 360 > 180) asc = (asc + 180) % 360;
-const ascSign = Math.floor(asc / 30);
-
-
-/* ---- Placidus cusps (iterative semi-arc) ---- */
-function placidusCusps() {
-  /* inside the polar circle the semi-arc iteration does not converge (and some degrees never
-     rise), so Placidus is undefined there, as in the Swiss Ephemeris */
-  if (Math.abs(lat) >= 90 - eps * R2D) return null;
-  const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
-  function iter(offset, diurnal, frac) {
-    let ra = ramc + offset;
-    for (let i = 0; i < 40; i++) {
-      const dec = Math.atan(Math.tan(eps) * Math.sin(ra * D2R));
-      const x = Math.tan(lat * D2R) * Math.tan(dec);
-      if (Math.abs(x) > 1) return null;
-      const ad = Math.asin(x) * R2D;
-      const sa = diurnal ? 90 + ad : 90 - ad;
-      ra = diurnal ? ramc + sa * frac : ramc + 180 - sa * frac;
-    }
-    return raToEcl(ra);
-  }
-  const c11 = iter(30, true, 1 / 3), c12 = iter(60, true, 2 / 3);
-  const c2 = iter(120, false, 2 / 3), c3 = iter(150, false, 1 / 3);
-  if ([c11, c12, c2, c3].some(c => c === null)) return null;
-  const cusps = new Array(13);
-  cusps[1] = asc; cusps[2] = c2; cusps[3] = c3; cusps[4] = (mc + 180) % 360;
-  cusps[5] = (c11 + 180) % 360; cusps[6] = (c12 + 180) % 360;
-  cusps[7] = (asc + 180) % 360; cusps[8] = (c2 + 180) % 360;
-  cusps[9] = (c3 + 180) % 360; cusps[10] = mc; cusps[11] = c11; cusps[12] = c12;
-  return cusps;
-}
-function placidusHouse(cusps, L) {
-  for (let h = 1; h <= 12; h++) {
-    const a = cusps[h], b = cusps[h === 12 ? 1 : h + 1];
-    const span = (b - a + 360) % 360, off = (L - a + 360) % 360;
-    if (off < span) return h;
-  }
-  return 0;
-}
-const cusps = placidusCusps();
-/* Placidus undefined (polar circles only): Porphyry cusps stand in as the quadrant system (extras.js) */
-const porphyry = cusps ? null : X.porphyryCusps(asc, mc);
+/* positions, retrograde flags, Asc/MC/RAMC, true obliquity, Placidus (or Porphyry) cusps and sect all come
+   from core-west.js; this file only prints them. Inside the polar circles Placidus is undefined (cusps is
+   null) and Porphyry cusps stand in. */
+const bodyLon = (name, t) => CW.bodyLon(A, name, t);
+const natal = CW.natal(A, { ut, lat, lon, noPlacidus: "?" });
+const { gast, ramc, eps, mc, asc, ascSign, cusps, porphyry, rows } = natal;
+const { placidusHouse } = CW;   /* engine functions under the names tests-west.js evaluates in this file's scope */
 
 if (want("west")) console.log("=== WESTERN (tropical) ===");
-const rows = [];
-for (const b of ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"]) {
-  const L = bodyLon(b, ut);
-  const L2 = bodyLon(b, new Date(ut.getTime() + 3600e3));
-  const rx = b !== "Sun" && b !== "Moon" && (((L2 - L + 540) % 360) - 180) < 0;
-  const house = ((Math.floor(L / 30) - ascSign + 12) % 12) + 1;
-  const ph = cusps ? placidusHouse(cusps, L) : "?";
-  const po = porphyry ? X.cuspHouse(porphyry, L) : null;
-  rows.push({ body: b, lon: L, lon2: L2, rx, house, ph, po });
-  if (want("west")) console.log(`${b.padEnd(8)} ${fmt(L)}  WS${house} P${ph}${porphyry ? " Po" + po : ""}${rx ? "  Rx" : ""}`);
-}
 if (want("west")) {
+  for (const r of rows) console.log(`${r.body.padEnd(8)} ${fmt(r.lon)}  WS${r.house} P${r.ph}${porphyry ? " Po" + r.po : ""}${r.rx ? "  Rx" : ""}`);
   console.log(`Asc      ${fmt(asc)}`);
   console.log(`MC       ${fmt(mc)}`);
   if (cusps) {
@@ -354,9 +294,7 @@ const sunLon = rows[0].lon, moonLon = rows[1].lon;
 /* Sect: is the Sun's ecliptic point above the horizon? (Same answer as "Sun in the half from the
    Descendant through the MC to the Ascendant" everywhere below the polar circles, but that
    half-circle test breaks inside them, where the ecliptic's rising point can move backwards.) */
-const isDay = (() => { const l = sunLon * D2R, ra = Math.atan2(Math.sin(l) * Math.cos(eps), Math.cos(l)) * R2D,
-  dec = Math.asin(Math.sin(eps) * Math.sin(l)), H = (ramc - ra) * D2R;
-  return Math.sin(lat * D2R) * Math.sin(dec) + Math.cos(lat * D2R) * Math.cos(dec) * Math.cos(H) > 0; })();
+const isDay = natal.isDay;
 if (want("west")) {
 console.log(`\n${isDay ? "Diurnal" : "Nocturnal"} chart.`);
 const fortune = ((isDay ? asc + moonLon - sunLon : asc + sunLon - moonLon) % 360 + 360) % 360;

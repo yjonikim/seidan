@@ -203,7 +203,7 @@ const OUT = REF.map(e => cli(e.c, ["--full", "--karakas", "8"]));
     const win = { document, localStorage, console, Date, Math, JSON, Promise, setTimeout, clearTimeout, Uint8Array, Uint32Array, TextEncoder,
       confirm: () => true, alert: () => {}, getComputedStyle: () => ({ getPropertyValue: () => "" }), Image: function () {}, Blob: function () {}, URL: { createObjectURL: () => "", revokeObjectURL: () => {} },
       navigator: {}, crypto: crypto.webcrypto, addEventListener() {},
-      Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB };
+      Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB, SeidanWest: require("./core-west.js") };
     win.window = win;
     localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
     vm.createContext(win); vm.runInContext(APP_SRC, win, { filename: "app.js" });
