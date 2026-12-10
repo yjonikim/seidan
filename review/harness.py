@@ -77,6 +77,11 @@ def parse_cli(txt):
             if ln.endswith(" chart.") and ln.split()[0] in ("Diurnal", "Nocturnal"): o["day"] = ln.startswith("Diurnal")
             m = re.match(r"Fortune\s+" + DM + r"\s+Spirit\s+" + DM, ln)
             if m: o["fortune"] = dm_to_lon(*m.group(1, 2, 3)); o["spirit"] = dm_to_lon(*m.group(4, 5, 6))
+            m = re.match(r"\s+(\w+)\s+(conjunct|sextile|square|trine|opposite)\s+(\w+)\s+(\d+)°(\d+)′\s*(applying|separating)?\s*(out of sign)?", ln)
+            if m: o.setdefault("asp", {})[(m.group(1), m.group(3))] = (m.group(2), int(m.group(4)) + int(m.group(5)) / 60.0, m.group(6) or "", bool(m.group(7)))
+            m = re.match(r"\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn)\s+(.*?)\s+bound:(\w+)\s+face:(\w+)\s*(of sect|out of sect)?\s*$", ln)
+            if m: o.setdefault("dig", {})[m.group(1)] = (set(x.strip() for x in m.group(2).split(",")), m.group(3), m.group(4), m.group(5) or "")
+            if ln.startswith("Solar phase:"): o["phase"] = {mm_.group(1): (mm_.group(2).lower(), mm_.group(3)) for mm_ in re.finditer(r"(\w+) (CAZIMI|combust|under the beams|free of the beams), (\w+)", ln)}
             m = re.match(r"Planetary day: (\w+) · planetary hour: (\w+) \((day|night) hour (\d+) of 12", ln)
             if m: o["phour"] = m.groups()
             if ln.startswith("Planetary hour: unavailable"): o["phour"] = None
@@ -137,14 +142,14 @@ def run_cli(c):
     return r.stdout, r.stderr, r.returncode
 
 # ------------------------------------------------------------------ reference side
-def eps_true(jd): return swe.calc_ut(jd, swe.ECL_NUT, swe.FLG_MOSEPH)[0][0]
+def eps_true(jd): return swe.calc_ut(jd, swe.ECL_NUT, EPH)[0][0]
 
 def ref_west(c, jd):
     R = {"lon": {}, "spd": {}}
     for name, b in BODIES: R["lon"][name], R["spd"][name] = lon(jd, b)
     polar = abs(c["lat"]) >= 90.0 - eps_true(jd)
     R["sys"] = "O" if polar else "P"
-    cusps, ascmc = swe.houses_ex(jd, c["lat"], c["lon"], b"O" if polar else b"P", swe.FLG_MOSEPH)
+    cusps, ascmc = swe.houses_ex(jd, c["lat"], c["lon"], b"O" if polar else b"P", EPH)
     R["cusps"] = list(cusps); R["asc"], R["mc"], R["armc"] = ascmc[0], ascmc[1], ascmc[2]
     R["eps"] = eps_true(jd)
     # sect, from the defining geometry: altitude of the Sun's ecliptic point (latitude 0), own formula
@@ -166,7 +171,7 @@ def ref_rise(c, jd):
     geo = (c["lon"], c["lat"], 0.0)
     def ev(t, kind):
         try:
-            res, tr = swe.rise_trans(t, swe.SUN, kind, geo, 1013.25, 10.0, swe.FLG_MOSEPH)
+            res, tr = swe.rise_trans(t, swe.SUN, kind, geo, 1013.25, 10.0, EPH)
             return tr[0] if res == 0 else None
         except Exception: return None
     rise = None; t = jd - 1.6
@@ -221,8 +226,8 @@ def near_edge(L, width):
 
 def ref_jyotish(c, jd, W):
     SF = FL | swe.FLG_SIDEREAL
-    J = {"ayan": swe.get_ayanamsa_ex_ut(jd, swe.FLG_MOSEPH)[1], "lon": {}}
-    J["ayan_mean"] = swe.get_ayanamsa_ex_ut(jd, swe.FLG_MOSEPH | swe.FLG_NONUT)[1]
+    J = {"ayan": swe.get_ayanamsa_ex_ut(jd, EPH)[1], "lon": {}}
+    J["ayan_mean"] = swe.get_ayanamsa_ex_ut(jd, EPH | swe.FLG_NONUT)[1]
     for name, b in BODIES[:7]: J["lon"][name] = lon(jd, b, SF)[0]
     J["lon"]["Rahu"] = lon(jd, swe.MEAN_NODE, SF)[0]; J["lon"]["Ketu"] = n360(J["lon"]["Rahu"] + 180)
     J["lon"]["Lagna"] = n360(W["asc"] - J["ayan"])
@@ -301,6 +306,77 @@ def compare(c, txt, P, log):
     log.count("west.sect")
     if S["day"] != W["day"]: (log.edge if abs(W["sun_alt"]) < 0.01 else log.diff)(cid, "west.sect", "day chart", S["day"], W["day"], "Sun ecliptic point altitude %+.3f°" % W["sun_alt"])
     cmp_lon(log, cid, "west.lots", "Fortune", S["fortune"], W["fortune"]); cmp_lon(log, cid, "west.lots", "Spirit", S["spirit"], W["spirit"])
+    # essential dignities (domicile, exaltation, detriment, fall, triplicity, face; bounds are read, not recomputed), sect
+    DOM = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"]
+    EX = {"Sun": 0, "Moon": 1, "Mercury": 5, "Venus": 11, "Mars": 9, "Jupiter": 3, "Saturn": 6}
+    TRI = [("Sun", "Jupiter", "Saturn"), ("Venus", "Moon", "Mars"), ("Saturn", "Mercury", "Jupiter"), ("Venus", "Mars", "Moon")]   # fire earth air water: day, night, participating
+    FACE = ["Mars", "Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter"]
+    BND = {0: [("Jupiter", 6), ("Venus", 12), ("Mercury", 20), ("Mars", 25), ("Saturn", 30)], 3: [("Mars", 7), ("Venus", 13), ("Mercury", 19), ("Jupiter", 26), ("Saturn", 30)],
+           6: [("Saturn", 6), ("Mercury", 14), ("Jupiter", 21), ("Venus", 28), ("Mars", 30)], 9: [("Mercury", 7), ("Jupiter", 14), ("Venus", 22), ("Saturn", 26), ("Mars", 30)]}   # Egyptian bounds of the four cardinal signs only
+    for name in ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]:
+        if S["day"] != W["day"] or near_edge(W["lon"][name], 10) < dW[name] + 31: continue      # printed minute could sit across a decan / bound edge
+        L = W["lon"][name]; sg = int(L // 30); tags, bound, face, sect = S["dig"][name]
+        exp = set()
+        if DOM[sg] == name: exp.add("domicile")
+        if EX[name] == sg: exp.add("exaltation")
+        if DOM[(sg + 6) % 12] == name: exp.add("detriment")
+        if EX[name] == (sg + 6) % 12: exp.add("fall")
+        t = TRI[sg % 4]
+        if (t[0] if W["day"] else t[1]) == name: exp.add("triplicity")
+        elif t[2] == name: exp.add("triplicity(part)")
+        fl = FACE[(sg * 3 + int((L % 30) // 10)) % 7]
+        if fl == name: exp.add("own face")
+        got = set(tags) - {"own bound", "peregrine"}
+        log.count("west.dignities", 2)
+        if got != exp: log.diff(cid, "west.dignities", name, sorted(got), sorted(exp), fmt_lon(L))
+        if face != fl: log.diff(cid, "west.dignities", name + " face", face, fl, fmt_lon(L))
+        if sg in BND and min(abs(L % 30 - e_) for _, e_ in BND[sg]) * 3600 > dW[name] + 31:
+            log.count("west.dignities"); bl = next(p_ for p_, e_ in BND[sg] if L % 30 < e_)
+            if bound != bl: log.diff(cid, "west.dignities", name + " bound", bound, bl, fmt_lon(L))
+        if name not in ("Mercury",):
+            log.count("west.dignities"); diurnal = name in ("Sun", "Jupiter", "Saturn")
+            if sect != ("of sect" if diurnal == W["day"] else "out of sect"): log.diff(cid, "west.dignities", name + " sect", sect, "of sect" if diurnal == W["day"] else "out of sect")
+    # solar phase: cazimi 17', combust 8.5 deg, under the beams 15 deg; oriental = behind the Sun in longitude (rises first)
+    for name in ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"]:
+        dsun = sdiff(W["lon"][name], W["lon"]["Sun"]); ad = abs(dsun)
+        cls = "cazimi" if ad <= 17 / 60 else "combust" if ad <= 8.5 else "under the beams" if ad <= 15 else "free of the beams"
+        log.count("west.solar-phase", 2)
+        got = S.get("phase", {}).get(name)
+        slack = (dW[name] + dW["Sun"]) / 3600
+        if got is None: log.diff(cid, "west.solar-phase", name, None, cls)
+        else:
+            if got[0] != cls and min(abs(ad - x) for x in (17 / 60, 8.5, 15)) > slack: log.diff(cid, "west.solar-phase", name, got[0], cls, "%.3f° from the Sun" % ad)
+            if got[1] != ("oriental" if dsun < 0 else "occidental") and min(ad, 180 - ad) > slack: log.diff(cid, "west.solar-phase", name + " side", got[1], "oriental" if dsun < 0 else "occidental", "%+.3f°" % dsun)
+    # natal aspects: Ptolemaic, within the mean of the two planets' orbs (half the planet's orb to an angle), outer x outer skipped
+    ORB = {"Sun": 15, "Moon": 12, "Mercury": 7, "Venus": 7, "Mars": 8, "Jupiter": 9, "Saturn": 9, "Uranus": 5, "Neptune": 5, "Pluto": 5}
+    ASPN = {0: "conjunct", 60: "sextile", 90: "square", 120: "trine", 180: "opposite"}; OUT = ("Uranus", "Neptune", "Pluto")
+    pts = [(nm, W["lon"][nm], W["spd"][nm]) for nm, _ in BODIES] + [("Asc", W["asc"], None), ("MC", W["mc"], None)]
+    exp = {}
+    for i in range(len(pts)):
+        for j in range(i + 1, len(pts)):
+            (a, la, va), (b, lb, vb) = pts[i], pts[j]
+            if (a in OUT and b in OUT) or (va is None and vb is None): continue
+            allow = ORB[a] / 2.0 if vb is None else (ORB[a] + ORB[b]) / 2.0
+            sep = abs(sdiff(lb, la))
+            for ang, nm in ASPN.items():
+                orb = abs(sep - ang)
+                if orb <= allow + 0.05:
+                    mot = ""
+                    if vb is not None:
+                        orb2 = abs(abs(sdiff(lb + vb / 86400.0, la + va / 86400.0)) - ang); mot = "applying" if orb2 < orb else "separating"
+                    insign = (int(lb // 30) - int(la // 30)) % 12 in ((ang // 30) % 12, (12 - ang // 30) % 12)
+                    exp[(a, b)] = (nm, orb, mot, not insign, allow, abs(orb2 - orb) if vb is not None else 1)
+    got = S.get("asp", {}); slackA = lambda a, b: (dW.get(a, 4) + dW.get(b, 4)) / 3600 + 1 / 60.0
+    for key in set(exp) | set(got):
+        log.count("west.aspects")
+        e = exp.get(key); g = got.get(key)
+        if e is None: log.diff(cid, "west.aspects", "%s-%s" % key, g, "no aspect")
+        elif g is None:
+            if e[1] < e[4] - slackA(*key): log.diff(cid, "west.aspects", "%s-%s" % key, "not listed", "%s orb %.2f° (allowed %.1f°)" % (e[0], e[1], e[4]))
+        else:
+            if g[0] != e[0] or abs(g[1] - e[1]) > slackA(*key): log.diff(cid, "west.aspects", "%s-%s" % key, "%s %.2f°" % g[:2], "%s %.2f°" % e[:2])
+            elif g[2] != e[2]: (log.edge if e[5] < 2e-9 or e[1] < slackA(*key) - 1 / 60.0 else log.diff)(cid, "west.aspects", "%s-%s motion" % key, g[2], e[2], "orb %.3f°" % e[1])
+            elif g[3] != e[3] and min(near_edge(W["lon"].get(key[0], W["asc"]), 30), near_edge(W["lon"].get(key[1], W["asc"] if key[1] == "Asc" else W["mc"]), 30)) > 20: log.diff(cid, "west.aspects", "%s-%s out of sign" % key, g[3], e[3])
     # prenatal syzygy: the last exact conjunction or opposition before birth
     el0 = n360(W["lon"]["Moon"] - W["lon"]["Sun"]); kind = "New" if el0 < 180 else "Full"
     tsz = cross(lambda t: n360(lon(t, swe.MOON)[0] - sun_lon(t)), 0.0 if kind == "New" else 180.0, jd - (el0 % 180) / 12.19 - 1.5, min(jd, jd - (el0 % 180) / 12.19 + 1.5)) if (el0 % 180) > 0.02 else None

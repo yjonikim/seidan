@@ -34,7 +34,7 @@ def ten_god(dm, other):
 
 def true_solar(jd, lon_east):
     """-> (y, m, d, minutes after local apparent midnight) of true solar time"""
-    ra = swe.calc_ut(jd, swe.SUN, swe.FLG_MOSEPH | swe.FLG_EQUATORIAL)[0][0]
+    ra = swe.calc_ut(jd, swe.SUN, EPH | swe.FLG_EQUATORIAL)[0][0]
     gast = swe.sidtime(jd) * 15.0                      # apparent sidereal time at Greenwich, degrees
     ha = sdiff(gast + lon_east, ra)                    # hour angle of the apparent Sun, -180..180
     lmt = jd + lon_east / 360.0                        # local mean time as a JD
