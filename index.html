@@ -211,7 +211,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
     <tbody></tbody>
   </table>
   <p class="angles" id="anglesOut"></p>
-  <p class="bazimeta" id="polarNote" hidden></p>
+  <p class="bazimeta" id="houseNote"></p>
   <div id="dignityOut"></div>
   <div class="btnrow" style="align-items:end">
     <div><label for="transitDate">Transit date</label><input type="date" id="transitDate"></div>
@@ -221,12 +221,18 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
   </div>
   <div id="transitOut"></div>
   <div id="timingOut"></div>
+  <div class="btnrow" style="align-items:end">
+    <div><label for="firdSubs">Firdaria sub-periods</label>
+      <select id="firdSubs"><option value="proportional">Proportional (major × sub-lord's years / 70)</option><option value="equal">Equal sevenths (medieval standard)</option></select></div>
+    <div><label for="firdNodes">Firdaria nodes in a night chart</label>
+      <select id="firdNodes"><option value="middle">After Mars (Moon Saturn Jupiter Mars ☊ ☋ Sun Venus Mercury)</option><option value="end">At the end, ages 70–75 (… Mars Sun Venus Mercury ☊ ☋)</option></select></div>
+  </div>
   <pre class="extras" id="timingExtra"></pre>
   <div class="btnrow" style="align-items:end">
     <div><label for="mansionSel">Moon in Arabic mansion (tropical), next 60 days from the as-of date, your local time</label><select id="mansionSel"></select></div>
   </div>
   <pre class="extras" id="mansionOut"></pre>
-  <p class="bazimeta">Houses: P = Placidus (default), WS = whole sign. Wheel spokes are Placidus cusps; red/gold center lines are hard/soft aspects.</p>
+  <p class="bazimeta">Houses: P = Placidus (default), WS = whole sign. Po = Porphyry, shown only inside the polar circles, where Placidus cannot be computed. Wheel spokes are Placidus cusps (Porphyry there); red/gold center lines are hard/soft aspects.</p>
 </section>
 
 <section role="tabpanel" id="panel-bazi" hidden>

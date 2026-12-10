@@ -15,7 +15,28 @@
    BaZi extras         Na yin, the day master's twelve life stages, conception pillar and the
                        two palaces come straight from lunar-javascript. Relations use the same
                        tables as synastry.js. "Now" = the as-of date.
-   Chara karakas       Seven-karaka scheme (Sun..Saturn), ranked by degree within the sign. */
+   Chara karakas       Seven-karaka scheme (Sun..Saturn), ranked by degree within the sign.
+   Progressed angles   Default: progressed MC = natal MC + solar arc in longitude (progressed Sun
+                       minus natal Sun; "solar arc MC", the Solar Fire default); the progressed
+                       Ascendant is the degree rising under that MC at the birth latitude.
+                       Alternative, labelled "alt": Naibod in right ascension, RAMC + 0°59′08.33″
+                       for each year of life, MC and Ascendant both taken from that RAMC.
+   Directed angles     Solar arc: natal Asc and natal MC plus the arc, like every other point.
+   Firdaria            Years: Sun 10, Venus 8, Mercury 13, Moon 9, Saturn 11, Jupiter 12, Mars 7,
+                       North Node 3, South Node 2 (75). Day order starts from the Sun, night
+                       order from the Moon; the node periods have no sub-periods.
+                       subs "proportional" (default, as before): major x sub-lord's years / 70.
+                       subs "equal": seven equal parts, the medieval standard. Both start with
+                       the major lord and run in Chaldean order.
+                       nodes "middle" (default, as before): by night the nodes follow Mars
+                       (Moon Saturn Jupiter Mars NN SN Sun Venus Mercury; Bonatti as Zoller
+                       reads him). nodes "end": the nodes close the cycle at ages 70-75 by
+                       night as well (Moon Saturn Jupiter Mars Sun Venus Mercury NN SN; Abu
+                       Ma'shar, al-Biruni). By day the two are the same.
+   Porphyry cusps      Each quadrant between the angles cut in three equal parts of longitude.
+                       Used only where Placidus is undefined (inside the polar circles).
+   Angles and obliquity  The functions below take asc, mc, ramc, latitude and obliquity (all in
+                       degrees) as arguments; nothing here fixes the obliquity. */
 (function () {
 "use strict";
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
@@ -78,7 +99,10 @@ function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, 
 }
 
 /* ---------------- solar return ---------------- */
-function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date } */
+function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date, asof? Date (only the site passes it: its return is "for the as-of year", so an unborn chart has none) } */
+  if (o.asof && o.asof.getTime() < o.ut.getTime()) return [`Solar return: not born yet as of ${ymd(o.asof.getTime())}`];
+  /* an explicit year before the birth year (CLI --return) is still cast, and tagged */
+  const preBirth = o.year < (o.birth ? +o.birth.slice(0, 4) : o.ut.getUTCFullYear()) ? ` \u2014 before birth (born ${o.birth || ymd(o.ut.getTime())})` : "";
   const bodyLon = (name, t) => name === "Sun" ? A.SunPosition(t).elon : name === "Moon" ? A.EclipticGeoMoon(t).lon : A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
   const natalSun = o.rows.find(r => r.body === "Sun").lon;
   /* search around the civil birthday in YEAR when given: the UT date is a day off for births near
@@ -92,13 +116,92 @@ function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year,
   let asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(o.lat * D2R) * Math.sin(EPS))) * R2D);
   if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circle: take the rising point, not the setting one */
   const hs = (ref, L) => ((Math.floor(L / 30) - Math.floor(ref / 30) + 12) % 12) + 1;
-  const L = [`Solar return ${o.year}: ${t.toISOString().slice(0, 16).replace("T", " ")} UT, cast for ${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`];
+  /* printed to the nearest minute (it used to be cut off); Date carries the hour and the day */
+  const L = [`Solar return ${o.year}: ${new Date(Math.round(t.getTime() / 60e3) * 60e3).toISOString().slice(0, 16).replace("T", " ")} UT, cast for ${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}${preBirth}`];
   L.push(`  Return Asc ${fmt(asc)} (natal ${ord(hs(o.asc, asc))} house) · MC ${fmt(mc)} · ruler of the return Asc: ${DOMICILE[Math.floor(asc / 30)]}`);
   L.push("  planet     position              return house / natal house");
   for (const b of ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"]) { const x = bodyLon(b, t);
     L.push(`  ${b.padEnd(10)} ${fmt(x).padEnd(21)} ${String(hs(asc, x)).padStart(2)} / ${hs(o.asc, x)}`); }
   return L;
 }
+
+/* ---------------- angles from the RAMC (arguments in degrees, obliquity included) ---------------- */
+function mcOfRamc(ramc, eps) { const r = ramc * D2R; return n360(Math.atan2(Math.sin(r), Math.cos(r) * Math.cos(eps * D2R)) * R2D); }
+function ramcOfMc(mc, eps) { const l = mc * D2R; return n360(Math.atan2(Math.sin(l) * Math.cos(eps * D2R), Math.cos(l)) * R2D); }
+function ascOfRamc(ramc, lat, eps) {
+  const r = ramc * D2R, e = eps * D2R, mc = mcOfRamc(ramc, eps);
+  let asc = n360(Math.atan2(Math.cos(r), -(Math.sin(r) * Math.cos(e) + Math.tan(lat * D2R) * Math.sin(e))) * R2D);
+  if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circle: the rising point, 0-180 deg ahead of the MC */
+  return asc;
+}
+
+/* ---------------- progressed and directed angles ---------------- */
+const NAIBOD = 59 / 60 + 8.33 / 3600;   /* mean daily motion of the Sun, degrees: one year of life in the Naibod key */
+function progressedAngles(o) {      /* o: { mc, ramc, lat, eps, arc (progressed Sun - natal Sun), years (age) } -> { sa:{mc,asc,ramc}, naibod:{mc,asc,ramc} } */
+  const saMc = n360(o.mc + o.arc), saRamc = ramcOfMc(saMc, o.eps);
+  const nbRamc = n360(o.ramc + NAIBOD * o.years);
+  return { sa: { mc: saMc, ramc: saRamc, asc: ascOfRamc(saRamc, o.lat, o.eps) },
+           naibod: { mc: mcOfRamc(nbRamc, o.eps), ramc: nbRamc, asc: ascOfRamc(nbRamc, o.lat, o.eps) } };
+}
+function progressedAngleRows(o) {   /* same o -> [{ label, lon, note }] in print order, for the CLI and the site alike */
+  const p = progressedAngles(o);
+  return [{ label: "pMC", lon: p.sa.mc, note: "solar arc in longitude (natal MC + arc)" },
+          { label: "pAsc", lon: p.sa.asc, note: "rising under that MC at the birth latitude" },
+          { label: "pMC alt", lon: p.naibod.mc, note: "Naibod in right ascension (RAMC + 0°59′08″ a year)" },
+          { label: "pAsc alt", lon: p.naibod.asc, note: "rising under the Naibod MC" }];
+}
+function directedAngles(o) {        /* o: { asc, mc, arc } -> solar-arc directed angles, shaped like the directed planets */
+  return [{ body: "Asc", lon: n360(o.asc + o.arc) }, { body: "MC", lon: n360(o.mc + o.arc) }];
+}
+
+/* ---------------- firdaria ---------------- */
+const FIRD_YEARS = { Sun: 10, Venus: 8, Mercury: 13, Moon: 9, Saturn: 11, Jupiter: 12, Mars: 7, NNode: 3, SNode: 2 };
+const FIRD_CHALDEAN = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"];
+const isNode = (x) => x === "NNode" || x === "SNode";
+function firdariaOrder(isDay, nodes) {
+  if (isDay) return FIRD_CHALDEAN.concat(["NNode", "SNode"]);
+  return nodes === "end" ? ["Moon", "Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "NNode", "SNode"]
+                         : ["Moon", "Saturn", "Jupiter", "Mars", "NNode", "SNode", "Sun", "Venus", "Mercury"];
+}
+function firdariaPeriods(isDay, opt) {   /* opt: { subs: "proportional"|"equal", nodes: "middle"|"end" } -> one 75-year cycle, ages in years */
+  const o = opt || {}, out = []; let acc = 0;
+  for (const lord of firdariaOrder(isDay, o.nodes)) {
+    const years = FIRD_YEARS[lord], p = { lord, years, start: acc, end: acc + years, subs: [] };
+    if (!isNode(lord)) {
+      const si = FIRD_CHALDEAN.indexOf(lord); let sacc = acc;
+      for (let k = 0; k < 7; k++) {
+        const sl = FIRD_CHALDEAN[(si + k) % 7], len = o.subs === "equal" ? years / 7 : years * FIRD_YEARS[sl] / 70;
+        p.subs.push({ lord: sl, start: sacc, end: k === 6 ? p.end : sacc + len }); sacc += len;   /* the last one ends with the major period, exactly */
+      }
+    }
+    out.push(p); acc += years;
+  }
+  return out;
+}
+function firdariaAt(isDay, ageY, opt) {  /* -> { major, years, mStart, mEnd, sub (or null), subStart, subEnd, cycles }; ages inside the 75-year cycle */
+  const a = ageY % 75, P = firdariaPeriods(isDay, opt), p = P.find(x => a < x.end) || P[P.length - 1];
+  const s = p.subs.find(x => a < x.end) || null;
+  return { major: p.lord, years: p.years, mStart: p.start, mEnd: p.end, sub: s ? s.lord : null, subStart: s ? s.start : 0, subEnd: s ? s.end : 0, cycles: Math.floor(ageY / 75) };
+}
+function firdariaLabel(isDay, opt) {     /* the convention tag printed with the firdaria line */
+  const o = opt || {};
+  return (o.nodes === "end" ? (isDay ? "nodes at the end (day chart: the same in both orders)" : "nodes at the end, after Mercury") : "nodes follow Mars") +
+    "; " + (o.subs === "equal" ? "subs equal sevenths" : "subs ×yrs/70");
+}
+
+/* ---------------- Porphyry cusps ---------------- */
+function porphyryCusps(asc, mc) {   /* -> array, index 1..12; always defined */
+  const c = new Array(13), q1 = n360(asc - mc), q2 = n360(mc + 180 - asc);   /* MC -> Asc, Asc -> IC */
+  c[10] = n360(mc); c[11] = n360(mc + q1 / 3); c[12] = n360(mc + 2 * q1 / 3);
+  c[1] = n360(asc); c[2] = n360(asc + q2 / 3); c[3] = n360(asc + 2 * q2 / 3);
+  for (let h = 4; h <= 9; h++) c[h] = n360(c[h > 6 ? h - 6 : h + 6] + 180);
+  return c;
+}
+function cuspHouse(cusps, L) {      /* house (1-12) of longitude L in any quadrant system given as cusps[1..12] */
+  for (let h = 1; h <= 12; h++) { const a = cusps[h], b = cusps[h === 12 ? 1 : h + 1]; if (n360(L - a) < n360(b - a)) return h; }
+  return 0;
+}
+const PORPHYRY_NOTE = "Placidus undefined at this latitude; Porphyry shown";
 
 /* ---------------- BaZi extras ---------------- */
 const STAGE = { "长生":"Birth","長生":"Birth","沐浴":"Bath","冠带":"Capping","冠帶":"Capping","临官":"Office","臨官":"Office","帝旺":"Peak",
@@ -148,19 +251,22 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
     L.push(...inner);
     /* current luck pillar and current year, against the natal pillars */
     const yun = ec.getYun(o.gender === "male" ? 1 : 0), asY = o.asof.getUTCFullYear(), dm = ec.getDay()[0];
+    /* born after the as-of date: no luck pillar or year is "current" for this chart yet */
+    const unborn = o.utMs != null ? o.asof.getTime() < o.utMs : ymd(o.asof.getTime()) < `${o.ct.y}-${String(o.ct.m).padStart(2, "0")}-${String(o.ct.d).padStart(2, "0")}`;
+    if (unborn) L.push(`Luck pillar and year against the natal pillars: not born yet as of ${ymd(o.asof.getTime())}`);
     const luck = yun.getDaYun().filter(p => p.getGanZhi()).find(p => asY >= p.getStartYear() && asY < p.getStartYear() + 10);
     /* the as-of UT calendar date, not Lunar.fromDate(asof): that reads local getters, so 12:00 UT is already the next day east of UTC+12 */
     const yearGz = lib.Solar.fromYmdHms(asY, o.asof.getUTCMonth() + 1, o.asof.getUTCDate(), 12, 0, 0).getLunar().getYearInGanZhiByLiChun();
-    for (const [label, gz] of [[luck ? `Luck pillar ${luck.getGanZhi()} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${yearGz} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
+    if (!unborn) for (const [label, gz] of [[luck ? `Luck pillar ${luck.getGanZhi()} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${yearGz} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
       if (!label) continue;
       const god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `natal ${n}: ${r.join("; ")}`);
       L.push(`${label} — stem is ${god} to the day master — ${hits.length ? hits.join(" | ") : "no combination, clash, harm or punishment with the natal pillars"}`);
     }
     /* the years ahead: each year pillar (from Li Chun) against the natal pillars */
-    L.push("Years ahead (year pillar from Li Chun, against the natal pillars):");
+    L.push(`Years ahead (year pillar from Li Chun, against the natal pillars${unborn ? "; listed from the birth year" : ""}):`);
     for (let k = 1; k <= 5; k++) {
-      const yy = asY + k, gz = lib.Solar.fromYmd(yy, 6, 15).getLunar().getYearInGanZhiByLiChun(), god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
+      const yy = unborn ? o.ct.y + k - 1 : asY + k, gz = lib.Solar.fromYmd(yy, 6, 15).getLunar().getYearInGanZhiByLiChun(), god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
       const lk = yun.getDaYun().filter(p => p.getGanZhi()).find(p => yy >= p.getStartYear() && yy < p.getStartYear() + 10);
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `${n}: ${r.join("; ")}`);
       L.push(`  ${yy} ${gz} ${god}${lk ? ` (luck ${lk.getGanZhi()})` : ""}: ${hits.length ? hits.join(" | ") : "quiet against the natal pillars"}`);
@@ -302,6 +408,6 @@ function charaKarakas(grahas) {     /* grahas: [{ body, lon (sidereal) }] */
   return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
 }
 
-const API = { ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

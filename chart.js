@@ -2,7 +2,7 @@
 /* seidan chart.js — CLI twin of the deployed site. Same engines, same math.
    Usage:
      npm install lunar-javascript iztro astronomy-engine
-     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]]
+     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
    Example (Joni):
      node chart.js 1988-08-18 20:44 +10 +9 37.566 126.978 female
    Notes: CLOCK offset includes DST if in effect; STD is the zone's normal
@@ -27,6 +27,13 @@
    Jyotish also prints Shadbala (shadbala.js, validated against onlinejyotish.com);
    --full adds the sub-parts. --sb a,b,... switches conventions: double, raman-values,
    modern-mean, declination, raman-war, degree-moola, equal-hora (see the shadbala.js header).
+   --firdaria equal|proportional — firdaria sub-periods: proportional (default, major x sub-lord's
+   years / 70) or equal (seven equal parts, the medieval standard).
+   --firdaria-nodes middle|end — night charts only: the node periods after Mars (middle, default)
+   or closing the cycle at ages 70-75 (end). See the extras.js header for both.
+   The timing section also prints the progressed MC and Ascendant (solar arc in longitude, with
+   Naibod in right ascension as a labelled alternative) and directs the angles by solar arc.
+   Inside the polar circles Placidus is undefined; Porphyry cusps and house numbers ("Po") print instead.
    --mansion N — when the Moon is in Arabic mansion N (tropical, 28 equal parts)
    over the next --days (default 60) from today or --asof; times in UT unless
    --tz OFFSET (hours, e.g. --tz -5) is given. Always prints when given.
@@ -41,7 +48,7 @@ const { Solar } = require("lunar-javascript");
 const { astro } = require("iztro");
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
-const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...]";
+const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end]";
 const die = (msg) => { console.error(msg); process.exit(1); };
 const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
                    "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
@@ -55,6 +62,8 @@ const NEEDS = {                       /* option -> message when its value is mis
   "--asof": "--asof needs a date, e.g. --asof 2020-12-21",
   "--only": "--only needs a comma-separated list, e.g. --only bazi,zwds",
   "--av": "--av takes jhora (default) or alt",
+  "--firdaria": "--firdaria takes proportional (default) or equal",
+  "--firdaria-nodes": "--firdaria-nodes takes middle (default: by night the nodes follow Mars) or end (the nodes close the cycle)",
   "--sb": `--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`,
 };
 const CA = require("./cliargs.js"), { YEAR_MIN, YEAR_MAX, NUM_RE, parseYmd, dateErr, parseOffset } = CA;
@@ -82,6 +91,9 @@ const transitDate = "--transit" in opt ? opt["--transit"] : null;
 if (transitDate !== null && !parseYmd(transitDate)) die(dateErr(transitDate, "--transit"));
 const avVariant = "--av" in opt ? opt["--av"] : "jhora";
 if (!["jhora", "alt"].includes(avVariant)) die(NEEDS["--av"]);
+const firdOpt = { subs: "--firdaria" in opt ? opt["--firdaria"] : "proportional", nodes: "--firdaria-nodes" in opt ? opt["--firdaria-nodes"] : "middle" };
+if (!["proportional", "equal"].includes(firdOpt.subs)) die(NEEDS["--firdaria"]);
+if (!["middle", "end"].includes(firdOpt.nodes)) die(NEEDS["--firdaria-nodes"]);
 const sbOpts = {};
 if ("--sb" in opt) for (const k of opt["--sb"].split(",")) { if (!KNOWN_SB[k]) die(NEEDS["--sb"]); sbOpts[KNOWN_SB[k][0]] = KNOWN_SB[k][1]; }
 
@@ -116,6 +128,8 @@ const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const [y, m, d] = date.split("-").map(Number);
 const [hh, mm] = time.split(":").map(Number);
 const ut = new Date(Date.UTC(y, m - 1, d, hh, mm) - clockoff * 3600e3);
+const unborn = asofMs < ut.getTime();                          /* born after the as-of date: no "current" layer applies */
+const unbornNote = `not born yet as of ${asofD.toISOString().slice(0, 10)}`;
 
 /* degrees and minutes, minutes rounded; a minute that rounds up to 60 carries into the degree (and sign) */
 const degMin = (x) => { let dg = Math.floor(x), mn = Math.round((x % 1) * 60); if (mn === 60) { mn = 0; dg++; } return [dg, mn]; };
@@ -184,6 +198,8 @@ function placidusHouse(cusps, L) {
   return 0;
 }
 const cusps = placidusCusps();
+/* Placidus undefined (polar circles only): Porphyry cusps stand in as the quadrant system (extras.js) */
+const porphyry = cusps ? null : X.porphyryCusps(asc, mc);
 
 if (want("west")) console.log("=== WESTERN (tropical) ===");
 const rows = [];
@@ -193,8 +209,9 @@ for (const b of ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranu
   const rx = b !== "Sun" && b !== "Moon" && (((L2 - L + 540) % 360) - 180) < 0;
   const house = ((Math.floor(L / 30) - ascSign + 12) % 12) + 1;
   const ph = cusps ? placidusHouse(cusps, L) : "?";
-  rows.push({ body: b, lon: L, lon2: L2, rx, house, ph });
-  if (want("west")) console.log(`${b.padEnd(8)} ${fmt(L)}  WS${house} P${ph}${rx ? "  Rx" : ""}`);
+  const po = porphyry ? X.cuspHouse(porphyry, L) : null;
+  rows.push({ body: b, lon: L, lon2: L2, rx, house, ph, po });
+  if (want("west")) console.log(`${b.padEnd(8)} ${fmt(L)}  WS${house} P${ph}${porphyry ? " Po" + po : ""}${rx ? "  Rx" : ""}`);
 }
 if (want("west")) {
   console.log(`Asc      ${fmt(asc)}`);
@@ -203,7 +220,9 @@ if (want("west")) {
     console.log("Placidus cusps:");
     for (let h = 1; h <= 12; h++) console.log(`  ${String(h).padStart(2)}: ${fmt(cusps[h])}`);
   } else {
-    console.log("Placidus undefined at this latitude (polar circle) — whole-sign only.");
+    console.log(`${X.PORPHYRY_NOTE} (polar circle; Po = Porphyry house, each quadrant between the angles cut in three).`);
+    console.log("Porphyry cusps:");
+    for (let h = 1; h <= 12; h++) console.log(`  ${String(h).padStart(2)}: ${fmt(porphyry[h])}`);
   }
 }
 
@@ -560,7 +579,8 @@ if (want("jyotish")) {
     const sh = ((Math.floor(satNow / 30) - moonSg + 12) % 12) + 1;
     const ph = sh === 12 ? "ACTIVE \u2014 first (rising) phase" : sh === 1 ? "ACTIVE \u2014 second (peak) phase"
       : sh === 2 ? "ACTIVE \u2014 third (setting) phase" : sh === 4 || sh === 8 ? `dhaiyya/panoti (Saturn ${sh}th from Moon)` : "not active";
-    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[Math.floor(satNow / 30)]}, ${sh}th from natal Moon \u2192 ${ph}`);
+    /* an unborn chart has no phase to be in: the geometry is still printed, the verdict is not */
+    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[Math.floor(satNow / 30)]}, ${sh}th from natal Moon \u2192 ${unborn ? unbornNote + ", no phase applies" : ph}`);
   }
   /* vimshottari */
   const moonS = gs.find(x => x.body === "Moon");
@@ -574,16 +594,16 @@ if (want("jyotish")) {
   for (let k = 0; k < 9; k++) {
     const [lord, yrs] = DASHA[(li + k) % 9];
     mds.push({ lord, yrs, start: t0, end: t0 + yrs * YRms, idx: (li + k) % 9,
-               current: nowMs >= t0 && nowMs < t0 + yrs * YRms });
+               current: !unborn && nowMs >= t0 && nowMs < t0 + yrs * YRms });
     t0 += yrs * YRms;
   }
-  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${DASHA[li][0]} ${((1 - mn.frac) * DASHA[li][1]).toFixed(2)}y):`);
+  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${DASHA[li][0]} ${((1 - mn.frac) * DASHA[li][1]).toFixed(2)}y${unborn ? `; ${unbornNote}, listed from birth` : ""}):`);
   console.log(mds.map(m => `${AB[m.lord]}@${fY(m.start)}${m.current ? "\u25C0" : ""}`).join("  "));
   const printAds = (md) => {
     const ads = []; let a0 = md.start;
     for (let k = 0; k < 9; k++) {
       const [lord, yrs] = DASHA[(md.idx + k) % 9], len = md.yrs * yrs / 120 * YRms;
-      ads.push(`${AB[md.lord]}/${AB[lord]}@${fY(a0)}${nowMs >= a0 && nowMs < a0 + len ? "\u25C0" : ""}`);
+      ads.push(`${AB[md.lord]}/${AB[lord]}@${fY(a0)}${!unborn && nowMs >= a0 && nowMs < a0 + len ? "\u25C0" : ""}`);
       a0 += len;
     }
     console.log("  " + ads.join("  "));
@@ -774,37 +794,28 @@ if (transitDate) {
 
 /* ---- timing: firdaria / progressions / solar arc (today) ---- */
 if (want("timing")) {
-  const FD = [["Sun",10],["Venus",8],["Mercury",13],["Moon",9],["Saturn",11],["Jupiter",12],["Mars",7],["NNode",3],["SNode",2]];
-  const FN = [["Moon",9],["Saturn",11],["Jupiter",12],["Mars",7],["NNode",3],["SNode",2],["Sun",10],["Venus",8],["Mercury",13]];
   const nowD = asofD;
   const ageY = (nowD - ut) / (365.2422 * 864e5);
-  const seq = isDay ? FD : FN, seven = seq.filter(x => !x[0].includes("Node"));
   if (ageY < 0) {      /* born after the as-of date: nothing to direct yet; releasing and profections list from birth */
     console.log(`\n=== TIMING (${asofTag}, not born yet) ===`);
     console.log("Firdaria, progressions, solar arc: not born yet \u2014 nothing in effect");
   } else {
-  const a2 = ageY % 75;
-  let acc = 0, major = null, mStart = 0;
-  for (const [pl, yrs] of seq) { if (a2 < acc + yrs) { major = [pl, yrs]; mStart = acc; break; } acc += yrs; }
-  let sub = "", subEnd = 0;
-  if (!major[0].includes("Node")) {
-    const si = seven.findIndex(x => x[0] === major[0]); let sacc = mStart;
-    for (let k = 0; k < 7; k++) { const [pl, yrs] = seven[(si + k) % 7]; const len = major[1] * yrs / 70;
-      if (a2 < sacc + len) { sub = pl; subEnd = sacc + len; break; } sacc += len; }
-  }
+  const f = X.firdariaAt(isDay, ageY, firdOpt);   /* extras.js: shared with the site */
   const fA = (yy) => { const dd = new Date(ut.getTime() + yy * 365.2422 * 864e5);
     return `${dd.getUTCFullYear()}.${String(dd.getUTCMonth() + 1).padStart(2, "0")}`; };
   console.log(`\n=== TIMING (${asofTag}, age ${ageY.toFixed(2)}) ===`);
-  console.log(`Firdaria: ${major[0]}${sub ? " / " + sub : ""} — major ${fA(mStart)}\u2013${fA(mStart + major[1])}` +
-    (sub ? `, sub until ${fA(subEnd)}` : "") + `  [nodes follow Mars; subs \u00D7yrs/70]`);
+  console.log(`Firdaria: ${f.major}${f.sub ? " / " + f.sub : ""} — major ${fA(f.mStart)}\u2013${fA(f.mEnd)}` +
+    (f.sub ? `, sub until ${fA(f.subEnd)}` : "") + `  [${X.firdariaLabel(isDay, firdOpt)}]`);
   const pd = new Date(ut.getTime() + ageY * 864e5);
   const pl7 = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"];
   const prog = pl7.map(b => ({ body: b, lon: bodyLon(b, pd) }));
   const arc = ((prog[0].lon - rows[0].lon) % 360 + 360) % 360;
   console.log(`Solar arc: ${arc.toFixed(2)}\u00B0`);
   for (const pr of prog) console.log(`  p${pr.body.padEnd(8)} ${fmt(pr.lon)}`);
+  /* progressed angles (extras.js): solar-arc MC with the Ascendant rising under it, then Naibod in RA as the alternative */
+  for (const r of X.progressedAngleRows({ mc, ramc, lat, eps: eps * R2D, arc, years: ageY })) console.log(`  ${r.label.padEnd(9)} ${fmt(r.lon)}  ${r.note}`);
   const targets = rows.concat([{ body: "Asc", lon: asc }, { body: "MC", lon: mc }]);
-  const sa = rows.map(r => ({ body: r.body, lon: (r.lon + arc) % 360 }));
+  const sa = rows.map(r => ({ body: r.body, lon: (r.lon + arc) % 360 })).concat(X.directedAngles({ asc, mc, arc }));   /* the angles are directed too */
   const ASP2 = [[0,"conj"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposition"]];
   const th = [];
   const scan2 = (movers, tag) => { for (const t of movers) for (const n of targets) {

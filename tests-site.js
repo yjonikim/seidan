@@ -142,7 +142,7 @@ function parity(c, tzLabel) {
   const L = out.split("\n");
   /* western */
   const prow = cells($("planetTable").querySelector("tbody").innerHTML);
-  const cliP = L.map(l => l.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(\d+°\d\d′ \w+)\s+WS(\d+) P(\S+)(\s+Rx)?$/)).filter(Boolean).map(m => { return `${m[1]}${m[5] ? " Rx" : ""}|${m[2]}|P${m[4] === "?" ? "—" : m[4]} · WS${m[3]}`; });
+  const cliP = L.map(l => l.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(\d+°\d\d′ \w+)\s+WS(\d+) P(\S+)(?: Po(\d+))?(\s+Rx)?$/)).filter(Boolean).map(m => { return `${m[1]}${m[6] ? " Rx" : ""}|${m[2]}|P${m[4] === "?" ? "—" : m[4]}${m[5] ? " · Po" + m[5] : ""} · WS${m[3]}`; });
   ok(`${tag}: planets, houses, Rx`, JSON.stringify(prow.map(r => `${r[0]}|${r[1]}|${r[3]}`)) === JSON.stringify(cliP), { site: prow.map(r => r[1]), cli: cliP });
   const ang = decode($("anglesOut").innerHTML), ca = out.match(/^Asc\s+(.*)$/m)[1].trim(), cm = out.match(/^MC\s+(.*)$/m)[1].trim();
   ok(`${tag}: Asc/MC`, ang.includes(`Asc ${ca}`) && ang.includes(`MC ${cm}`), { site: ang, cli: [ca, cm] });
@@ -240,9 +240,9 @@ for (const c of CHARTS) parity(c);
   ];
   for (const c of POLAR) {
     parity(c);
-    const inside = Math.abs(c[4]) >= 66.6, note = $("polarNote"), rows = cells($("planetTable").querySelector("tbody").innerHTML), wheel = $("wheel").innerHTML;
-    ok(`${c[0]} ${c[4]}: Placidus ${inside ? "undefined: every planet shows P— with a whole-sign house" : "defined"}`, rows.length === 10 && rows.every(r => inside ? /^P— · WS([1-9]|1[0-2])$/.test(r[3]) : /^P([1-9]|1[0-2]) · WS([1-9]|1[0-2])$/.test(r[3])), rows.map(r => r[3]));
-    ok(`${c[0]} ${c[4]}: polar note ${inside ? "shown" : "hidden"}`, inside ? (!note.hidden && /Placidus houses do not exist/.test(note.textContent) && !/undefined|NaN/.test(note.textContent)) : (note.hidden && note.textContent === ""), note.textContent);
+    const inside = Math.abs(c[4]) >= 66.6, note = $("houseNote"), rows = cells($("planetTable").querySelector("tbody").innerHTML), wheel = $("wheel").innerHTML;
+    ok(`${c[0]} ${c[4]}: Placidus ${inside ? "undefined: every planet shows P— with a Porphyry and a whole-sign house" : "defined"}`, rows.length === 10 && rows.every(r => inside ? /^P— · Po([1-9]|1[0-2]) · WS([1-9]|1[0-2])$/.test(r[3]) : /^P([1-9]|1[0-2]) · WS([1-9]|1[0-2])$/.test(r[3])), rows.map(r => r[3]));
+    ok(`${c[0]} ${c[4]}: polar note ${inside ? "shown" : "hidden"}`, inside ? (/Porphyry shown/.test(note.textContent) && !/NaN/.test(note.textContent)) : (note.textContent === ""), note.textContent);
     ok(`${c[0]} ${c[4]}: wheel draws without NaN/undefined and marks the Ascendant`, wheel.length > 500 && !/NaN|undefined|Infinity/.test(wheel) && />Asc</.test(wheel), (wheel.match(/.{0,40}(NaN|undefined).{0,20}/) || [""])[0]);
     if (inside) ok(`${c[0]} ${c[4]}: wheel falls back to whole-sign house numbers 1-12`, Array.from({ length: 12 }, (_, i) => i + 1).every(h => new RegExp(`fill="var\\(--ink-faded\\)">${h}</text>`).test(wheel)));
   }

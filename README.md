@@ -16,13 +16,15 @@ Engines, vendored as flat files (no CDN calls at runtime):
 
 | | Site | CLI (`chart.js`) |
 |---|---|---|
-| Western: planets, Asc/MC, whole-sign + Placidus, wheel | yes | yes (no wheel) |
+| Western: planets, Asc/MC, whole-sign + Placidus, wheel; Porphyry cusps and house numbers inside the polar circles, where Placidus is undefined | yes | yes (no wheel) |
 | Dignities, sect, lots, profection | yes | yes |
 | Natal aspects, traditional orbs, applying/separating | yes | yes |
 | Solar phase (cazimi / combust / under the beams, oriental / occidental) | yes | yes |
 | Hermetic lots, planetary day and hour, prenatal syzygy, Behenian stars | yes | yes |
 | Transits to natal | yes | `--transit DATE` |
-| Firdaria, secondary progressions, solar arc | yes | yes |
+| Firdaria (sub-periods proportional or equal sevenths; night-chart nodes after Mars or at the end) | yes, two selects under the timing block | yes (`--firdaria equal\|proportional`, `--firdaria-nodes middle\|end`) |
+| Secondary progressions with progressed MC and Ascendant (solar arc in longitude; Naibod in RA as a labelled alternative) | yes | yes |
+| Solar arc directions of the planets and of the Asc and MC, 1° hit list | yes | yes |
 | Zodiacal releasing (L1 + L2, loosing of the bond), profection table | yes | yes |
 | Solar return | for the as-of year | `--return YEAR` |
 | Arabic lunar mansion of the Moon, and a finder for when the Moon is next in mansion N | yes (local time) | `--mansion N [--days D] [--tz OFFSET]` |
@@ -44,6 +46,7 @@ npm install lunar-javascript iztro astronomy-engine
 node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
               [--return YEAR] [--fly DATE] [--full] [--std-time]
+              [--firdaria equal|proportional] [--firdaria-nodes middle|end]
 ```
 
 `--only` gates what prints, never what is computed. Full flag notes are in
@@ -74,6 +77,17 @@ CLI and the site, so those layers print the same text in both places.
   ascension, declination and proper motion, through the same pipeline as the
   planets. Conjunction by longitude only, 1° orb. Checked against published
   longitudes for 2000, 2020 and 2050.
+- Firdaria: sub-periods are proportional by default (major × sub-lord's years
+  / 70); `--firdaria equal` gives the medieval seven equal parts. By night the
+  nodes follow Mars by default (Moon, Saturn, Jupiter, Mars, North Node, South
+  Node, Sun, Venus, Mercury); `--firdaria-nodes end` puts them last, at ages
+  70–75. The line prints which convention is in use.
+- Progressed angles: the progressed MC is the natal MC plus the solar arc in
+  longitude, and the progressed Ascendant is the degree rising under it at the
+  birth latitude. The Naibod-in-right-ascension pair prints beside it, marked
+  "alt". Solar arc directs the Asc and MC along with the planets.
+- A chart not yet born on the as-of date gets no "current" marks anywhere;
+  each as-of layer says "not born yet" and lists from birth where it can.
 - Lunar mansions, each in its own system: Arabic manazil are 28 equal parts of
   the tropical zodiac from 0° Aries (mansion 3 = 25°43′ Aries to 8°34′
   Taurus); nakshatras are sidereal; the Chinese 宿 shown with BaZi is the

@@ -113,13 +113,13 @@ for (const T of REF.timing) {
   const arc = +out.find(l => l.startsWith("Solar arc")).match(/([\d.]+)°/)[1]; ok(ad(arc, T.arc) < 0.011, `${tag} solar arc ${arc} vs ${T.arc}`);
   const srl = out.find(l => l.startsWith("Solar return")), sm = srl.match(/(\d{4}-\d\d-\d\d \d\d:\d\d) UT/);
   const refMs = (T.sr - 2440587.5) * 864e5, gotMs = Date.parse(sm[1].replace(" ", "T") + ":00Z");
-  srMax = Math.max(srMax, Math.abs(gotMs + 30e3 - refMs) / 60e3);
-  ok(gotMs <= refMs + 60e3 && gotMs >= refMs - 120e3, `${tag} solar return ${sm[1]} vs ${new Date(refMs).toISOString()}`);
+  srMax = Math.max(srMax, Math.abs(gotMs - refMs) / 60e3);
+  ok(Math.abs(gotMs - refMs) <= 90e3, `${tag} solar return ${sm[1]} vs ${new Date(refMs).toISOString()}`);
   const fl = out.find(l => l.startsWith("Firdaria")), [maj, sub] = T.fird;
   if (T.fird[3] >= 0) ok(fl.startsWith(`Firdaria: ${maj}${sub ? " / " + sub : ""} —`), `${tag} firdaria "${fl}" vs ${maj}/${sub}`);
   ok(!out.some(l => /NaN|undefined(?! at this latitude)/.test(l)), `${tag} undefined/NaN in timing output`);
 }
-console.log(`timing: 40 charts; solar return within ${srMax.toFixed(2)} min of the reference (printed time is truncated to the minute)`);
+console.log(`timing: 40 charts; solar return within ${srMax.toFixed(2)} min of the reference (printed time is rounded to the minute)`);
 
 /* 3. polar solar returns: the return Asc must be the rising point */
 for (const S of REF.srPolar) {
@@ -236,10 +236,14 @@ for (const [n, from, days, exp] of REF.mansions) {
      lines that moved by one unit when the angles went from the J2000 obliquity to the true obliquity of date:
      Placidus cusps 2 and 8 (20°46′ -> 20°47′) and one directed-hit orb (0.17° -> 0.18°). */
   const o = cli(["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female", "--asof", "2026-12-09", "--only", "west,timing", "--transit", "2026-12-09", "--return", "2027", "--mansion", "3", "--days", "30"]);
+  /* wave 2: four progressed-angle lines were added after pSaturn and the solar return time is rounded to the minute
+     (21:00:3x prints as 21:01, was 21:00). Take those out, put the three obliquity lines back, and the rest is still
+     the pre-audit bytes. */
   const MOVED = [["   2: 20°47′ Aries", "   2: 20°46′ Aries"], ["   8: 20°47′ Libra", "   8: 20°46′ Libra"], ["  prog Jupiter square nAsc  0.18°", "  prog Jupiter square nAsc  0.17°"]];
-  const L = o.split("\n");
+  const L0 = o.split("\n"), added = L0.filter(l => /^  p(MC|Asc)( alt)? /.test(l)), L = L0.filter(l => !added.includes(l));
   ok(MOVED.every(([now]) => L.filter(l => l === now).length === 1), "fixture: cusps 2/8 print 20°47′ and the prog Jupiter square nAsc orb prints 0.18°");
-  const back = L.map(l => { const m = MOVED.find(([now]) => now === l); return m ? m[1] : l; }).join("\n");
+  ok(added.length === 4 && o.includes("Solar return 2027: 2027-08-18 21:01 UT,"), "fixture: four progressed-angle lines, solar return rounded to 21:01");
+  const back = L.map(l => { const m = MOVED.find(([now]) => now === l); return m ? m[1] : l; }).join("\n").replace("Solar return 2027: 2027-08-18 21:01 UT,", "Solar return 2027: 2027-08-18 21:00 UT,");
   ok(crypto.createHash("sha256").update(back).digest("hex") === "c952e681b160887d36cf58ff795149c3c192fc36a76ceab374bed2a26ae1f4a2", "fixture west/timing output otherwise byte-identical to the pre-audit build");
 }
 

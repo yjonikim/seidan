@@ -94,6 +94,9 @@
     const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
   }
   function asOfLabel() { const v = $("asofDate") ? $("asofDate").value : ""; return v ? "as of " + v : "today"; }
+  /* born after the as-of moment: no "current" layer applies (same test and wording as the CLI) */
+  function isUnborn(p) { return asOf().getTime() < utDate(p).getTime(); }
+  function unbornNote() { return "not born yet as of " + asOf().toISOString().slice(0, 10); }
 
   /* ---------- shared time math ---------- */
   function utDate(p) {
@@ -191,6 +194,8 @@
     const ascSign = Math.floor(asc / 30);
     const bodies = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];
     const cusps = placidusCusps(ramc, p.lat, eps, asc, mc);
+    /* Placidus undefined (polar circles only): Porphyry cusps stand in as the quadrant system (extras.js) */
+    const porphyry = cusps ? null : window.SeidanExtras.porphyryCusps(asc, mc);
     const rows = bodies.map((b) => {
       const L = bodyLon(b, date);
       bodyLonCache[b] = L;
@@ -199,14 +204,15 @@
                  (((L2 - L + 540) % 360) - 180) < 0;
       const house = ((Math.floor(L / 30) - ascSign + 12) % 12) + 1;
       const ph = cusps ? placidusHouse(cusps, L) : "—";
-      return { body: b, lon: L, lon2: L2, rx, house, ph };
+      const po = porphyry ? window.SeidanExtras.cuspHouse(porphyry, L) : null;
+      return { body: b, lon: L, lon2: L2, rx, house, ph, po };
     });
     /* sect: is the Sun's ecliptic point above the horizon? (geometric test, as in chart.js; the
        old "Sun in the half from Descendant to Ascendant" test breaks inside the polar circles) */
     const sl = bodyLonCache.Sun * D2R, sra = Math.atan2(Math.sin(sl) * Math.cos(eps), Math.cos(sl)),
       sdec = Math.asin(Math.sin(eps) * Math.sin(sl));
     const isDay = Math.sin(p.lat * D2R) * Math.sin(sdec) + Math.cos(p.lat * D2R) * Math.cos(sdec) * Math.cos(ramc * D2R - sra) > 0;
-    return { rows, asc, mc, cusps, isDay, eps };
+    return { rows, asc, mc, cusps, porphyry, isDay, eps, ramc, lat: p.lat, epsDeg: eps * R2D };
   }
   function renderWestern(w) {
     const tb = $("planetTable").querySelector("tbody");
@@ -214,18 +220,17 @@
     for (const r of w.rows) {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${r.body}${r.rx ? ' <span class="rx">Rx</span>' : ""}</td>` +
-        `<td>${fmtLon(r.lon)}</td><td class="num">${r.lon.toFixed(2)}°</td><td>P${r.ph} · WS${r.house}</td>`;
+        `<td>${fmtLon(r.lon)}</td><td class="num">${r.lon.toFixed(2)}°</td><td>P${r.ph}${w.porphyry ? " · Po" + r.po : ""} · WS${r.house}</td>`;
       tb.appendChild(tr);
     }
     $("anglesOut").innerHTML =
       `<span>Asc ${fmtLon(w.asc)}</span><span>MC ${fmtLon(w.mc)}</span>`;
-    { const pn = $("polarNote");   /* visible note when Placidus does not exist (polar circle): the table shows P\u2014 and the wheel falls back to whole-sign houses */
-      if (pn) { pn.textContent = w.cusps ? "" : "Placidus houses do not exist at this latitude (polar circle): houses are whole-sign only, and the wheel shows whole-sign houses."; pn.hidden = !!w.cusps; } }
+    $("houseNote").textContent = w.porphyry ? `${window.SeidanExtras.PORPHYRY_NOTE} (polar circle; Po = Porphyry house, wheel spokes are Porphyry cusps).` : "";
     const dg = dignities(w);
     const lp = lotsAndProfection(w, $("bdate").value);
     let html = `<p class="bazimeta">${dg.isDay ? "Diurnal" : "Nocturnal"} chart. ` +
       `Fortune ${fmtLon(lp.fortune)} · Spirit ${fmtLon(lp.spirit)}.\n` +
-      `Profection age ${lp.age}: ${SIGNS[lp.profSign]} (${lp.lord} lord of the year).</p>` +
+      (lp.unborn ? `Profection age 0 from birth (not born yet ${$("asofDate").value ? asOfLabel() : "as of today"})` : `Profection age ${lp.age}`) + `: ${SIGNS[lp.profSign]} (${lp.lord} lord of the year).</p>` +
       `<table><thead><tr><th>Planet</th><th>Essential dignity</th><th>Bound</th><th>Face</th><th>Sect</th></tr></thead><tbody>`;
     for (const d of dg.out) html += `<tr><td>${d.body}</td><td>${d.dig}</td><td>${d.bound}</td><td>${d.face}</td><td>${d.sect}</td></tr>`;
     html += "</tbody></table>";
@@ -396,8 +401,10 @@
     const [by, bm, bdd] = birthDateStr.split("-").map(Number), A = asOfYMD();
     let age = A.y - by;
     if (A.m < bm || (A.m === bm && A.d < bdd)) age--;
+    const unborn = age < 0;                       /* born after the as-of date: the first year's sign, no negative age */
+    if (unborn) age = 0;
     const profSign = ((Math.floor(w.asc / 30) + age) % 12 + 12) % 12;
-    return { fortune, spirit, age, profSign, lord: DOMICILE[profSign] };
+    return { fortune, spirit, age, unborn, profSign, lord: DOMICILE[profSign] };
   }
 
   let lastW = null, lastTransits = null;
@@ -434,42 +441,29 @@
   }
 
   /* ---------- timing: firdaria, progressions, solar arc ---------- */
-  const FIRD_D = [["Sun",10],["Venus",8],["Mercury",13],["Moon",9],["Saturn",11],["Jupiter",12],["Mars",7],["North Node",3],["South Node",2]];
-  const FIRD_N = [["Moon",9],["Saturn",11],["Jupiter",12],["Mars",7],["North Node",3],["South Node",2],["Sun",10],["Venus",8],["Mercury",13]];
+  /* firdaria come from extras.js (shared with the CLI); the two selects under the timing block pick the conventions */
+  const NODE_NAME = { NNode: "North Node", SNode: "South Node" };
+  function firdOpt() { return { subs: $("firdSubs").value === "equal" ? "equal" : "proportional", nodes: $("firdNodes").value === "end" ? "end" : "middle" }; }
   function firdaria(isDay, ageY) {
-    const seq = isDay ? FIRD_D : FIRD_N;
-    const seven = seq.filter(x => !x[0].includes("Node"));
-    const a = ageY % 75;
-    let acc = 0, major = null, mStart = 0;
-    for (const [pl, yrs] of seq) {
-      if (a < acc + yrs) { major = [pl, yrs]; mStart = acc; break; }
-      acc += yrs;
-    }
-    let sub = null, subEnd = 0;
-    if (!major[0].includes("Node")) {
-      const si = seven.findIndex(x => x[0] === major[0]);
-      let sacc = mStart;
-      for (let k = 0; k < 7; k++) {
-        const [pl, yrs] = seven[(si + k) % 7];
-        const len = major[1] * yrs / 70;
-        if (a < sacc + len) { sub = pl; subEnd = sacc + len; break; }
-        sacc += len;
-      }
-    }
-    return { major: major[0], mStart, mEnd: mStart + major[1], sub, subEnd,
-             cycles: Math.floor(ageY / 75) };
+    const f = window.SeidanExtras.firdariaAt(isDay, ageY, firdOpt());
+    return { major: NODE_NAME[f.major] || f.major, mStart: f.mStart, mEnd: f.mEnd, sub: f.sub, subEnd: f.subEnd, cycles: f.cycles,
+             label: window.SeidanExtras.firdariaLabel(isDay, firdOpt()).replace("\u00D7yrs/70", "\u00D7years/70") };
   }
   function timingCalc(p, w) {
     const bd = utDate(p), now = asOf();
     const ageY = (now - bd) / (365.2422 * 864e5);
     const sunLon = bodyLonCache.Sun;
     const isDay = w.isDay;
+    if (ageY < 0) return { ageY, unborn: true };   /* born after the as-of date: nothing to direct yet */
     const f = firdaria(isDay, ageY);
     const progDate = new Date(bd.getTime() + ageY * 864e5);
     const bodies = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"];
     const prog = bodies.map(b => ({ body: b, lon: bodyLon(b, progDate) }));
     const arc = ((prog[0].lon - sunLon) % 360 + 360) % 360;
-    const sa = w.rows.map(r => ({ body: r.body, lon: (r.lon + arc) % 360 }));
+    const E = window.SeidanExtras;
+    const sa = w.rows.map(r => ({ body: r.body, lon: (r.lon + arc) % 360 })).concat(E.directedAngles({ asc: w.asc, mc: w.mc, arc }));   /* the angles are directed too */
+    /* progressed angles: solar-arc MC with the Ascendant rising under it, then Naibod in RA as the alternative */
+    const pAngles = E.progressedAngleRows({ mc: w.mc, ramc: w.ramc, lat: w.lat, eps: w.epsDeg, arc, years: ageY });
     const ASP = [[0,"conj"],[60,"sext"],[90,"square"],[120,"trine"],[180,"opp"]];
     const hits = [];
     const scanHits = (movers, tag) => {
@@ -481,7 +475,7 @@
     };
     scanHits(prog, "prog"); scanHits(sa, "SA");
     hits.sort((x, y) => x.orb - y.orb);
-    return { ageY, f, prog, arc, hits };
+    return { ageY, f, prog, pAngles, arc, hits };
   }
   function fmtAge(y0, birth) {
     const d = new Date(birth.getTime() + y0 * 365.2422 * 864e5);
@@ -490,26 +484,30 @@
   function renderTiming(p, w) {
     const t = timingCalc(p, w);
     const bd = utDate(p);
-    let h = `<p class="bazimeta">Firdaria: ${t.f.major}` +
+    let h = t.unborn ? `<p class="bazimeta">Firdaria, progressions, solar arc: ${unbornNote()} \u2014 nothing in effect.</p>` : "";
+    if (!t.unborn) {
+    h = `<p class="bazimeta">Firdaria: ${t.f.major}` +
       (t.f.sub ? ` / ${t.f.sub} (sub until ${fmtAge(t.f.subEnd, bd)})` : " (node period, no subs)") +
       ` — major ${fmtAge(t.f.mStart, bd)} to ${fmtAge(t.f.mEnd, bd)}. ` +
-      `Convention: nodes follow Mars; subs \u00D7years/70.\n` +
+      `Convention: ${t.f.label}.\n` +
       `Secondary progressions (${asOfLabel()}, day-for-year) — solar arc ${t.arc.toFixed(2)}\u00B0:</p>`;
     h += `<table><thead><tr><th>Progressed</th><th>Position</th></tr></thead><tbody>`;
     for (const pr of t.prog) h += `<tr><td>p${pr.body}</td><td>${fmtLon(pr.lon)}</td></tr>`;
+    for (const r of t.pAngles) h += `<tr><td>${r.label}</td><td>${fmtLon(r.lon)} <span style="color:var(--ink-faded)">${r.note}</span></td></tr>`;
     h += `</tbody></table>`;
     if (t.hits.length) {
       h += `<table><thead><tr><th>Directed</th><th>Aspect</th><th>Natal</th><th class="num">Orb</th></tr></thead><tbody>`;
       for (const x of t.hits) h += `<tr><td>${x.tag} ${x.t}</td><td>${x.nm}</td><td>${x.n}</td><td class="num">${x.orb.toFixed(2)}\u00B0</td></tr>`;
       h += `</tbody></table>`;
     } else h += `<p class="bazimeta">No progressed/SA hits within 1\u00B0.</p>`;
+    }
     $("timingOut").innerHTML = h;
     try {
       const E = window.SeidanExtras, dg = dignities(w), lp = lotsAndProfection(w, p.date), as = asOf();
       $("timingExtra").textContent = [
         ...E.zodiacalReleasing({ fortune: lp.fortune, spirit: lp.spirit, ut: bd, asof: as }), "",
         ...E.profections({ asc: w.asc, birth: p.date, asof: as }), "",
-        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: as.getUTCFullYear(), lat: p.lat, lon: p.lon, birth: p.date }),
+        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: as.getUTCFullYear(), lat: p.lat, lon: p.lon, birth: p.date, asof: as }),
       ].join("\n");
     } catch (err) { $("timingExtra").textContent = ""; }
   }
@@ -534,12 +532,13 @@
       const [gx, gy] = pt(i * 30 + 15, 177);
       s += `<text x="${gx}" y="${gy}" font-size="15" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${SIGN_GLYPHS[i]}${VS}</text>`;
     }
-    if (w.cusps) {
+    const spokes = w.cusps || w.porphyry;         /* Placidus, or Porphyry where Placidus is undefined */
+    if (spokes) {
       for (let h = 1; h <= 12; h++) {
         const angle = h === 1 || h === 4 || h === 7 || h === 10;
-        const [x1, y1] = pt(w.cusps[h], 70), [x2, y2] = pt(w.cusps[h], 164);
+        const [x1, y1] = pt(spokes[h], 70), [x2, y2] = pt(spokes[h], 164);
         s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${angle ? "var(--ink)" : "var(--rule)"}" stroke-width="${angle ? 2 : 1}"/>`;
-        const mid = w.cusps[h] + (((w.cusps[h === 12 ? 1 : h + 1] - w.cusps[h] + 360) % 360) / 2);
+        const mid = spokes[h] + (((spokes[h === 12 ? 1 : h + 1] - spokes[h] + 360) % 360) / 2);
         const [nx, ny] = pt(mid, 82);
         s += `<text x="${nx}" y="${ny}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink-faded)">${h}</text>`;
       }
@@ -635,11 +634,11 @@
     const ec = lunar.getEightChar();
     const yun = ec.getYun(p.gender === "male" ? 1 : 0);
     const dm = ec.getDay()[0];
-    const nowY = asOfYMD().y;
+    const nowY = asOfYMD().y, unborn = isUnborn(p);
     const luckArr = yun.getDaYun().filter(x => x.getGanZhi()).slice(0, 9).map(x => ({
       gz: x.getGanZhi(), age: x.getStartAge(), year: x.getStartYear(),
       god: window.LunarUtil.SHI_SHEN[dm + x.getGanZhi()[0]] || "",
-      current: nowY >= x.getStartYear() && nowY < x.getStartYear() + 10,
+      current: !unborn && nowY >= x.getStartYear() && nowY < x.getStartYear() + 10,
     }));
     const pillarsTmp = [
       { gz: ec.getYear() }, { gz: ec.getMonth() }, { gz: ec.getDay() }, { gz: ec.getTime() }];
@@ -734,10 +733,11 @@
     /* flying transformations for the as-of date (same layers as the CLI's --fly) */
     try {
       const A = asOfYMD(), ds = `${A.y}-${A.m}-${A.d}`, h = chart.horoscope(ds);
+      const beforeBirth = `${A.y}-${String(A.m).padStart(2, "0")}-${String(A.d).padStart(2, "0")}` < p.date;   /* as in the CLI: no 大限 runs before birth */
       let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${g("\u7984")} \u00B7 ${g("\u6743")} \u00B7 ${g("\u79D1")} \u00B7 ${g("\u5FCC")}); the Life palace of each layer falls on the natal palace shown.</p>` +
         `<table><thead><tr><th>Layer</th><th>Stem-branch</th><th>Four transformations</th><th>Life palace on natal</th></tr></thead><tbody>`;
       for (const [label, sc] of [["Decade \u5927\u9650", h.decadal], ["Year \u6D41\u5E74", h.yearly], ["Month \u6D41\u6708", h.monthly], ["Day \u6D41\u65E5", h.daily]])
-        fh += (sc && sc.index >= 0 && chart.palaces[sc.index] && Array.isArray(sc.mutagen))
+        fh += (sc && sc.index >= 0 && chart.palaces[sc.index] && Array.isArray(sc.mutagen) && !(beforeBirth && sc === h.decadal))
           ? `<tr><td>${label}</td><td>${sc.heavenlyStem}${sc.earthlyBranch}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`
           : `<tr><td>${label}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
@@ -800,20 +800,20 @@
     }
     /* vimshottari from Moon's nakshatra */
     const moon = grahas.find(x => x.body === "Moon");
-    const YR = 365.25 * 864e5, now = asOf().getTime();
+    const YR = 365.25 * 864e5, now = asOf().getTime(), unborn = isUnborn(p);
     const li = moon.nak.i % 9;
     let t0 = date.getTime() - moon.nak.frac * DASHA[li][1] * YR;
     const mds = [];
     for (let k = 0; k < 9; k++) {
       const [lord, yrs] = DASHA[(li + k) % 9], end = t0 + yrs * YR;
-      mds.push({ lord, yrs, start: t0, end, idx: (li + k) % 9, current: now >= t0 && now < end });
+      mds.push({ lord, yrs, start: t0, end, idx: (li + k) % 9, current: !unborn && now >= t0 && now < end });
       t0 = end;
     }
     const curMd = mds.find(x => x.current) || mds[0];
     const ads = []; let a0 = curMd.start;
     for (let k = 0; k < 9; k++) {
       const [lord, yrs] = DASHA[(curMd.idx + k) % 9], len = curMd.yrs * yrs / 120 * YR;
-      ads.push({ lord, start: a0, end: a0 + len, current: now >= a0 && now < a0 + len });
+      ads.push({ lord, start: a0, end: a0 + len, current: !unborn && now >= a0 && now < a0 + len });
       a0 += len;
     }
     /* graha drishti (sign-based) */
@@ -849,6 +849,7 @@
     const nowD = asOf();
     const satNow = ((bodyLon("Saturn", nowD) - lahiri(nowD)) % 360 + 360) % 360;
     const sh = ((Math.floor(satNow / 30) - j.G.Moon.sign + 12) % 12) + 1;
+    j.unborn = unborn;
     j.sadhe = { satSign: Math.floor(satNow / 30), h: sh,
       phase: sh === 12 ? "ACTIVE \u2014 first (rising) phase" : sh === 1 ? "ACTIVE \u2014 second (peak) phase"
            : sh === 2 ? "ACTIVE \u2014 third (setting) phase" : sh === 4 || sh === 8 ? `dhaiyy\u0101/pano\u1E6Di (Saturn ${sh}th from Moon)` : "not active" };
@@ -1095,7 +1096,7 @@
     $("panchOut").textContent =
       `Birth pa\u00F1ch\u0101\u1E45ga: ${j.panch.vara} \u00B7 ${j.panch.tithi} \u00B7 ${j.panch.ny} yoga \u00B7 ${j.panch.kar} kara\u1E47a ` +
       `(v\u0101ra from civil date \u2014 Vedic day runs sunrise\u2192sunrise, so pre-dawn births take the previous v\u0101ra)\n` +
-      `S\u0101\u1E0Dhe S\u0101t\u012B ${asOfLabel()}: transit Saturn in ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon \u2192 ${j.sadhe.phase}`;
+      `S\u0101\u1E0Dhe S\u0101t\u012B ${asOfLabel()}: transit Saturn in ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon \u2192 ${j.unborn ? unbornNote() + ", no phase applies" : j.sadhe.phase}`;
     tb.innerHTML = "";
     for (const g2 of j.grahas) {
       const tr = document.createElement("tr");
@@ -1127,7 +1128,7 @@
     }
     $("yogaOut").innerHTML = yh;
     const dOut = $("dashaOut");
-    dOut.innerHTML = `<p class="bazimeta">Vim\u015Bottar\u012B mah\u0101da\u015B\u0101s:</p>`;
+    dOut.innerHTML = `<p class="bazimeta">Vim\u015Bottar\u012B mah\u0101da\u015B\u0101s${j.unborn ? ` (${unbornNote()}, listed from birth)` : ""}:</p>`;
     const row1 = document.createElement("div"); row1.className = "luckrow";
     for (const md of j.mds) {
       const div = document.createElement("div");
@@ -1228,6 +1229,10 @@
   })();
   $("avVariant").value = localStorage.getItem("calculador.av") || "jhora";
   $("avVariant").addEventListener("change", () => { localStorage.setItem("calculador.av", $("avVariant").value); calculate(); });
+  for (const [id, key, dflt] of [["firdSubs", "calculador.firdsubs", "proportional"], ["firdNodes", "calculador.firdnodes", "middle"]]) {
+    $(id).value = localStorage.getItem(key) || dflt;
+    $(id).addEventListener("change", () => { localStorage.setItem(key, $(id).value); calculate(); });
+  }
   $("asofDate").addEventListener("change", renderMansion);
   $("asofDate").addEventListener("change", calculate);
   $("zwDetailBtn").addEventListener("click", () => {
@@ -1343,8 +1348,8 @@
     const w = calcWestern(p), b = calcBazi(p), z = calcZwds(p), j = calcJyotish(p, w);
     const isDay = w.isDay, L = [];
     L.push(`Sex: ${p.gender}`);
-    L.push("WESTERN (tropical; WS whole-sign house, P Placidus house)");
-    for (const r of w.rows) L.push(`  ${r.body.padEnd(8)} ${fmtLon(r.lon).padEnd(20)} WS${r.house} P${r.ph}${r.rx ? "  Rx" : ""}`);
+    L.push(`WESTERN (tropical; WS whole-sign house, P Placidus house${w.porphyry ? "; " + window.SeidanExtras.PORPHYRY_NOTE + " as Po" : ""})`);
+    for (const r of w.rows) L.push(`  ${r.body.padEnd(8)} ${fmtLon(r.lon).padEnd(20)} WS${r.house} P${r.ph}${w.porphyry ? " Po" + r.po : ""}${r.rx ? "  Rx" : ""}`);
     L.push(`  Asc ${fmtLon(w.asc)} | MC ${fmtLon(w.mc)} | ${isDay ? "diurnal" : "nocturnal"}`);
     L.push(`BAZI (hour from ${p.solartime ? "true solar" : "standard"} time)`);
     L.push("  " + b.pillars.map(x => `${x.role.split(" ")[0]} ${x.gz}`).join(" | "));
