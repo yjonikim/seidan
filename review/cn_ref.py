@@ -67,6 +67,19 @@ def ref_bazi(c, jd):
     mins = days * 1440.0
     yy = int(mins // 4320); r = mins - yy * 4320; mo = int(r // 360); r -= mo * 360; dd = int(r // 12)
     B["start_ymd"] = (yy, mo, dd)
+    # the same offset by the double-hour rule seidan documents (lunar-javascript's default "sect 1"): whole calendar
+    # days x 4 months + whole double hours x 10 days, both clocks being the chart clock (true solar, minute floored)
+    shift = (swe.julday(y, m, d, 0.0) + (hh * 60 + int(tmin % 60)) / 1440.0) - jd
+    def clock(t):
+        Y, M, D, H = swe.revjul(t + shift + 1e-9, swe.GREG_CAL); return int(swe.julday(Y, M, D, 12.0) + 0.5), H
+    def zhi(H): return 11 if int(H) == 23 else ((int(H) + 1) // 2) % 12
+    (d0, h0), (d1, h1) = (clock(jd), clock(jn)) if fwd else (clock(jp), clock(jd))
+    hd = zhi(h1) - zhi(h0); ddif = d1 - d0
+    if hd < 0: hd += 12; ddif -= 1
+    md = (hd * 10) // 30; mon = ddif * 4 + md
+    B["start_sect1"] = (mon // 12, mon % 12, hd * 10 - md * 30)
+    hj = (clock(jn)[1] if fwd else clock(jp)[1]) * 60.0; xj = (hj - 60) % 120
+    B["sect1_edge_min"] = min(xj, 120 - xj, B["hour_edge_min"])          # the 節 or the birth close to a double-hour edge
     # month pillar index in the 60-cycle
     mi = next(i for i in range(60) if gz(i) == month)
     B["luck"] = [gz(mi + (i + 1) * (1 if fwd else -1)) for i in range(10)]
