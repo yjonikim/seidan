@@ -98,11 +98,11 @@ const gz = (x) => x ? `${STEM[x[0]].split(" ")[0]}-${BRANCH[x[1]]} ${x}` : "unkn
 
 /* ---------- chart builder ---------- */
 const bodyLon = (name, t) => CWB().bodyLon(A, name, t);
-const ayanamsa = (t) => { const jt = (t.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-  /* Lahiri: mean ayanamsa (23.8570924 at J2000) plus nutation in longitude, as in chart.js */
-  return 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600 + A.e_tilt(A.MakeTime(t)).dpsi / 3600; };
-const meanNode = (t) => { const jt = (t.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-  return norm(125.04452 - 1934.136261 * jt + 0.0020708 * jt * jt); };
+/* Lahiri ayanamsa (mean plus nutation) and the mean node come from core-jyotish.js, the one copy chart.js and the site use.
+   Resolved at call time: in the page this file loads before core-jyotish.js. */
+const JYB = () => IS_NODE ? require("./core-jyotish.js") : window.SeidanJyotish;
+const ayanamsa = (t) => JYB().lahiri(A, t);
+const meanNode = (t) => JYB().meanNode(t);
 
 function build(p) {
   const timed = !!p.time && p.time !== "-";
