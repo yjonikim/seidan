@@ -617,51 +617,49 @@
   const GRID = { "巳": [1, 1], "午": [2, 1], "未": [3, 1], "申": [4, 1],
                  "辰": [1, 2], "酉": [4, 2], "卯": [1, 3], "戌": [4, 3],
                  "寅": [1, 4], "丑": [2, 4], "子": [3, 4], "亥": [4, 4] };
-  function timeIndex(hh) { return hh === 23 ? 12 : Math.floor((hh + 1) / 2); }
-  function calcZwds(p) {
-    const t = chineseTime(p);
-    const dateStr = `${t.y}-${t.m}-${t.d}`;
-    return window.iztro.astro.bySolar(dateStr, timeIndex(t.hh), p.gender, true, "zh-CN");
-  }
+  /* the iztro board for the chart clock; the time index, the board data and the flying layers are in core-chinese.js (shared with chart.js) */
+  function calcZwds(p) { return window.SeidanChinese.zwdsChart({ ct: chineseTime(p), gender: p.gender }); }
   let zwDetail = localStorage.getItem("calculador.zwdetail") === "on";
   function renderZwds(chart, p) {
     $("zwDetailBtn").textContent = `Detail: ${zwDetail ? "on (minor stars, 12 phases, decade ages)" : "off"}`;
     const out = $("zwOut");
     out.innerHTML = "";
-    for (const pal of chart.palaces) {
+    const zb = window.SeidanChinese.zwdsBoard(chart);
+    for (const pal of zb.palaces) {
       const cell = document.createElement("div");
-      const pos = GRID[pal.earthlyBranch];
-      cell.className = "palace" + (pal.name === "命宫" ? " ming" : "") + (pal.isBodyPalace ? " shen" : "");
+      const pos = GRID[pal.branch];
+      cell.className = "palace" + (pal.isLife ? " ming" : "") + (pal.isBody ? " shen" : "");
       cell.style.gridColumn = pos[0];
       cell.style.gridRow = pos[1];
-      const majors = pal.majorStars.map(s =>
+      const majors = pal.majors.map(s =>
         g(s.name) + (s.brightness ? `(${g(s.brightness)})` : "") + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");
-      const minors = pal.minorStars.map(s => g(s.name) + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
-      cell.innerHTML = `<div class="pname">${g(pal.name)}${pal.isBodyPalace ? ` <span class="shenbadge" title="Body palace 身宫">${g("身")}</span>` : ""}</div>` +
+      const minors = pal.minors.map(s => g(s.name) + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
+      cell.innerHTML = `<div class="pname">${g(pal.name)}${pal.isBody ? ` <span class="shenbadge" title="Body palace 身宫">${g("身")}</span>` : ""}</div>` +
         `<div class="major">${majors || "—"}</div>` +
         `<div class="minor">${minors}</div>` +
-        (zwDetail ? `<div class="adj">${pal.adjectiveStars.map(s => `<span class="as">${g(s.name)}</span>`).join(" ") || "\u2014"}` +
+        (zwDetail ? `<div class="adj">${pal.adjectives.map(nm => `<span class="as">${g(nm)}</span>`).join(" ") || "\u2014"}` +
                     `<span class="cyc">${gx("\u9577\u751F", "stage")}: ${g(pal.changsheng12)}</span><span class="cyc">${gx("\u535A\u58EB", "spirit")}: ${g(pal.boshi12)}</span></div>` : "") +
-        `<div class="pfoot">${zwDetail ? `<div class="decade">${pal.decadal.range[0]}\u2013${pal.decadal.range[1]}</div>` : ""}<div class="pbranch">${g(pal.heavenlyStem + pal.earthlyBranch)}</div></div>`;
+        `<div class="pfoot">${zwDetail ? `<div class="decade">${pal.decadal[0]}\u2013${pal.decadal[1]}</div>` : ""}<div class="pbranch">${g(pal.stem + pal.branch)}</div></div>`;
       out.appendChild(cell);
     }
-    /* flying transformations for the as-of date (same layers as the CLI's --fly) */
+    /* flying transformations for the as-of date (same layers and the same in-effect test as the CLI's --fly: core-chinese.js zwdsFly) */
     try {
-      const A = asOfYMD(), ds = `${A.y}-${A.m}-${A.d}`, h = chart.horoscope(ds);
-      const beforeBirth = `${A.y}-${String(A.m).padStart(2, "0")}-${String(A.d).padStart(2, "0")}` < p.date;   /* as in the CLI: no 大限 runs before birth */
+      const A = asOfYMD(), fly = window.SeidanChinese.zwdsFly(chart, `${A.y}-${String(A.m).padStart(2, "0")}-${String(A.d).padStart(2, "0")}`, p.date);
+      if (!fly.ok) throw new Error(fly.error);
+      const LABEL = { decadal: "Decade \u5927\u9650", yearly: "Year \u6D41\u5E74", monthly: "Month \u6D41\u6708", daily: "Day \u6D41\u65E5" };
       let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${g("\u7984")} \u00B7 ${g("\u6743")} \u00B7 ${g("\u79D1")} \u00B7 ${g("\u5FCC")}); the Life palace of each layer falls on the natal palace shown.</p>` +
         `<table><thead><tr><th>Layer</th><th>Stem-branch</th><th>Four transformations</th><th>Life palace on natal</th></tr></thead><tbody>`;
-      for (const [label, sc] of [["Decade \u5927\u9650", h.decadal], ["Year \u6D41\u5E74", h.yearly], ["Month \u6D41\u6708", h.monthly], ["Day \u6D41\u65E5", h.daily]])
-        fh += (sc && sc.index >= 0 && chart.palaces[sc.index] && Array.isArray(sc.mutagen) && !(beforeBirth && sc === h.decadal))
-          ? `<tr><td>${label}</td><td>${g(sc.heavenlyStem + sc.earthlyBranch)}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`
-          : `<tr><td>${label}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
+      for (const ly of fly.layers)
+        fh += ly.inEffect
+          ? `<tr><td>${LABEL[ly.key]}</td><td>${g(ly.gz)}</td><td>${ly.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(ly.palace)}</td></tr>`
+          : `<tr><td>${LABEL[ly.key]}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
     } catch (err) { $("zwFlyOut").innerHTML = ""; }
     const center = document.createElement("div");
     center.className = "zwcenter";
     center.innerHTML = `<div class="who">${esc(p.name || "—")}</div>` +
-      `<div class="bureau">${g(chart.fiveElementsClass)}</div>` +
-      `<div class="meta">${(function () { const ld = chart.rawDates && chart.rawDates.lunarDate; return ld ? gx(chart.lunarDate, window.SeidanExtras.lunarDateGloss(ld.lunarYear, ld.lunarMonth, ld.lunarDay, ld.isLeap)) : chart.lunarDate; })()}<br>${String(chart.chineseDate).split(" ").map(g).join(" ")}</div>`;
+      `<div class="bureau">${g(zb.bureau)}</div>` +
+      `<div class="meta">${zb.lunarEn ? gx(zb.lunarDate, zb.lunarEn) : zb.lunarDate}<br>${String(zb.chineseDate).split(" ").map(g).join(" ")}</div>`;
     out.appendChild(center);
   }
 
@@ -1290,12 +1288,9 @@
     L.push(`BAZI (hour from ${p.solartime ? "true solar" : "standard"} time)`);
     L.push("  " + b.pillars.map(x => `${x.role.split(" ")[0]} ${x.gz}`).join(" | "));
     L.push(`  Luck pillars, ${b.luckDir}: ` + b.luckArr.map(l => `${l.gz}@${l.age}`).join(" "));
-    L.push(`ZWDS (${z.fiveElementsClass})`);
-    for (const pal of z.palaces) {
-      const majors = pal.majorStars.map(s2 => s2.name + (s2.brightness ? "(" + s2.brightness + ")" : "") + (s2.mutagen ? "·" + s2.mutagen : "")).join(" ") || "—";
-      const minors = pal.minorStars.map(s2 => s2.name + (s2.mutagen ? "·" + s2.mutagen : "")).join(" ");
-      L.push(`  ${pal.heavenlyStem}${pal.earthlyBranch} ${pal.name} ${majors}${minors ? "  (" + minors + ")" : ""}`);
-    }
+    const zb = window.SeidanChinese.zwdsBoard(z);   /* same board data and star text as chart.js (core-chinese.js) */
+    L.push(`ZWDS (${zb.bureau})`);
+    for (const pal of zb.palaces) L.push(`  ${pal.stem}${pal.branch} ${pal.name} ${window.SeidanChinese.palaceStarsText(pal)}`);
     L.push("JYOTISH (Lahiri, mean node, whole sign)");
     for (const g2 of j.grahas)
       L.push(`  ${g2.body.padEnd(8)} ${fmtSid(g2.lon).padEnd(20)} H${String(g2.house).padEnd(3)} ${g2.nak.name} (${g2.nak.pada})${g2.rx && g2.body !== "Lagna" ? "  Rx" : ""}`);
