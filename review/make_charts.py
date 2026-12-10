@@ -111,6 +111,14 @@ t = station(swe.VENUS, 2015, 9, 1, 20);   add_jd("stn-venus-direct", t + 5 / 24,
 t = station(swe.JUPITER, 1980, 4, 10, 30); add_jd("stn-jupiter", t - 8 / 24, 7, 7, 13.75, 100.5, "male", "8 h before Jupiter stations direct")
 t = station(swe.SATURN, 2008, 12, 20, 30); add_jd("stn-saturn", t + 12 / 24, -8, -8, 49.28, -123.12, "female", "12 h after Saturn stations retrograde")
 
+# 9. sixty plain random births (seeded), 1900-2060, anywhere between 60S and 66N; the zone is simply the nearest
+#    whole hour to the longitude, sometimes with an invented hour of DST
+import random
+rnd = random.Random(20261210)
+for i in range(60):
+    lo = round(rnd.uniform(-180, 180), 2); la = round(rnd.uniform(-60, 66), 2); so = round(lo / 15.0); co = so + (1 if rnd.random() < 0.25 else 0)
+    add("rand-%02d" % i, rnd.randint(1900, 2060), rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(0, 23), rnd.randint(0, 59), co, so, la, lo, rnd.choice(["male", "female"]), "random")
+
 ids = [c["id"] for c in charts]; assert len(ids) == len(set(ids))
 json.dump(charts, open("charts.json", "w"), indent=0, ensure_ascii=False)
 print(len(charts), "charts")

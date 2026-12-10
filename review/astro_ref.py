@@ -1,9 +1,14 @@
 """review/astro_ref.py -- small independent astronomy helpers on top of pyswisseph (Moshier mode,
 no data files). Shares no code with seidan (which uses astronomy-engine, lunar-javascript, iztro)."""
-import math
+import math, os
 import swisseph as swe
 
-FL = swe.FLG_MOSEPH | swe.FLG_SPEED
+# Default: the built-in Moshier ephemeris (no files). With SE_EPHE_PATH pointing at a folder holding the Swiss
+# Ephemeris data files (sepl_*.se1, semo_*.se1: JPL DE431 compressed), those are used for the planets instead.
+if os.environ.get("SE_EPHE_PATH"):
+    swe.set_ephe_path(os.environ["SE_EPHE_PATH"]); FL = swe.FLG_SWIEPH | swe.FLG_SPEED
+else:
+    FL = swe.FLG_MOSEPH | swe.FLG_SPEED
 swe.set_sid_mode(swe.SIDM_LAHIRI)
 
 def jd_ut(y, m, d, hh, mm, clockoff):

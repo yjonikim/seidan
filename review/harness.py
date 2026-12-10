@@ -31,7 +31,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 ASOF = "2026-12-10"; ASOF_JD = swe.julday(2026, 12, 10, 12.0)
 VERBOSE = "-v" in sys.argv
 TOL_MIN = 1.0            # arcminutes, printed longitudes
-BOUNDARY_ARCSEC = 3.0    # reference this close to a boundary -> categorical mismatch is "edge", not a finding
+BOUNDARY_ARCSEC = 1.0    # slack added to the measured longitude difference when deciding whether a categorical
+                         # mismatch is fully explained by it ("edge": the two engines put the body on opposite
+                         # sides of a boundary that is closer than their own measured difference)
 
 SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"]
 RASI = ["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vrischika","Dhanu","Makara","Kumbha","Meena"]
@@ -75,6 +77,11 @@ def parse_cli(txt):
             if ln.endswith(" chart.") and ln.split()[0] in ("Diurnal", "Nocturnal"): o["day"] = ln.startswith("Diurnal")
             m = re.match(r"Fortune\s+" + DM + r"\s+Spirit\s+" + DM, ln)
             if m: o["fortune"] = dm_to_lon(*m.group(1, 2, 3)); o["spirit"] = dm_to_lon(*m.group(4, 5, 6))
+            m = re.match(r"Planetary day: (\w+) · planetary hour: (\w+) \((day|night) hour (\d+) of 12", ln)
+            if m: o["phour"] = m.groups()
+            if ln.startswith("Planetary hour: unavailable"): o["phour"] = None
+            m = re.match(r"Prenatal syzygy: (New|Full) Moon .* at " + DM + r", ([\d.]+) days before birth", ln)
+            if m: o["syz"] = (m.group(1), dm_to_lon(*m.group(2, 3, 4)), float(m.group(5)))
         elif sec == "BAZI":
             m = re.match(r"Year (\S+)\s+Month (\S+)\s+Day (\S+)\s+Hour (\S+)", ln)
             if m: o["pillars"] = list(m.groups())
@@ -98,7 +105,10 @@ def parse_cli(txt):
                     p = lines[i + k].split()
                     o["vargas"].setdefault(p[0], {}).update(dict(zip(cols, p[1:1 + len(cols)])))
             m = re.match(r"Panchanga: (\w+) · (\w+) (\w+) · (\w+) yoga · (\w+) karana", ln)
-            if m: o["panch"] = m.groups()
+            if m: o["panch"] = m.groups(); mm_ = re.search(r"sunrise-based vara: (\w+)", ln); o["risevara"] = mm_.group(1) if mm_ else None
+            m = re.match(r"Sadhe Sati .*: transit Saturn (\w+), (\d+)th from natal Moon", ln)
+            if m: o["sadhe"] = (m.group(1), int(m.group(2)))
+            for a_, b_, yy_, mm2 in re.findall(r"(\w\w)/(\w\w)@(\d+)\.(\d+)", ln): o.setdefault("ads", []).append((a_, b_, int(yy_), int(mm2)))
             m = re.match(r"Vimshottari .*balance at birth: (\w+) ([\d.]+)y", ln)
             if m:
                 o["bal"] = (m.group(1), float(m.group(2)))
@@ -108,6 +118,8 @@ def parse_cli(txt):
             if m: o["arc"] = float(m.group(1))
             m = re.match(r"\s+p(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn)\s+" + DM, ln)
             if m: o["prog"][m.group(1)] = dm_to_lon(*m.group(2, 3, 4))
+            m = re.match(r"\s+(pMC alt|pAsc alt|pMC|pAsc)\s+" + DM, ln)
+            if m: o.setdefault("pang", {})[m.group(1)] = dm_to_lon(*m.group(2, 3, 4))
     return o
 
 def run_cli(c):
@@ -137,6 +149,33 @@ def ref_west(c, jd):
     R["fortune"] = n360(a + m_ - s) if R["day"] else n360(a + s - m_)
     R["spirit"] = n360(a + s - m_) if R["day"] else n360(a + m_ - s)
     return R
+
+CHALDEAN = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"]
+DAYRULER = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+def ref_rise(c, jd):
+    """-> (day ruler, hour ruler, 'day'|'night', hour number, minutes from the nearest edge, weekday of the last sunrise
+    on the birth clock (0 = Sunday), minutes from that sunrise) or None where the Sun does not rise or set"""
+    geo = (c["lon"], c["lat"], 0.0)
+    def ev(t, kind):
+        try:
+            res, tr = swe.rise_trans(t, swe.SUN, kind, geo, 1013.25, 10.0, swe.FLG_MOSEPH)
+            return tr[0] if res == 0 else None
+        except Exception: return None
+    rise = None; t = jd - 1.6
+    for _ in range(6):                                   # last sunrise at or before birth
+        r = ev(t, swe.CALC_RISE)
+        if r is None: return None
+        if r > jd: break
+        rise = r; t = r + 0.01
+    if rise is None or jd - rise > 1.5: return None
+    sset = ev(rise, swe.CALC_SET); nrise = ev(rise + 0.01, swe.CALC_RISE)
+    if sset is None or nrise is None or nrise - rise > 1.5: return None
+    wd = (int(math.floor(rise + c["clockoff"] / 24.0 + 0.5)) + 1) % 7          # 0 = Sunday
+    if jd < sset: n = int((jd - rise) / (sset - rise) * 12); kind = "day"; ln_ = (sset - rise) / 12; edge = min((jd - rise) % ln_, ln_ - (jd - rise) % ln_)
+    else: n = int((jd - sset) / (nrise - sset) * 12); kind = "night"; ln_ = (nrise - sset) / 12; edge = min((jd - sset) % ln_, ln_ - (jd - sset) % ln_)
+    k = n + (12 if kind == "night" else 0)
+    hr = CHALDEAN[(CHALDEAN.index(DAYRULER[wd]) + k) % 7]
+    return (DAYRULER[wd], hr, kind, n + 1, edge * 1440, wd, (jd - rise) * 1440)
 
 def house_of(cusps, L):
     for h in range(12):
@@ -197,7 +236,7 @@ def ref_jyotish(c, jd, W):
 
 # ------------------------------------------------------------------ comparison
 class Log:
-    def __init__(self): self.rows = []; self.n = collections.Counter(); self.maxd = collections.defaultdict(lambda: (0.0, ""))
+    def __init__(self): self.rows = []; self.n = collections.Counter(); self.maxd = collections.defaultdict(lambda: (0.0, "")); self.conv = []
     def count(self, group, k=1): self.n[group] += k
     def diff(self, cid, group, what, seidan, ref, note=""): self.rows.append(("DIFF", cid, group, what, seidan, ref, note))
     def edge(self, cid, group, what, seidan, ref, note=""): self.rows.append(("edge", cid, group, what, seidan, ref, note))
@@ -218,6 +257,8 @@ def compare(c, txt, P, log):
     jd = jd_ut(y, m, d, hh, mm, c["clockoff"])
     # ---------------- WEST
     W = ref_west(c, jd)
+    dW = {name: abs(sdiff(next(r for r in P["rows"] if r["body"] == name)["lon"], W["lon"][name])) * 3600 + BOUNDARY_ARCSEC for name, _ in BODIES}
+    dW["Asc"] = abs(sdiff(P["asc"], W["asc"])) * 3600 + BOUNDARY_ARCSEC
     for name, _ in BODIES:
         s = S["west"][name]
         cmp_lon(log, cid, "west.lon", name, s["lon"], W["lon"][name])
@@ -225,7 +266,7 @@ def compare(c, txt, P, log):
         log.track("west.lon %s (arcsec, unrounded)" % ("Moon" if name == "Moon" else "Pluto" if name == "Pluto" else "others"), sdiff(pr["lon"], W["lon"][name]) * 3600, cid)
         log.count("west.sign")
         if int(pr["lon"] // 30) != int(W["lon"][name] // 30):
-            (log.edge if near_edge(W["lon"][name], 30) < BOUNDARY_ARCSEC else log.diff)(cid, "west.sign", name, fmt_lon(pr["lon"]), fmt_lon(W["lon"][name]))
+            (log.edge if near_edge(W["lon"][name], 30) < dW[name] else log.diff)(cid, "west.sign", name, fmt_lon(pr["lon"]), fmt_lon(W["lon"][name]))
         log.count("west.rx")
         ref_rx = W["spd"][name] < 0
         if s["rx"] != ref_rx:
@@ -233,12 +274,12 @@ def compare(c, txt, P, log):
         log.count("west.wholesign")
         ws = (int(W["lon"][name] // 30) - int(W["asc"] // 30)) % 12 + 1
         if ws != s["ws"]:
-            (log.edge if min(near_edge(W["lon"][name], 30), near_edge(W["asc"], 30)) < BOUNDARY_ARCSEC else log.diff)(cid, "west.wholesign", name, s["ws"], ws)
+            (log.edge if near_edge(W["lon"][name], 30) < dW[name] or near_edge(W["asc"], 30) < dW["Asc"] else log.diff)(cid, "west.wholesign", name, s["ws"], ws)
         log.count("west.quadrant-house")
         qh = house_of(W["cusps"], W["lon"][name]); got = s["po"] if W["sys"] == "O" else s["ph"]
         if str(qh) != str(got):
             dist = min(abs(sdiff(W["lon"][name], cu)) for cu in W["cusps"]) * 3600
-            (log.edge if dist < 20 else log.diff)(cid, "west.quadrant-house", name, got, qh, "ref %.0f″ from a cusp" % dist)
+            (log.edge if dist < dW[name] + 4 else log.diff)(cid, "west.quadrant-house", name, got, qh, "ref %.0f″ from a cusp" % dist)
     cmp_lon(log, cid, "west.angles", "Asc", S["asc"], W["asc"]); cmp_lon(log, cid, "west.angles", "MC", S["mc"], W["mc"])
     log.track("west.Asc (arcsec, unrounded)", sdiff(P["asc"], W["asc"]) * 3600, cid); log.track("west.MC (arcsec, unrounded)", sdiff(P["mc"], W["mc"]) * 3600, cid)
     log.track("west.obliquity (arcsec)", (P["epsDeg"] - W["eps"]) * 3600, cid); log.track("west.RAMC (arcsec)", sdiff(P["ramc"], W["armc"]) * 3600, cid)
@@ -252,50 +293,97 @@ def compare(c, txt, P, log):
     log.count("west.sect")
     if S["day"] != W["day"]: (log.edge if abs(W["sun_alt"]) < 0.01 else log.diff)(cid, "west.sect", "day chart", S["day"], W["day"], "Sun ecliptic point altitude %+.3f°" % W["sun_alt"])
     cmp_lon(log, cid, "west.lots", "Fortune", S["fortune"], W["fortune"]); cmp_lon(log, cid, "west.lots", "Spirit", S["spirit"], W["spirit"])
+    # prenatal syzygy: the last exact conjunction or opposition before birth
+    el0 = n360(W["lon"]["Moon"] - W["lon"]["Sun"]); kind = "New" if el0 < 180 else "Full"
+    tsz = cross(lambda t: n360(lon(t, swe.MOON)[0] - sun_lon(t)), 0.0 if kind == "New" else 180.0, jd - (el0 % 180) / 12.19 - 1.5, min(jd, jd - (el0 % 180) / 12.19 + 1.5)) if (el0 % 180) > 0.02 else None
+    log.count("west.syzygy")
+    if tsz is not None and "syz" in S:
+        if S["syz"][0] != kind or abs(S["syz"][2] - (jd - tsz)) > 0.06 or abs(sdiff(S["syz"][1], lon(tsz, swe.MOON)[0])) * 60 > 1.6:
+            log.diff(cid, "west.syzygy", "", "%s %s %.1fd" % (S["syz"][0], fmt_lon(S["syz"][1]), S["syz"][2]), "%s %s %.2fd" % (kind, fmt_lon(lon(tsz, swe.MOON)[0]), jd - tsz))
+    elif "syz" not in S: log.diff(cid, "west.syzygy", "", "not printed", kind)
+    # planetary day and hour from sunrise / sunset (Swiss Ephemeris rise_trans: upper limb, standard refraction)
+    log.count("west.planetary-hour")
+    R = ref_rise(c, jd)
+    if R is None:
+        if S.get("phour") is not None: log.edge(cid, "west.planetary-hour", "", S.get("phour"), "no sunrise/sunset found by the reference")
+    elif S.get("phour") is None: log.diff(cid, "west.planetary-hour", "", "unavailable", R[:4])
+    else:
+        got = (S["phour"][0], S["phour"][1], S["phour"][2], int(S["phour"][3]))
+        if got != R[:4]: (log.edge if R[4] < 2.5 else log.diff)(cid, "west.planetary-hour", "", got, R[:4], "birth %.1f min from sunrise/sunset/an hour edge" % R[4])
     # ---------------- JYOTISH
     J = ref_jyotish(c, jd, W)
     log.count("jy.ayanamsa")
     if abs(S["ayan"] - J["ayan"]) * 60 > TOL_MIN: log.diff(cid, "jy.ayanamsa", "Lahiri", S["ayan"], J["ayan"])
     log.track("jy.ayanamsa (arcsec, unrounded)", (P["jy"]["ayan"] - J["ayan"]) * 3600, cid)
-    lag_sign = int(J["lon"]["Lagna"] // 30)
+    lag_sign = int(J["lon"]["Lagna"] // 30); dJ = {}
     for g in P["jy"]["grahas"]:
         name = g["body"]; s = S["jy"][name]; L = J["lon"][name]
         cmp_lon(log, cid, "jy.lon", name, s["lon"], L, RASI)
         key = "jy.lon %s (arcsec, unrounded)" % (name if name in ("Moon", "Lagna", "Rahu", "Ketu") else "planets")
         log.track(key, sdiff(g["lon"], L) * 3600, cid)
+        dj = abs(sdiff(g["lon"], L)) * 3600 + BOUNDARY_ARCSEC; dJ[name] = dj
         w = 360.0 / 27
         for grp, got, ref, width in [("jy.sign", s["sign"], RASI[int(L // 30)], 30), ("jy.nakshatra", s["nak"], NAKS[int(L // w)], w),
                                      ("jy.pada", s["pada"], int((L % w) // (w / 4)) + 1, w / 4), ("jy.d9", s["d9"], RASI[varga(L, 9)], 30 / 9.0)]:
             log.count(grp)
-            if got != ref: (log.edge if near_edge(L, width) < BOUNDARY_ARCSEC else log.diff)(cid, grp, name, got, ref, "ref %s, %.1f″ from the boundary" % (fmt_lon(L, RASI), near_edge(L, width)))
+            if got != ref: (log.edge if near_edge(L, width) < dj else log.diff)(cid, grp, name, got, ref, "ref %s, %.1f″ from the boundary; engines differ by %.1f″" % (fmt_lon(L, RASI), near_edge(L, width), dj - BOUNDARY_ARCSEC))
         log.count("jy.nak-lord")
-        if s["lord"] != DASHA[int(L // w) % 9][0] and near_edge(L, w) >= BOUNDARY_ARCSEC: log.diff(cid, "jy.nak-lord", name, s["lord"], DASHA[int(L // w) % 9][0])
+        if s["lord"] != DASHA[int(L // w) % 9][0] and near_edge(L, w) >= dj: log.diff(cid, "jy.nak-lord", name, s["lord"], DASHA[int(L // w) % 9][0])
         log.count("jy.house")
         hs = (int(L // 30) - lag_sign) % 12 + 1
-        if hs != s["house"]: (log.edge if min(near_edge(L, 30), near_edge(J["lon"]["Lagna"], 30)) < BOUNDARY_ARCSEC else log.diff)(cid, "jy.house", name, s["house"], hs)
+        if hs != s["house"]: (log.edge if near_edge(L, 30) < dj or near_edge(J["lon"]["Lagna"], 30) < dJ["Lagna"] else log.diff)(cid, "jy.house", name, s["house"], hs)
         for D in VARGAS:
             log.count("jy.vargas")
             got = S["vargas"][name].get("D%d" % D); ref = RASI3[varga(L, D)]
             if got != ref:
                 width = 30.0 / D if D != 30 else 1.0
-                (log.edge if near_edge(L, width) < BOUNDARY_ARCSEC else log.diff)(cid, "jy.vargas", "%s D%d" % (name, D), got, ref, "ref %s, %.1f″ from a D%d edge" % (fmt_lon(L, RASI), near_edge(L, width), D))
+                (log.edge if near_edge(L, width) < dj else log.diff)(cid, "jy.vargas", "%s D%d" % (name, D), got, ref, "ref %s, %.1f″ from a D%d edge; engines differ by %.1f″" % (fmt_lon(L, RASI), near_edge(L, width), D, dj - BOUNDARY_ARCSEC))
     for grp, got, ref, val, width in [("jy.tithi", S["panch"][1] + " " + S["panch"][2], J["paksha"] + " " + J["tithi"], J["el"], 12), ("jy.nitya-yoga", S["panch"][3], J["yoga"], J["sum"], 360 / 27.0),
                                       ("jy.karana", S["panch"][4], J["karana"], J["el"], 6)]:
         log.count(grp)
-        if got != ref: (log.edge if near_edge(val, width) < 2 * BOUNDARY_ARCSEC else log.diff)(cid, grp, "", got, ref, "%.1f″ from the boundary" % near_edge(val, width))
+        if got != ref: (log.edge if near_edge(val, width) < dJ["Sun"] + dJ["Moon"] else log.diff)(cid, grp, "", got, ref, "%.1f″ from the boundary" % near_edge(val, width))
     log.count("jy.vara")
     if S["panch"][0] != J["vara"]: log.diff(cid, "jy.vara", "civil weekday", S["panch"][0], J["vara"])
+    if R is not None:
+        log.count("jy.sunrise-vara")
+        exp = VARA[R[5]] if VARA[R[5]] != J["vara"] else None
+        if S.get("risevara") != exp: (log.edge if R[6] < 2.5 else log.diff)(cid, "jy.sunrise-vara", "", S.get("risevara"), exp, "birth %.1f min from sunrise" % R[6])
+    log.count("jy.sadhe-sati")
+    sat = lon(ASOF_JD, swe.SATURN, FL | swe.FLG_SIDEREAL)[0]; hs_ = (int(sat // 30) - int(J["lon"]["Moon"] // 30)) % 12 + 1
+    if S["sadhe"] != (RASI[int(sat // 30)], hs_) and near_edge(J["lon"]["Moon"], 30) >= dJ["Moon"]: log.diff(cid, "jy.sadhe-sati", "", S["sadhe"], (RASI[int(sat // 30)], hs_))
     log.count("jy.dasha-balance")
     if S["bal"][0] != J["bal"][0] or abs(S["bal"][1] - J["bal"][1]) > 0.006:
-        (log.edge if near_edge(J["lon"]["Moon"], 360 / 27.0) < BOUNDARY_ARCSEC else log.diff)(cid, "jy.dasha-balance", "", "%s %.2fy" % S["bal"], "%s %.3fy" % J["bal"])
-    else:
+        tol_y = dJ["Moon"] / 3600 / (360 / 27.0) * dict(DASHA)[J["bal"][0]] + 0.006     # what the Moon difference alone explains
+        if S["bal"][0] == J["bal"][0] and abs(S["bal"][1] - J["bal"][1]) <= tol_y: log.edge(cid, "jy.dasha-balance", "", "%s %.2fy" % S["bal"], "%s %.3fy" % J["bal"], "Moon differs by %.1f″" % (dJ["Moon"] - BOUNDARY_ARCSEC))
+        elif near_edge(J["lon"]["Moon"], 360 / 27.0) < dJ["Moon"]: log.edge(cid, "jy.dasha-balance", "", "%s %.2fy" % S["bal"], "%s %.3fy" % J["bal"], "Moon on a nakshatra edge")
+        else: log.diff(cid, "jy.dasha-balance", "", "%s %.2fy" % S["bal"], "%s %.3fy" % J["bal"])
+    if S["bal"][0] == J["bal"][0]:
+        tol_d = dJ["Moon"] / 3600 / (360 / 27.0) * dict(DASHA)[J["bal"][0]] * 365.25 + 0.05
         for k, (lord, t0) in enumerate(J["mds"]):
             log.count("jy.dasha-start")
             pm = P["jy"]["mds"][k]; pj = pm["start"] / 86400000.0 + 2440587.5
             log.track("jy.dasha start (days, unrounded)", pj - t0, cid)
             yy, mo_, _, _ = revjul(t0); sy = S["mds"][k]
-            if pm["lord"] != lord or sy[0] != AB[lord] or abs(pj - t0) > 1.0: log.diff(cid, "jy.dasha-start", "MD %d" % (k + 1), "%s %s.%s" % sy, "%s %d.%02d" % (AB[lord], yy, mo_), "%+.2f d" % (pj - t0))
-            elif (int(sy[1]), int(sy[2])) != (yy, mo_) and abs(pj - t0) > 0.02: log.diff(cid, "jy.dasha-start", "MD %d printed month" % (k + 1), "%s.%s" % sy[1:], "%d.%02d" % (yy, mo_))
+            if pm["lord"] == lord and sy[0] == AB[lord] and 1.0 < abs(pj - t0) <= tol_d:
+                if k == 0: log.edge(cid, "jy.dasha-start", "MD %d" % (k + 1), "%s %s.%s" % sy, "%s %d.%02d" % (AB[lord], yy, mo_), "all nine MD starts %+.2f d, explained by the Moon differing %.1f″" % (pj - t0, dJ["Moon"] - BOUNDARY_ARCSEC))
+            elif pm["lord"] != lord or sy[0] != AB[lord] or abs(pj - t0) > 1.0: log.diff(cid, "jy.dasha-start", "MD %d" % (k + 1), "%s %s.%s" % sy, "%s %d.%02d" % (AB[lord], yy, mo_), "%+.2f d" % (pj - t0))
+            elif (int(sy[1]), int(sy[2])) != (yy, mo_) and revjul(t0 + (pj - t0) * 1.02)[:2] == (int(sy[1]), int(sy[2])): pass   # month edge inside the sub-day difference already tracked
+            elif (int(sy[1]), int(sy[2])) != (yy, mo_): log.diff(cid, "jy.dasha-start", "MD %d printed month" % (k + 1), "%s.%s" % sy[1:], "%d.%02d" % (yy, mo_))
+        # antardashas: sub-period = MD years x sub-lord years / 120, starting with the MD lord (81 printed start months)
+        lords = [l for l, _ in DASHA]; i0 = lords.index(J["mds"][0][0]); k = 0
+        for a in range(9):
+            mdl, mdy = DASHA[(i0 + a) % 9]; t = J["mds"][a][1]
+            for b in range(9):
+                adl, ady = DASHA[(i0 + a + b) % 9]
+                log.count("jy.antardasha")
+                if k < len(S.get("ads", [])):
+                    ga, gb, gy, gm = S["ads"][k]
+                    if (ga, gb) != (AB[mdl], AB[adl]): log.diff(cid, "jy.antardasha", "#%d" % (k + 1), ga + "/" + gb, AB[mdl] + "/" + AB[adl])
+                    else:
+                        ok = any(revjul(t + e)[:2] == (gy, gm) for e in (-tol_d - 0.5, 0.0, tol_d + 0.5))
+                        if not ok: log.diff(cid, "jy.antardasha", "%s/%s" % (ga, gb), "%d.%02d" % (gy, gm), "%d.%02d" % revjul(t)[:2])
+                else: log.diff(cid, "jy.antardasha", "#%d" % (k + 1), "missing", AB[mdl] + "/" + AB[adl])
+                t += mdy * ady / 120.0 * 365.25; k += 1
     # ---------------- BAZI + ZWDS
     B = cn_ref.ref_bazi(c, jd)
     log.count("bazi.true-solar-time")
@@ -313,9 +401,11 @@ def compare(c, txt, P, log):
     if S["luck_dir"] != B["dir"]: log.diff(cid, "bazi.luck-direction", "", S["luck_dir"], B["dir"])
     else:
         log.count("bazi.luck-start")
-        sy, sm, sd = S["luck_off"]; sdays = sy * 365.2422 + sm * 30.4368 + sd; rdays = B["start_years"] * 365.2422
-        log.track("bazi.luck start offset (days; seidan minus exact 3-days-a-year)", sdays - rdays, cid)
-        if abs(sdays - rdays) > 1.5: log.diff(cid, "bazi.luck-start", "offset", "%dy %dm %dd" % S["luck_off"], "%dy %dm %dd (exact: %.4f y from %.4f d to the 節)" % (B["start_ymd"] + (B["start_years"], B["jie_days"])), "%+.1f d" % (sdays - rdays))
+        sy, sm, sd = S["luck_off"]; sdays = sy * 360 + sm * 30 + sd; ey, em, ed = B["start_ymd"]; rdays = ey * 360 + em * 30 + ed
+        log.track("bazi.luck start offset: seidan (double-hour steps) minus minute-exact, in day units of the offset", sdays - rdays, cid)
+        log.conv.append(sdays - rdays)
+        if S["luck_off"] != B["start_sect1"]:
+            (log.edge if B["sect1_edge_min"] < 3 else log.diff)(cid, "bazi.luck-start", "offset", "%dy %dm %dd" % S["luck_off"], "%dy %dm %dd by the double-hour rule; %dy %dm %dd minute-exact" % (B["start_sect1"] + B["start_ymd"]), "%.1f min from a double-hour edge" % B["sect1_edge_min"])
         for k, (gz, age, yr) in enumerate(S["luck"][:8]):
             log.count("bazi.luck-pillars")
             if gz != B["luck"][k]: log.diff(cid, "bazi.luck-pillars", "pillar %d" % (k + 1), gz, B["luck"][k])
@@ -342,6 +432,13 @@ def compare(c, txt, P, log):
             if name in S["prog"]: cmp_lon(log, cid, "timing.progressed", "p" + name, S["prog"][name], lon(pj, b)[0], tol=1.0 if name != "Moon" else 1.5)
         log.count("timing.solar-arc")
         arc = n360(ps - W["lon"]["Sun"])
+        sysb = b"O" if W["sys"] == "O" else b"P"
+        pmc = n360(W["mc"] + arc); e = math.radians(W["eps"])
+        armc1 = n360(math.degrees(math.atan2(math.sin(math.radians(pmc)) * math.cos(e), math.cos(math.radians(pmc)))))
+        a1 = swe.houses_armc(armc1, c["lat"], W["eps"], sysb)[1]
+        a2 = swe.houses_armc(n360(W["armc"] + age * (59 + 8.33 / 60) / 60), c["lat"], W["eps"], sysb)[1]
+        for lab, ref in [("pMC", pmc), ("pAsc", a1[0]), ("pMC alt", a2[1]), ("pAsc alt", a2[0])]:
+            if lab in S.get("pang", {}): cmp_lon(log, cid, "timing.progressed-angles", lab, S["pang"][lab], ref, tol=2.0 if abs(c["lat"]) > 60 else 1.2)
         if abs(S["arc"] - arc) > 0.011: log.diff(cid, "timing.solar-arc", "", S["arc"], round(arc, 4))
 
 def main():
@@ -361,11 +458,14 @@ def main():
     print("\n-- disagreements (seidan | reference) --")
     for r in log.rows:
         if r[0] == "DIFF": print("DIFF %-22s %-20s %-18s seidan=%s | ref=%s  %s" % r[1:])
-    print("\n-- edge cases: reference within %.0f″ of a boundary (cannot be settled at this precision) --" % BOUNDARY_ARCSEC)
+    print("\n-- edge cases: categorical mismatch fully explained by the measured difference between the two ephemerides --")
     for r in log.rows:
         if r[0] == "edge": print("edge %-22s %-20s %-18s seidan=%s | ref=%s  %s" % r[1:])
     print("\n-- per group: compared / DIFF / edge --")
     for g in sorted(log.n): print("  %-24s %5d  %4d  %4d" % (g, log.n[g], byg[("DIFF", g)], byg[("edge", g)]))
+    if log.conv:
+        a = sorted(abs(x) for x in log.conv)
+        print("\n-- convention: luck-pillar start, seidan's double-hour rule vs minute-exact (3 days = 1 year): median |diff| %d, max %d day-units; %d of %d charts differ by more than 1 --" % (a[len(a) // 2], a[-1], sum(1 for x in a if x > 1), len(a)))
     print("\n-- largest unrounded differences (seidan minus reference) --")
     for k in sorted(log.maxd): print("  %-62s %+10.3f  (%s)" % (k, log.maxd[k][0], log.maxd[k][1]))
 
