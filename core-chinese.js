@@ -31,14 +31,15 @@ const IS_NODE = typeof module !== "undefined" && !!module.exports;
 
 /* ---------------- libraries ---------------- */
 let injected = null;
-function lib() {
-  const L = IS_NODE
-    ? { A: require("astronomy-engine"), Solar: require("lunar-javascript").Solar, Lunar: require("lunar-javascript").Lunar, LunarUtil: require("lunar-javascript").LunarUtil,
-        astro: require("iztro").astro, X: require("./extras.js"), rel: require("./synastry.js") }
-    : { A: window.Astronomy, Solar: window.Solar, Lunar: window.Lunar, LunarUtil: window.LunarUtil,
-        astro: window.iztro && window.iztro.astro, X: window.SeidanExtras, rel: window.SeidanSynastry };
-  return injected ? Object.assign(L, injected) : L;
-}
+const RESOLVE = IS_NODE
+  ? { A: () => require("astronomy-engine"), Solar: () => require("lunar-javascript").Solar, Lunar: () => require("lunar-javascript").Lunar,
+      LunarUtil: () => require("lunar-javascript").LunarUtil, astro: () => require("iztro").astro,
+      X: () => require("./extras.js"), rel: () => require("./synastry.js") }
+  : { A: () => window.Astronomy, Solar: () => window.Solar, Lunar: () => window.Lunar, LunarUtil: () => window.LunarUtil,
+      astro: () => window.iztro.astro, X: () => window.SeidanExtras, rel: () => window.SeidanSynastry };
+const LIBS = {};   /* each library is looked up when first read in a call, so load order does not matter (synastry.js loads before this file on the site) */
+for (const k of Object.keys(RESOLVE)) Object.defineProperty(LIBS, k, { get: () => (injected && injected[k] !== undefined ? injected[k] : RESOLVE[k]()) });
+function lib() { return LIBS; }
 /* use({ A, Solar, Lunar, LunarUtil, astro, X, rel }) — replace any library (tests, other hosts); use(null) resets */
 function use(libs) { injected = libs ? Object.assign({}, injected, libs) : null; return API; }
 

@@ -148,29 +148,16 @@ function build(p) {
     { const l = c.pos.Sun * D2R, sra = Math.atan2(Math.sin(l) * Math.cos(EPS), Math.cos(l)), dec = Math.asin(Math.sin(EPS) * Math.sin(l));
       c.isDay = Math.sin(p.lat * D2R) * Math.sin(dec) + Math.cos(p.lat * D2R) * Math.cos(dec) * Math.cos(ramc * D2R - sra) > 0; }   /* Sun above the horizon */
   }
-  /* true solar time for the Chinese systems (same routine as chart.js) */
-  let ct;
-  if (timed) {
-    const ra = A.Equator(A.Body.Sun, ut, new A.Observer(p.lat, p.lon, 0), true, true).ra;
-    const ha = norm(gast * 15 + p.lon - ra * 15), tst = (ha / 15 + 12) % 24;
-    const lmt = new Date(ut.getTime() + (p.lon / 15) * 3600e3);
-    let day = new Date(Date.UTC(lmt.getUTCFullYear(), lmt.getUTCMonth(), lmt.getUTCDate()));
-    const lmtH = lmt.getUTCHours() + lmt.getUTCMinutes() / 60;
-    if (tst - lmtH > 12) day = new Date(day.getTime() - 864e5);
-    if (lmtH - tst > 12) day = new Date(day.getTime() + 864e5);
-    ct = { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate(), hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
-  } else ct = { y, m, d, hh: 12, mm: 0 };
-  /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
-  const XB = (typeof module !== "undefined" && module.exports) ? require("./extras.js") : window.SeidanExtras;
-  const lunar = XB.baziLunar({ Solar }, ct, ut.getTime()), ec = lunar.getEightChar();
-  c.pillars = [ec.getYear(), ec.getMonth(), ec.getDay(), timed ? ec.getTime() : null];
-  c.dm = ec.getDay()[0]; c.dayBranch = ec.getDay()[1];
-  c.void = lunar.getDayXunKong();
-  c.yearStem = lunar.getYearGan(); c.yearBranch = lunar.getYearZhi();   // lunar-year (ZWDS convention, matches iztro)
-  if (timed) {
-    const ti = ct.hh === 23 ? 12 : Math.floor((ct.hh + 1) / 2);
-    c.zwds = astro.bySolar(`${ct.y}-${ct.m}-${ct.d}`, ti, p.gender, true, "zh-CN");
-  }
+  /* the Chinese systems come from core-chinese.js, the engine chart.js and the site use: true solar time, the pillars
+     (節 compared in one clock) and the ZWDS board. Resolved here, at call time: on the site this file loads first. */
+  const CN = (typeof module !== "undefined" && module.exports) ? require("./core-chinese.js") : window.SeidanChinese;
+  const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon }) : { y, m, d, hh: 12, mm: 0 };
+  const bp = CN.pillars({ ct, utMs: ut.getTime() });
+  c.pillars = [bp.year, bp.month, bp.day, timed ? bp.hour : null];
+  c.dm = bp.dayMaster; c.dayBranch = bp.dayBranch;
+  c.void = bp.xunKong;
+  c.yearStem = bp.lunarYearStem; c.yearBranch = bp.lunarYearBranch;   // lunar-year (ZWDS convention, matches iztro)
+  if (timed) c.zwds = CN.zwdsChart({ ct, gender: p.gender });
   /* sidereal layer */
   const ay = ayanamsa(ut), sid = (L) => norm(L - ay);
   c.sid = { ayan: ay, mars: sid(c.pos.Mars), venus: sid(c.pos.Venus) };
