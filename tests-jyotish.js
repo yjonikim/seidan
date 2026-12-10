@@ -198,12 +198,15 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
 const yogaC = (() => {
   const a = CHART_SRC.indexOf("  /* yogas */"), b = CHART_SRC.indexOf("/* ---- transits");
   let body = CHART_SRC.slice(a, b); body = body.slice(0, body.lastIndexOf("}"));
-  const f = new Function("gs", "lagnaS", "RASI", "DR", "AB", "console", body);
+  const f = new Function("j", "gs", "AB", "console", body);   /* the block only formats; the rules it prints are core-jyotish.js yogas */
   const AB = { Lagna: "As", Sun: "Su", Moon: "Mo", Mars: "Ma", Mercury: "Me", Jupiter: "Ju", Venus: "Ve", Saturn: "Sa", Rahu: "Ra", Ketu: "Ke" };
   return (pos) => {
     const gs = ORDER.slice(0, 8).map(k => ({ body: k, lon: pos[k], rx: (pos.rx || []).includes(k) }));
     gs.push({ body: "Rahu", lon: pos.Rahu, rx: true }, { body: "Ketu", lon: (pos.Rahu + 180) % 360, rx: true });
-    const lines = []; f(gs, Math.floor(pos.Lagna / 30), RASI, { Mars: [4, 8], Jupiter: [5, 9], Saturn: [3, 10] }, AB, { log: (x) => lines.push(x) });
+    const lagnaSign = Math.floor(pos.Lagna / 30);
+    for (const g of gs) { g.sign = Math.floor(g.lon / 30); g.house = ((g.sign - lagnaSign + 12) % 12) + 1; }
+    const j = J.annotate({ grahas: gs, lagnaSign }); j.yogas = J.yogas(j, "plain");
+    const lines = []; f(j, gs, AB, { log: (x) => lines.push(x) });
     return lines.filter(l => / — /.test(l) && /^  /.test(l)).map(l => l.trim().replace(/^⚠ /, ""));
   };
 })();
