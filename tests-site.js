@@ -170,19 +170,20 @@ function parity(c, tzLabel) {
   ok(`${tag}: four pillars`, sp === pills, { site: sp, cli: pills });
   const luckCli = (L.find(l => /^\S\S·\S+@\d+\(\d+\)/.test(l)) || "").trim().split(/\s+/).map(x => x.replace(/·\S+@/, "@").replace(/\((\d+)\)/, " $1"));
   const luckSite = ($("luckOut").innerHTML.match(/<div class="role">[\s\S]*?<\/div><div class="god">[\s\S]*?<\/div><div class="gan">[\s\S]*?<\/div><div class="zhi">[\s\S]*?<\/div>/g) || [])
-    .map(h => { const m = h.match(/role">(\d+)歲<br>(\d+)</); const gz = (h.match(/<div class="(?:gan|zhi)">[\s\S]*?<\/div>/g) || []).map(noGl).join(""); return `${gz}@${m[1]} ${m[2]}`; });
+    .map(h => { const m = h.match(/role">(\d+)歲(?:<span class="gl">[^<]*<\/span>)?<br>(\d+)</); const gz = (h.match(/<div class="(?:gan|zhi)">[\s\S]*?<\/div>/g) || []).map(noGl).join(""); return `${gz}@${m[1]} ${m[2]}`; });
   ok(`${tag}: luck pillars`, JSON.stringify(luckSite) === JSON.stringify(luckCli), { site: luckSite, cli: luckCli });
   const bx = L.slice(L.findIndex(l => l.startsWith("Na yin")), L.findIndex(l => l.startsWith("=== ZWDS"))).filter(Boolean).map(sq);
-  ok(`${tag}: BaZi extras`, JSON.stringify($("baziExtra").textContent.split("\n").filter(Boolean).map(sq)) === JSON.stringify(bx), bx[0]);
+  ok(`${tag}: BaZi extras`, JSON.stringify($("baziExtra").innerHTML.split("\n").filter(Boolean).map(noGl)) === JSON.stringify(bx), bx[0]);
   const today = out.match(/^(?:Pillars for \S+|Today's pillars): (.*)$/m)[1];
-  ok(`${tag}: as-of pillars`, $("baziMeta").textContent.includes(`: ${today}`), { site: $("baziMeta").textContent.split("\n")[1], cli: today });
+  const metaTxt = decode($("baziMeta").innerHTML.replace(/<span class="gl">[^<]*<\/span>/g, ""));
+  ok(`${tag}: as-of pillars`, metaTxt.includes(`: ${today}`), { site: metaTxt.split("\n")[1], cli: today });
   /* zwds */
   const zi = L.findIndex(l => l.startsWith("=== ZWDS")), zcli = {};
-  for (let k = zi + 1; k < zi + 13; k++) { const m = L[k].match(/^(\S\S) (\S+)\s+(.*?)(?:  \((.*)\))?( ◀◀)?$/); zcli[m[1]] = `${m[2]}|${sq(m[3])}|${m[4] ? sq(m[4]) : ""}`; }
+  for (let k = zi + 1; k < zi + 13; k++) { const m = L[k].match(/^(\S\S) (\S+)\s+(.*?)(?:  \((.*)\))?( ◀◀)?( ◀身)?$/); zcli[m[1]] = `${m[2]}|${sq(m[3])}|${m[4] ? sq(m[4]) : ""}|${m[6] ? "身" : ""}`; }
   const zsite = {};
   for (const cell of $("zwOut").parts.filter(p => typeof p !== "string" && /palace/.test(p.className))) {
     const h = cell.innerHTML, pick = (cl) => noGl((h.match(new RegExp(`<div class="${cl}">([\\s\\S]*?)</div>`)) || [, ""])[1]);
-    zsite[pick("pbranch")] = `${pick("pname")}|${pick("major")}|${pick("minor")}`;
+    zsite[pick("pbranch")] = `${pick("pname").replace(/ 身$/, "")}|${pick("major")}|${pick("minor")}|${/\bshen\b/.test(cell.className) ? "身" : ""}`;   /* the Body palace mark must sit on the same palace as the CLI's ◀身 */
   }
   ok(`${tag}: ZWDS palaces and stars`, JSON.stringify(zsite, Object.keys(zcli).sort()) === JSON.stringify(zcli, Object.keys(zcli).sort()), { site: zsite, cli: zcli });
   const flyCli = L.slice(L.findIndex(l => l.startsWith("=== FLYING")) + 1).slice(0, 4).map(l => { const m = l.match(/ (\S\S): (.*)  \(命宮→natal (\S+)\)$/); return `${m[1]}|${sq(m[2])}|${m[3]}`; });

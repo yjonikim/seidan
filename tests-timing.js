@@ -359,7 +359,8 @@ if (site) {
     const body = out.replace(/Placidus undefined at this latitude/g, "");
     ok(!/NaN|undefined|Infinity|\[object/.test(body), `${tag}: CLI has no NaN/undefined: ${(body.match(/.{0,40}(NaN|undefined|Infinity).{0,20}/) || [""])[0]}`);
     ok(!/age -\d|-\d+(st|nd|rd|th)\b|Profection age -|age\s+-\d/.test(out), `${tag}: CLI has no negative age`);
-    ok(!L.some(l => /◀/.test(l) && !/◀◀/.test(l)), `${tag}: CLI marks nothing as current: ${L.find(l => /◀/.test(l) && !/◀◀/.test(l))}`);
+    { const cur = (l) => l.replace(/◀◀|◀身/g, "").includes("◀");   /* ◀◀ = Life palace, ◀身 = Body palace: natal marks, not "current" */
+      ok(!L.some(cur), `${tag}: CLI marks nothing as current: ${L.find(cur)}`); }
     ok(/^Profection age 0 from birth \(not born yet as of 2026-12-09\): /m.test(out), `${tag}: CLI profection line`);
     ok(/^=== TIMING \(as of 2026-12-09, not born yet\) ===$/m.test(out) && /^Firdaria, progressions, solar arc: not born yet/m.test(out) && !/^  p(Sun|MC|Asc)/m.test(out) && !/^Solar arc/m.test(out), `${tag}: CLI timing header, nothing progressed or directed`);
     ok(/^Zodiacal releasing \(as of 2026-12-09, not born yet: listed from birth;/m.test(out) && /^Annual profections \(.*not born yet as of 2026-12-09, listed from birth\):$/m.test(out), `${tag}: CLI releasing and profections list from birth`);
@@ -376,7 +377,7 @@ if (site) {
     if (!site) continue;
     /* the site, same chart */
     const $ = site.$, err = site.calc(c, ASOF); ok(!err, `${tag}: site calculates (${err})`);
-    const txt = {}; for (const id of ["dignityOut", "timingOut", "timingExtra", "baziExtra", "baziMeta", "luckOut", "dashaOut", "panchOut", "zwFlyOut", "anglesOut", "houseNote"]) txt[id] = decode($(id).innerHTML);
+    const txt = {}; for (const id of ["dignityOut", "timingOut", "timingExtra", "baziExtra", "baziMeta", "luckOut", "dashaOut", "panchOut", "zwFlyOut", "anglesOut", "houseNote"]) txt[id] = decode($(id).innerHTML.replace(/<span class="gl">[^<]*<\/span>/g, ""));   /* gloss spans are in the DOM even with the toggle off */
     const allTxt = Object.values(txt).join("\n").replace(/Placidus undefined at this latitude/g, "");
     ok(!/NaN|undefined|Infinity|\[object/.test(allTxt), `${tag}: site has no NaN/undefined: ${(allTxt.match(/.{0,40}(NaN|undefined|Infinity).{0,20}/) || [""])[0]}`);
     ok(!/age -\d|-\d+(st|nd|rd|th)\b|-\d+歲/.test(allTxt) && !/◀/.test(txt.timingExtra + txt.timingOut), `${tag}: site has no negative age and no current mark in the timing block`);
@@ -387,7 +388,9 @@ if (site) {
     ok(JSON.stringify(te.slice(0, pi + 7 - zi)) === JSON.stringify(L.slice(zi, pi + 7)), `${tag}: site releasing + profections are the CLI's lines`);
     ok(te[te.length - 1] === "Solar return: not born yet as of 2026-12-09", `${tag}: site solar return note: ${te[te.length - 1]}`);
     const bi = L.findIndex(l => l.startsWith("Na yin")), bj = L.findIndex(l => l.startsWith("=== ZWDS"));
-    ok(JSON.stringify(txt.baziExtra.split("\n").filter(Boolean)) === JSON.stringify(L.slice(bi, bj).filter(Boolean)), `${tag}: site BaZi extras are the CLI's lines`);
+    { const sA = JSON.stringify(txt.baziExtra.split("\n").filter(Boolean)), cA = JSON.stringify(L.slice(bi, bj).filter(Boolean));
+      if (sA !== cA && !global.__shown) { global.__shown = 1; console.log("  site:", sA.slice(0, 700)); console.log("  cli: ", cA.slice(0, 700)); }
+      ok(sA === cA, `${tag}: site BaZi extras are the CLI's lines`); }
     ok(/not born yet as of 2026-12-09, no phase applies/.test(txt.panchOut) && !/ACTIVE/.test(txt.panchOut), `${tag}: site Sadhe Sati gives no verdict`);
     ok(/\(not born yet as of 2026-12-09, listed from birth\)/.test(txt.dashaOut), `${tag}: site Vimshottari note`);
     ok(/Decade 大限none in effect on this date/.test(txt.zwFlyOut), `${tag}: site flying 四化 has no decade`);

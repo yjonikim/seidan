@@ -2,7 +2,7 @@
 /* seidan chart.js — CLI twin of the deployed site. Same engines, same math.
    Usage:
      npm install lunar-javascript iztro astronomy-engine
-     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
+     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
    Example (Joni):
      node chart.js 1988-08-18 20:44 +10 +9 37.566 126.978 female
    Notes: CLOCK offset includes DST if in effect; STD is the zone's normal
@@ -11,6 +11,10 @@
    with a one-line error. A bare --fly means the --asof date, else today. BaZi/ZWDS hour uses true solar time unless --std-time is passed.
    Jyotish (Lahiri sidereal) prints by default; --full also expands all
    vimshottari antardashas (not just the current mahadasha's).
+   --gloss — print an English gloss beside every Chinese term in the BaZi and ZWDS sections
+   (pillars, ten gods, hidden stems, 神煞, luck pillars, palaces, stars, 四化, flying table), from the
+   same dictionary the site's "EN glosses" toggle uses (extras.js GLOSS). Off by default; without
+   it the output is unchanged. The ZWDS board marks the Life palace ◀◀ and the Body palace ◀身.
    --only west,bazi,zwds,jyotish,timing — print only the listed disciplines
    (comma-separated, any subset; aliases: western=west, vedic=jyotish).
    Omit --only to print everything, as before. --fly implies zwds;
@@ -48,7 +52,7 @@ const { Solar } = require("lunar-javascript");
 const { astro } = require("iztro");
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
-const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end]";
+const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end]";
 const die = (msg) => { console.error(msg); process.exit(1); };
 const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
                    "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
@@ -67,7 +71,7 @@ const NEEDS = {                       /* option -> message when its value is mis
   "--sb": `--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`,
 };
 const CA = require("./cliargs.js"), { YEAR_MIN, YEAR_MAX, NUM_RE, parseYmd, dateErr, parseOffset } = CA;
-const P = CA.parseArgv(process.argv.slice(2), { valued: NEEDS, bool: ["--std-time", "--full"], optional: ["--fly"] }, "chart.js");
+const P = CA.parseArgv(process.argv.slice(2), { valued: NEEDS, bool: ["--std-time", "--full", "--gloss"], optional: ["--fly"] }, "chart.js");
 if (P.error) die(P.error);
 const opt = P.opt, posArgs = P.pos;
 if (posArgs.length < 7) die(USAGE);
@@ -78,6 +82,9 @@ const { date, time, clockoff, stdoff, lat, lon, gender } = PP.person;
 
 const useSolar = !opt["--std-time"];
 const full = !!opt["--full"];
+/* --gloss: "term" -> "term English" from the dictionary shared with the site; off = the term untouched */
+const gloss = !!opt["--gloss"];
+const gl = (t) => { if (!gloss) return t; const en = X.glossOf(t); return en ? `${t} ${en}` : t; };
 const returnYear = "--return" in opt ? parseInt(opt["--return"], 10) : null;
 if ("--return" in opt && !(/^\d{4}$/.test(opt["--return"]) && returnYear >= YEAR_MIN && returnYear <= YEAR_MAX)) die(NEEDS["--return"] + ` (${YEAR_MIN}-${YEAR_MAX})`);
 const mansionN = "--mansion" in opt ? parseInt(opt["--mansion"], 10) : null;
@@ -411,24 +418,27 @@ if (want("bazi")) {
 const lunar = X.baziLunar({ Solar }, ct, ut.getTime());   /* 節 compared in the chart's own clock (extras.js) */
 const ec = lunar.getEightChar();
 console.log(`\n=== BAZI (hour from ${tstr} time) ===`);
-console.log(`Year ${ec.getYear()}  Month ${ec.getMonth()}  Day ${ec.getDay()}  Hour ${ec.getTime()}`);
-console.log(`十神: ${ec.getYearShiShenGan()}(年) ${ec.getMonthShiShenGan()}(月) 日主 ${ec.getTimeShiShenGan()}(時)`);
-const zg = (h, g) => h.map((x, i) => x + "\u00B7" + g[i]).join(" ");
+console.log(`Year ${gl(ec.getYear())}  Month ${gl(ec.getMonth())}  Day ${gl(ec.getDay())}  Hour ${gl(ec.getTime())}`);
+if (gloss) console.log(`${gl("十神")}: ${gl(ec.getYearShiShenGan())} (${gl("年")}) · ${gl(ec.getMonthShiShenGan())} (${gl("月")}) · ${gl("日主")} · ${gl(ec.getTimeShiShenGan())} (${gl("時")})`);
+else console.log(`十神: ${ec.getYearShiShenGan()}(年) ${ec.getMonthShiShenGan()}(月) 日主 ${ec.getTimeShiShenGan()}(時)`);
+const zg = (h, g) => gloss ? h.map((x, i) => `${gl(x)} \u00B7 ${gl(g[i])}`).join("; ") : h.map((x, i) => x + "\u00B7" + g[i]).join(" ");
 console.log(`Hidden stems: Y[${zg(ec.getYearHideGan(), ec.getYearShiShenZhi())}] M[${zg(ec.getMonthHideGan(), ec.getMonthShiShenZhi())}] D[${zg(ec.getDayHideGan(), ec.getDayShiShenZhi())}] H[${zg(ec.getTimeHideGan(), ec.getTimeShiShenZhi())}]`);
-console.log(`Lunar date: ${lunar.toString()}`);
+console.log(`Lunar date: ${lunar.toString()}${gloss ? ` (${X.lunarDateGloss(lunar.getYear(), lunar.getMonth(), lunar.getDay(), lunar.getMonth() < 0)})` : ""}`);
 const yun = ec.getYun(gender === "male" ? 1 : 0);
 console.log(`Luck pillars (${yun.isForward() ? "forward" : "backward"}, start ${yun.getStartYear()}y ${yun.getStartMonth()}m ${yun.getStartDay()}d after birth):`);
 const dy = yun.getDaYun().filter(p => p.getGanZhi());
 const { LunarUtil } = require("lunar-javascript");
 const dmStem = ec.getDay()[0];
-console.log(dy.slice(0, 9).map(p =>
+if (gloss) console.log(dy.slice(0, 9).map(p =>
+  `${gl(p.getGanZhi())} \u00B7 ${gl(LunarUtil.SHI_SHEN[dmStem + p.getGanZhi()[0]] || "?")} @${p.getStartAge()} (${p.getStartYear()})`).join("; "));
+else console.log(dy.slice(0, 9).map(p =>
   `${p.getGanZhi()}\u00B7${LunarUtil.SHI_SHEN[dmStem + p.getGanZhi()[0]] || "?"}@${p.getStartAge()}(${p.getStartYear()})`).join("  "));
 const { Lunar } = require("lunar-javascript");
 /* --asof is a calendar date: take its noon directly (Lunar.fromDate would read the machine's time
    zone, which moves 12:00Z to the next day east of UTC+12). Year from 立春 so it matches the month
    pillar (by 節) and the "Year ... (as of)" line; getYearInGanZhi() turns at lunar new year. */
 const nowL = asofDate ? Solar.fromYmdHms(+asofDate.slice(0, 4), +asofDate.slice(5, 7), +asofDate.slice(8, 10), 12, 0, 0).getLunar() : Lunar.fromDate(asofD);
-console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL.getYearInGanZhiByLiChun()} ${nowL.getMonthInGanZhi()} ${nowL.getDayInGanZhi()}`);
+console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${[nowL.getYearInGanZhiByLiChun(), nowL.getMonthInGanZhi(), nowL.getDayInGanZhi()].map(gl).join(gloss ? " · " : " ")}`);
 {
   const GROUP = { "申":"a","子":"a","辰":"a","寅":"b","午":"b","戌":"b","巳":"c","酉":"c","丑":"c","亥":"d","卯":"d","未":"d" };
   const T = { taohua:{a:"酉",b:"卯",c:"午",d:"子"}, yima:{a:"寅",b:"申",c:"亥",d:"巳"},
@@ -443,7 +453,7 @@ console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL
   const yB = slots[0][1], dB = slots[2][1], dS = ec.getDay()[0], yS = ec.getYear()[0];
   const found = [];
   const scan = (star, targets, tag) => { for (const [pos, br] of slots)
-    if (targets && targets.includes(br)) found.push(`${star}@${pos}(${br})${tag}`); };
+    if (targets && targets.includes(br)) found.push(gloss ? `${gl(star)} @ ${gl(pos)} (${gl(br)})${tag ? ` [${gl(tag.replace(/[()]/g, ""))}]` : ""}` : `${star}@${pos}(${br})${tag}`); };
   for (const [br, tag] of [[yB, "从年"], [dB, "从日"]])
     for (const k of Object.keys(T)) scan(NAMES[k], T[k][GROUP[br]], tag);
   scan("天乙貴人", TIANYI[dS], "(日干)");
@@ -452,31 +462,41 @@ console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL
   scan("紅鸞", HL[yB], ""); scan("天喜", B12[(B12.indexOf(HL[yB]) + 6) % 12], "");
   const xk = lunar.getDayXunKong();
   scan("空亡", xk, "");
-  console.log("神煞: " + ([...new Set(found)].join("  ") || "—") +
+  if (gloss) console.log(`${gl("神煞")}: ` + ([...new Set(found)].join("; ") || "—") +
+    `\n${gl("空亡")} (day ${gl(xk)}) — ${gl("天乙")} convention: ${gl("甲戊庚")} → ${gl("丑未")}; group stars from year & day branch`);
+  else console.log("神煞: " + ([...new Set(found)].join("  ") || "—") +
     `\n空亡 (day ${xk})` + " — 天乙 convention: 甲戊庚→丑未; group stars from year & day branch");
 }
 { const S = require("./synastry.js");
-  for (const line of X.baziExtras({ Solar, Lunar, LunarUtil }, { ct, utMs: ut.getTime(), gender, asof: asofD, rel: { stemRel: S.stemRel, branchRel: S.branchRel } })) console.log(line); }
+  for (const line of X.baziExtras({ Solar, Lunar, LunarUtil }, { ct, utMs: ut.getTime(), gender, asof: asofD, rel: { stemRel: S.stemRel, branchRel: S.branchRel }, gl: gloss ? gl : null })) console.log(line); }
 }
 
 /* ---- ZWDS ---- */
 if (want("zwds")) {
 const timeIndex = ct.hh === 23 ? 12 : Math.floor((ct.hh + 1) / 2);
 const chart = astro.bySolar(`${ct.y}-${ct.m}-${ct.d}`, timeIndex, gender, true, "zh-CN");
-console.log(`\n=== ZWDS (${chart.fiveElementsClass}, lunar ${chart.lunarDate}) ===`);
+{ const ld = chart.rawDates && chart.rawDates.lunarDate;
+  console.log(`\n=== ZWDS (${gl(chart.fiveElementsClass)}, lunar ${chart.lunarDate}${gloss && ld ? ` = ${X.lunarDateGloss(ld.lunarYear, ld.lunarMonth, ld.lunarDay, ld.isLeap)}` : ""}) ===`); }
 for (const p of chart.palaces) {
   const majors = p.majorStars.map(s =>
     s.name + (s.brightness ? "(" + s.brightness + ")" : "") + (s.mutagen ? "·" + s.mutagen : "")).join(" ") || "—";
   const minors = p.minorStars.map(s => s.name + (s.mutagen ? "\u00B7" + s.mutagen : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
-  const tag = p.name === "命宫" ? " ◀◀" : "";
+  /* ◀◀ = Life palace 命宫, ◀身 = Body palace 身宫 (iztro's isBodyPalace); one palace can be both (子 and 午 hour births) */
+  const tag = (p.name === "命宫" ? " ◀◀" : "") + (p.isBodyPalace ? " ◀" + gl("身") : "");
+  if (gloss) {
+    const gm = p.majorStars.map(s => gl(s.name) + (s.brightness ? " (" + gl(s.brightness) + ")" : "") + (s.mutagen ? " ·" + gl(s.mutagen) : "")).join(", ") || "—";
+    const gn = p.minorStars.map(s => gl(s.name) + (s.mutagen ? " \u00B7" + gl(s.mutagen) : "")).join(", ");
+    console.log(`${gl(p.heavenlyStem + p.earthlyBranch).padEnd(15)} ${gl(p.name).padEnd(13)} ${gm}${gn ? "  (" + gn + ")" : ""}${tag}`);
+  } else
   console.log(`${p.heavenlyStem}${p.earthlyBranch} ${p.name.padEnd(4)} ${majors}${minors ? "  (" + minors + ")" : ""}${tag}`);
   if (full) {
-    const adj = p.adjectiveStars.map(s => s.name).join(" ");
-    console.log(`   杂曜: ${adj || "—"}  |  長生:${p.changsheng12} 博士:${p.boshi12}  |  大限 ${p.decadal.range[0]}–${p.decadal.range[1]}`);
+    const adj = p.adjectiveStars.map(s => gl(s.name)).join(gloss ? ", " : " ");
+    if (gloss) console.log(`   ${gl("杂曜")}: ${adj || "—"}  |  life stage ${gl(p.changsheng12)}, spirit ${gl(p.boshi12)}  |  ${gl("大限")} ${p.decadal.range[0]}–${p.decadal.range[1]}`);
+    else console.log(`   杂曜: ${adj || "—"}  |  長生:${p.changsheng12} 博士:${p.boshi12}  |  大限 ${p.decadal.range[0]}–${p.decadal.range[1]}`);
   }
 }
 if (flyDate) {
-  console.log(`\n=== FLYING 四化 for ${flyDate} (order: 祿 權 科 忌) ===`);
+  console.log(`\n=== FLYING 四化 for ${flyDate} (order: ${["祿", "權", "科", "忌"].map(gl).join(" ")}) ===`);
   let h = null;
   try { h = chart.horoscope(flyDate); } catch (e) { console.log(`Flying 四化 unavailable for ${flyDate} (iztro: ${e.message})`); }
   /* outside the chart's lifetime (before birth, or past the last 大限) iztro returns index -1: no period is in effect */
@@ -486,7 +506,7 @@ if (flyDate) {
     const pal = sc && sc.index >= 0 ? chart.palaces[sc.index] : null;
     if (!pal || !Array.isArray(sc.mutagen) || (beforeBirth && label.startsWith("Decadal")))
       console.log(`${label}: none in effect (${beforeBirth ? `${flyDate} is before birth` : `${flyDate} is past the last 大限`})`);
-    else console.log(`${label} ${sc.heavenlyStem}${sc.earthlyBranch}: ${sc.mutagen.join(" ")}  (命宮→natal ${pal.name})`);
+    else console.log(`${label} ${gl(sc.heavenlyStem + sc.earthlyBranch)}: ${sc.mutagen.map(gl).join(gloss ? ", " : " ")}  (命宮→natal ${gl(pal.name)})`);
   }
 }
 }

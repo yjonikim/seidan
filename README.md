@@ -29,12 +29,12 @@ Engines, vendored as flat files (no CDN calls at runtime):
 | Solar return | for the as-of year | `--return YEAR` |
 | Arabic lunar mansion of the Moon, and a finder for when the Moon is next in mansion N | yes (local time) | `--mansion N [--days D] [--tz OFFSET]` |
 | BaZi: pillars, ten gods, hidden stems, luck pillars, 神煞 | yes | yes |
-| BaZi: na yin, life stages, 胎元 / 命宮 / 身宮, relations inside the chart and with the current luck pillar and year | yes | yes |
-| ZWDS board | yes | yes (`--full`, `--fly DATE`) |
+| BaZi: na yin, life stages, 胎元 / 命宮 / 身宮, relations inside the chart and with the current luck pillar and year (the luck pillar turns on its real start date, birth plus the start offset, not on 1 January) | yes | yes |
+| ZWDS board, Life palace 命宫 and Body palace 身宫 marked | yes (red frame = Life, dashed frame and 身 badge = Body; Detail adds the 38 minor stars, 長生 and 博士 cycles, decade ages) | yes (`◀◀` = Life, `◀身` = Body; `--full`, `--fly DATE`) |
 | Jyotish: rasi + navamsa charts, nakshatras, vargas, chara karakas, ashtakavarga, yogas, vimshottari, panchanga, Sadhe Sati | yes | yes (no drawn charts) |
 | Jyotish: Shadbala (six-fold strength, all six components, lords, planetary war) | yes | yes (`--full` for sub-parts, `--sb` for convention switches) |
 | As-of date for every "today" layer | date field by the Calculate button | `--asof DATE` |
-| EN glosses for hanzi | toggle | hanzi only |
+| EN glosses for hanzi (one shared dictionary in `extras.js`; every term in the BaZi and ZWDS views) | toggle, on by default | `--gloss` (off by default) |
 | Synastry | Synastry tab | `synastry.js` |
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
@@ -45,9 +45,13 @@ Engines, vendored as flat files (no CDN calls at runtime):
 npm install lunar-javascript iztro astronomy-engine
 node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
-              [--return YEAR] [--fly DATE] [--full] [--std-time]
+              [--return YEAR] [--fly DATE] [--full] [--gloss] [--std-time]
               [--firdaria equal|proportional] [--firdaria-nodes middle|end]
 ```
+
+`--gloss` prints an English gloss after every Chinese term in the BaZi and ZWDS
+sections (`戊辰 Wu-Dragon`, `正财 Direct Wealth`, `贪狼 Tan Lang (平 neutral) ·禄 Lu`,
+`◀身 Body`). Without it the output is hanzi only, as before.
 
 `--only` gates what prints, never what is computed. Full flag notes are in
 the `chart.js` header. `extras.js` and `synastry.js` are loaded by both the
@@ -120,6 +124,7 @@ node run-tests.js            # 87 assertions: two fixture charts, CLI output, ex
 node synastry.js --selftest  # 21 checks
 node tree.js --selftest      # 10 checks
 node blind.js --selftest     # 7 checks
+node tests-gloss.js          # 112 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
 ```
 
 ## Not built yet
@@ -127,7 +132,6 @@ node blind.js --selftest     # 7 checks
 - Shadbala (held until it matches a reference implementation component by
   component)
 - The rest of the sixteen vargas (D16, D20, D24, D27, D40, D45, D60)
-- Adjective-star toggle for the ZWDS board on the site
 
 ## dlr.py — Da Liu Ren board caster
 

@@ -88,6 +88,7 @@ td.num{text-align:right}
 .pillar .god{font-size:.78rem;color:var(--seal);margin-bottom:.2rem}
 .pillar .gan,.pillar .zhi{font-size:1.9rem;line-height:1.25;font-weight:700}
 .pillar .hide{font-size:.75rem;color:var(--ink-faded);margin-top:.4rem}
+.pillar .hide .hs{display:block}
 .daymaster .gan{color:var(--seal)}
 .luckrow{display:flex;gap:.35rem;overflow-x:auto;padding:.2rem 0 .5rem;margin-bottom:.4rem}
 .luckrow .pillar{min-width:3.4rem;padding:.4rem .2rem;flex:0 0 auto}
@@ -102,18 +103,28 @@ body.gloss .palace .gl{font-size:.58rem;display:inline;margin-left:.15em}
 .bazimeta{font-size:.88rem;color:var(--ink-faded);white-space:pre-line}
 /* ---- ZWDS: traditional 4x4 palace sheet ---- */
 .zwgrid{
-  display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,auto);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,auto);
   border:2px solid var(--ink);margin-top:.4rem;
 }
-.palace{border:1px solid var(--ink);min-height:6.2rem;padding:.35rem;font-size:.72rem;position:relative}
+.palace{border:1px solid var(--ink);min-height:6.2rem;padding:.35rem;font-size:.72rem;position:relative;display:flex;flex-direction:column}
 .palace .pname{font-weight:700;font-size:.8rem}
-.palace .pbranch{position:absolute;bottom:.25rem;right:.35rem;color:var(--ink-faded)}
+/* foot row in normal flow (decade ages left, stem-branch right) so it cannot sit on top of the glossed star list */
+.palace .pfoot{margin-top:auto;padding-top:.25rem;display:flex;justify-content:space-between;align-items:flex-end;gap:.3em}
+.palace .pbranch{margin-left:auto;text-align:right;line-height:1.2;color:var(--ink-faded)}
 .palace .major{font-size:.95rem;font-weight:700;margin:.15rem 0}
 .palace .minor{color:var(--ink-faded);line-height:1.4}
-.palace .adj{color:var(--ink-faded);font-size:.6rem;line-height:1.35;margin-top:.2rem;padding-bottom:.9rem}
-.palace .decade{position:absolute;bottom:.25rem;left:.35rem;color:var(--ink-faded);font-size:.6rem}
+.palace .adj{color:var(--ink-faded);font-size:.6rem;line-height:1.35;margin-top:.2rem}
+.palace .decade{color:var(--ink-faded);font-size:.6rem;white-space:nowrap}
 .palace.ming{box-shadow:inset 0 0 0 2px var(--seal)}
 .palace.ming .pname{color:var(--seal)}
+/* Body palace 身宫: a dashed inner frame and a filled ink badge (paper on ink, about 14:1); the Life palace keeps the solid seal frame, and one cell can carry both */
+.palace.shen{outline:2px dashed var(--ink-faded);outline-offset:-5px}
+.palace .shenbadge{display:inline-block;background:var(--ink);color:var(--paper);font-weight:700;font-size:.62rem;line-height:1.3;padding:0 .3em;border-radius:2px;vertical-align:.08em;white-space:nowrap}
+body.gloss .palace .shenbadge .gl{color:var(--paper);font-weight:400}
+.palace{overflow-wrap:anywhere}
+.palace .adj .as,.palace .adj .cyc{display:block}
+.palace .adj .cyc{margin-top:.15rem}
+pre.extras .gl{font-size:.85em}
 .zwcenter{
   grid-column:2/4;grid-row:2/4;border:1px solid var(--ink);
   display:flex;flex-direction:column;justify-content:center;align-items:center;

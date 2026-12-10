@@ -3,33 +3,19 @@
 (function () {
   "use strict";
   /* ---------- gloss layer ---------- */
-  const GLOSS = {
-    "命宫":"Life","兄弟":"Siblings","夫妻":"Spouse","子女":"Children","财帛":"Wealth","疾厄":"Health",
-    "迁移":"Travel","仆役":"Friends","官禄":"Career","田宅":"Property","福德":"Wellbeing","父母":"Parents",
-    "紫微":"Zi Wei","天机":"Tian Ji","太阳":"Sun","武曲":"Wu Qu","天同":"Tian Tong","廉贞":"Lian Zhen",
-    "天府":"Tian Fu","太阴":"Moon","贪狼":"Tan Lang","巨门":"Ju Men","天相":"Tian Xiang","天梁":"Tian Liang",
-    "七杀":"Qi Sha / 7 Killings","破军":"Po Jun",
-    "左辅":"Zuo Fu","右弼":"You Bi","文昌":"Wen Chang","文曲":"Wen Qu","天魁":"Tian Kui","天钺":"Tian Yue",
-    "禄存":"Lu Cun","天马":"Tian Ma","擎羊":"Qing Yang","陀罗":"Tuo Luo","火星":"Fire Star","铃星":"Bell Star",
-    "地空":"Di Kong","地劫":"Di Jie",
-    "庙":"exalted","旺":"strong","得":"good","利":"fair","平":"neutral","不":"weak","陷":"fallen",
-    "禄":"Lu","权":"Quan","科":"Ke","忌":"Ji",
-    "水二局":"Water-2","木三局":"Wood-3","金四局":"Metal-4","土五局":"Earth-5","火六局":"Fire-6",
-    "甲":"yang wood","乙":"yin wood","丙":"yang fire","丁":"yin fire","戊":"yang earth","己":"yin earth",
-    "庚":"yang metal","辛":"yin metal","壬":"yang water","癸":"yin water",
-    "子":"Rat","丑":"Ox","寅":"Tiger","卯":"Rabbit","辰":"Dragon","巳":"Snake","午":"Horse","未":"Goat",
-    "申":"Monkey","酉":"Rooster","戌":"Dog","亥":"Pig",
-    "比肩":"Friend","劫财":"Rob Wealth","食神":"Eating God","伤官":"Hurting Officer","正财":"Direct Wealth",
-    "偏财":"Indirect Wealth","正官":"Direct Officer","正印":"Direct Resource","偏印":"Indirect Resource","日主":"Day Master",
-    "華蓋":"Canopy","天乙貴人":"Heavenly Noble","天喜":"Sky Happiness","桃花":"Peach Blossom","驛馬":"Travel Horse",
-    "將星":"General Star","羊刃":"Yang Blade","紅鸞":"Red Phoenix","空亡":"Void",
-  };
+  /* the dictionary lives in extras.js (SeidanExtras.GLOSS) so the site and chart.js --gloss share one copy */
+  const glossOf = window.SeidanExtras.glossOf;
   let glossOn = localStorage.getItem("calculador.gloss") !== "off";
-  function g(zh) {
+  function g(zh) {              /* a term the dictionary knows, or a run of stems/branches (丙辰 -> Bing-Dragon) */
     if (!zh) return zh;
-    const en = GLOSS[zh];
+    const en = glossOf(zh);
     return en ? `${zh}<span class="gl">${en}</span>` : zh;
   }
+  /* a label or composite with its own English, e.g. a lunar date string */
+  const gx = (zh, en) => `${zh}<span class="gl">${en}</span>`;
+  /* extras.js builds plain-text lines; it marks term/gloss pairs with control characters and glossHtml() turns them into spans after escaping */
+  const glMark = (t) => { const en = glossOf(t); return en ? `\u0001${t}\u0002${en}\u0003` : t; };
+  const glossHtml = (line) => esc(line).replace(/\u0001([^\u0002]*)\u0002([^\u0003]*)\u0003/g, '$1<span class="gl">$2</span>');
 
   const $ = (id) => document.getElementById(id);
   /* user-supplied strings (chart names, imported files) go through this before any innerHTML */
@@ -609,7 +595,7 @@
     const found = [];
     const scan = (star, targets, srcLabel) => {
       for (const [pos, br] of slots)
-        if (targets.includes(br)) found.push(`${g(star)}@${pos}(${g(br)})${srcLabel}`);
+        if (targets.includes(br)) found.push(`${g(star)}@${g(pos)}(${g(br)})${srcLabel.replace(/[^()]+/, (m) => g(m))}`);
     };
     for (const [src, br, tag] of [["年", yearBr, "从年"], ["日", dayBr, "从日"]]) {
       const g = GROUP[br];
@@ -634,11 +620,12 @@
     const ec = lunar.getEightChar();
     const yun = ec.getYun(p.gender === "male" ? 1 : 0);
     const dm = ec.getDay()[0];
-    const nowY = asOfYMD().y, unborn = isUnborn(p);
-    const luckArr = yun.getDaYun().filter(x => x.getGanZhi()).slice(0, 9).map(x => ({
-      gz: x.getGanZhi(), age: x.getStartAge(), year: x.getStartYear(),
+    /* "current" by the pillar's real start date (birth + start offset, then every ten years; extras.js luckPillars), not from 1 January of its start year */
+    const unborn = isUnborn(p), A0 = asOfYMD(), nowYmd = `${A0.y}-${String(A0.m).padStart(2, "0")}-${String(A0.d).padStart(2, "0")}`;
+    const luckArr = window.SeidanExtras.luckPillars(yun).slice(0, 9).map(({ pillar: x, start, end }) => ({
+      gz: x.getGanZhi(), age: x.getStartAge(), year: x.getStartYear(), start,
       god: window.LunarUtil.SHI_SHEN[dm + x.getGanZhi()[0]] || "",
-      current: !unborn && nowY >= x.getStartYear() && nowY < x.getStartYear() + 10,
+      current: !unborn && nowYmd >= start && nowYmd < end,
     }));
     const pillarsTmp = [
       { gz: ec.getYear() }, { gz: ec.getMonth() }, { gz: ec.getDay() }, { gz: ec.getTime() }];
@@ -647,7 +634,7 @@
     const voidLuck = luckArr.filter(l => xk.includes(l.gz[1])).map(l => `${l.gz}@${l.age}`);
     let extras = [];
     try { extras = window.SeidanExtras.baziExtras({ Solar: window.Solar, Lunar: window.Lunar, LunarUtil: window.LunarUtil },
-      { ct: t, utMs, gender: p.gender, asof: asOf(), rel: window.SeidanSynastry }); } catch (err) { /* optional layer */ }
+      { ct: t, utMs, gender: p.gender, asof: asOf(), rel: window.SeidanSynastry, gl: glMark }); } catch (err) { /* optional layer */ }
     return {
       extras, luckArr, stars, xk, voidLuck,
       luckDir: yun.isForward() ? "forward" : "backward",
@@ -660,7 +647,7 @@
       ],
       today: (function(){ const A = asOfYMD(), n = window.Solar.fromYmdHms(A.y, A.m, A.d, 12, 0, 0).getLunar();
         return `${n.getYearInGanZhiByLiChun()} ${n.getMonthInGanZhi()} ${n.getDayInGanZhi()}`; })(),   /* year turns at 立春, like the month */
-      lunarStr: lunar.toString(),
+      lunarStr: lunar.toString(), lunarEn: window.SeidanExtras.lunarDateGloss(lunar.getYear(), lunar.getMonth(), lunar.getDay(), lunar.getMonth() < 0),
     };
   }
   function renderBazi(b) {
@@ -672,7 +659,7 @@
       div.innerHTML = `<div class="role">${pl.role}</div>` +
         `<div class="god">${g(pl.god)}</div>` +
         `<div class="gan">${g(pl.gz[0])}</div><div class="zhi">${g(pl.gz[1])}</div>` +
-        `<div class="hide">藏 ${pl.hide.map((hg, i) => hg + "·" + g(pl.zgods[i])).join(" ")}</div>`;
+        `<div class="hide">${g("藏")} ${pl.hide.map((hg, i) => `<span class="hs">${g(hg)}·${g(pl.zgods[i])}</span>`).join(" ")}</div>`;
       out.appendChild(div);
     }
     const lk = $("luckOut");
@@ -682,20 +669,21 @@
     for (const l of b.luckArr) {
       const div = document.createElement("div");
       div.className = "pillar small" + (l.current ? " nowpillar" : "");
-      div.innerHTML = `<div class="role">${l.age}歲<br>${l.year}</div>` +
+      div.title = `starts ${l.start}`;
+      div.innerHTML = `<div class="role">${l.age}${g("歲")}<br>${l.year}</div>` +
         `<div class="god">${g(l.god)}</div>` +
         `<div class="gan">${g(l.gz[0])}</div><div class="zhi">${g(l.gz[1])}</div>`;
       row.appendChild(div);
     }
     lk.appendChild(row);
-    let ss = `<p class="bazimeta">神煞: ${b.stars.length ? b.stars.join("\u2002") : "—"}\n` +
-      `${g("空亡")} (day ${b.xk})` + (b.voidLuck.length ? ` — void luck pillars: ${b.voidLuck.join(", ")}` : "") + `</p>`;
+    let ss = `<p class="bazimeta">${g("神煞")}: ${b.stars.length ? b.stars.join("\u2002") : "—"}\n` +
+      `${g("空亡")} (day ${g(b.xk)})` + (b.voidLuck.length ? ` — void luck pillars: ${b.voidLuck.map(v => { const [gz, age] = v.split("@"); return `${g(gz)}@${age}`; }).join(", ")}` : "") + `</p>`;
     lk.insertAdjacentHTML("beforeend", ss);
-    $("baziExtra").textContent = (b.extras || []).join("\n");
+    $("baziExtra").innerHTML = (b.extras || []).map(glossHtml).join("\n");
     $("baziMeta").innerHTML =
-      `Lunar date: ${b.lunarStr}. Day master in red. Hour from ${b.timeUsed} time.\n` +
-      `Pillars ${asOfLabel()}: ${b.today}\n` +
-      `神煞 conventions: 天乙 uses 甲戊庚→丑未; group stars checked from year and day branch.`;
+      `Lunar date: ${gx(b.lunarStr, b.lunarEn)}. Day master in red. Hour from ${b.timeUsed} time.\n` +
+      `Pillars ${asOfLabel()}: ${b.today.split(" ").map(g).join(" ")}\n` +
+      `${g("神煞")} conventions: ${g("天乙")} uses ${g("甲戊庚")}→${g("丑未")}; group stars checked from year and day branch.`;
   }
 
   /* ---------- ZWDS ---------- */
@@ -716,18 +704,18 @@
     for (const pal of chart.palaces) {
       const cell = document.createElement("div");
       const pos = GRID[pal.earthlyBranch];
-      cell.className = "palace" + (pal.name === "命宫" ? " ming" : "");
+      cell.className = "palace" + (pal.name === "命宫" ? " ming" : "") + (pal.isBodyPalace ? " shen" : "");
       cell.style.gridColumn = pos[0];
       cell.style.gridRow = pos[1];
       const majors = pal.majorStars.map(s =>
         g(s.name) + (s.brightness ? `(${g(s.brightness)})` : "") + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");
       const minors = pal.minorStars.map(s => g(s.name) + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
-      cell.innerHTML = `<div class="pname">${g(pal.name)}</div>` +
+      cell.innerHTML = `<div class="pname">${g(pal.name)}${pal.isBodyPalace ? ` <span class="shenbadge" title="Body palace 身宫">${g("身")}</span>` : ""}</div>` +
         `<div class="major">${majors || "—"}</div>` +
         `<div class="minor">${minors}</div>` +
-        (zwDetail ? `<div class="adj">${pal.adjectiveStars.map(s => s.name).join(" ") || "\u2014"}<br>\u9577\u751F ${pal.changsheng12} \u00B7 \u535A\u58EB ${pal.boshi12}</div>` +
-                    `<div class="decade">${pal.decadal.range[0]}\u2013${pal.decadal.range[1]}</div>` : "") +
-        `<div class="pbranch">${pal.heavenlyStem}${pal.earthlyBranch}</div>`;
+        (zwDetail ? `<div class="adj">${pal.adjectiveStars.map(s => `<span class="as">${g(s.name)}</span>`).join(" ") || "\u2014"}` +
+                    `<span class="cyc">${gx("\u9577\u751F", "stage")}: ${g(pal.changsheng12)}</span><span class="cyc">${gx("\u535A\u58EB", "spirit")}: ${g(pal.boshi12)}</span></div>` : "") +
+        `<div class="pfoot">${zwDetail ? `<div class="decade">${pal.decadal.range[0]}\u2013${pal.decadal.range[1]}</div>` : ""}<div class="pbranch">${g(pal.heavenlyStem + pal.earthlyBranch)}</div></div>`;
       out.appendChild(cell);
     }
     /* flying transformations for the as-of date (same layers as the CLI's --fly) */
@@ -738,7 +726,7 @@
         `<table><thead><tr><th>Layer</th><th>Stem-branch</th><th>Four transformations</th><th>Life palace on natal</th></tr></thead><tbody>`;
       for (const [label, sc] of [["Decade \u5927\u9650", h.decadal], ["Year \u6D41\u5E74", h.yearly], ["Month \u6D41\u6708", h.monthly], ["Day \u6D41\u65E5", h.daily]])
         fh += (sc && sc.index >= 0 && chart.palaces[sc.index] && Array.isArray(sc.mutagen) && !(beforeBirth && sc === h.decadal))
-          ? `<tr><td>${label}</td><td>${sc.heavenlyStem}${sc.earthlyBranch}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`
+          ? `<tr><td>${label}</td><td>${g(sc.heavenlyStem + sc.earthlyBranch)}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`
           : `<tr><td>${label}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
     } catch (err) { $("zwFlyOut").innerHTML = ""; }
@@ -746,7 +734,7 @@
     center.className = "zwcenter";
     center.innerHTML = `<div class="who">${esc(p.name || "—")}</div>` +
       `<div class="bureau">${g(chart.fiveElementsClass)}</div>` +
-      `<div class="meta">${chart.lunarDate}<br>${chart.chineseDate}</div>`;
+      `<div class="meta">${(function () { const ld = chart.rawDates && chart.rawDates.lunarDate; return ld ? gx(chart.lunarDate, window.SeidanExtras.lunarDateGloss(ld.lunarYear, ld.lunarMonth, ld.lunarDay, ld.isLeap)) : chart.lunarDate; })()}<br>${String(chart.chineseDate).split(" ").map(g).join(" ")}</div>`;
     out.appendChild(center);
   }
 

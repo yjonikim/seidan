@@ -206,6 +206,112 @@ const PORPHYRY_NOTE = "Placidus undefined at this latitude; Porphyry shown";
 /* ---------------- BaZi extras ---------------- */
 const STAGE = { "长生":"Birth","長生":"Birth","沐浴":"Bath","冠带":"Capping","冠帶":"Capping","临官":"Office","臨官":"Office","帝旺":"Peak",
                 "衰":"Decline","病":"Sickness","死":"Death","墓":"Tomb","绝":"Extinction","絕":"Extinction","胎":"Embryo","养":"Nurture","養":"Nurture" };
+/* ---------------- shared English glosses (site toggle and chart.js --gloss) ----------------
+   One dictionary for both. Keys are exactly the strings the engines emit: iztro in zh-CN gives
+   simplified characters (红鸾, 华盖), the in-house 神煞 tables use traditional ones (紅鸞, 華蓋),
+   so some concepts appear under both forms with the same wording. Style: the 14 major and 14
+   minor Zi Wei stars are transliterated; everything else is a short translated name.
+   A run of stems and branches that is not a key (丙辰, 寅卯, 甲戊庚) is glossed by parts with
+   pinyin stems and animal branches, the way synastry.js names them: Bing-Dragon, Tiger Rabbit. */
+const GLOSS = Object.assign({
+  /* ZWDS palaces */
+  "命宫":"Life","兄弟":"Siblings","夫妻":"Spouse","子女":"Children","财帛":"Wealth","疾厄":"Health",
+  "迁移":"Travel","仆役":"Friends","官禄":"Career","田宅":"Property","福德":"Wellbeing","父母":"Parents",
+  /* 14 major stars */
+  "紫微":"Zi Wei","天机":"Tian Ji","太阳":"Sun","武曲":"Wu Qu","天同":"Tian Tong","廉贞":"Lian Zhen",
+  "天府":"Tian Fu","太阴":"Moon","贪狼":"Tan Lang","巨门":"Ju Men","天相":"Tian Xiang","天梁":"Tian Liang",
+  "七杀":"Qi Sha / 7 Killings","破军":"Po Jun",
+  /* 14 minor stars */
+  "左辅":"Zuo Fu","右弼":"You Bi","文昌":"Wen Chang","文曲":"Wen Qu","天魁":"Tian Kui","天钺":"Tian Yue",
+  "禄存":"Lu Cun","天马":"Tian Ma","擎羊":"Qing Yang","陀罗":"Tuo Luo","火星":"Fire Star","铃星":"Bell Star",
+  "地空":"Di Kong","地劫":"Di Jie",
+  /* brightness, four transformations (simplified from iztro; traditional in the CLI's own header), bureaus */
+  "庙":"exalted","旺":"strong","得":"good","利":"fair","平":"neutral","不":"weak","陷":"fallen",
+  "禄":"Lu","权":"Quan","科":"Ke","忌":"Ji","祿":"Lu","權":"Quan",
+  "水二局":"Water-2","木三局":"Wood-3","金四局":"Metal-4","土五局":"Earth-5","火六局":"Fire-6",
+  /* stems and branches */
+  "甲":"yang wood","乙":"yin wood","丙":"yang fire","丁":"yin fire","戊":"yang earth","己":"yin earth",
+  "庚":"yang metal","辛":"yin metal","壬":"yang water","癸":"yin water",
+  "子":"Rat","丑":"Ox","寅":"Tiger","卯":"Rabbit","辰":"Dragon","巳":"Snake","午":"Horse","未":"Goat",
+  "申":"Monkey","酉":"Rooster","戌":"Dog","亥":"Pig",
+  /* ten gods (lunar-javascript prints 七杀 for 偏官; it shares the star's entry above) */
+  "比肩":"Friend","劫财":"Rob Wealth","食神":"Eating God","伤官":"Hurting Officer","正财":"Direct Wealth",
+  "偏财":"Indirect Wealth","正官":"Direct Officer","正印":"Direct Resource","偏印":"Indirect Resource","日主":"Day Master",
+  /* BaZi 神煞 (in-house tables, traditional characters) */
+  "華蓋":"Canopy","天乙貴人":"Heavenly Noble","天喜":"Sky Happiness","桃花":"Peach Blossom","驛馬":"Travel Horse",
+  "將星":"General Star","羊刃":"Yang Blade","紅鸞":"Red Phoenix","空亡":"Void",
+  /* ZWDS adjective stars 杂曜: the 38 iztro places by default ... */
+  "红鸾":"Red Phoenix","天姚":"Heavenly Beauty","咸池":"Salty Pool","解神":"Relief Spirit","年解":"Year Relief",
+  "三台":"Three Terraces","八座":"Eight Seats","恩光":"Grace Light","天贵":"Heavenly Honour",
+  "龙池":"Dragon Pool","凤阁":"Phoenix Pavilion","天才":"Heavenly Talent","天寿":"Heavenly Longevity",
+  "台辅":"Terrace Aide","封诰":"Imperial Decree","天巫":"Heavenly Shaman","华盖":"Canopy",
+  "天官":"Heavenly Official","天福":"Heavenly Fortune","天厨":"Heavenly Kitchen","天月":"Heavenly Moon",
+  "天德":"Heavenly Virtue","月德":"Monthly Virtue","天空":"Sky Void","旬空":"Decade Void","截路":"Blocked Road",
+  "孤辰":"Lone Star","寡宿":"Widow Star","蜚廉":"Fei Lian / Gossip","破碎":"Shattered",
+  "天刑":"Heavenly Punishment","阴煞":"Yin Sha","天哭":"Heavenly Weeping","天虚":"Heavenly Emptiness",
+  "天使":"Heavenly Messenger","天伤":"Heavenly Injury",
+  /* ... and the ones it places only under its 中州 setting (the site does not use it) */
+  "龙德":"Dragon Virtue","截空":"Cut-off Void","劫杀":"Robbery Sha","旬中":"Mid-Decade",
+  /* 博士 twelve spirits */
+  "博士":"Scholar","力士":"Strongman","青龙":"Azure Dragon","小耗":"Minor Loss","将军":"General","奏书":"Memorial",
+  "飞廉":"Flying Blade","喜神":"Joy Spirit","病符":"Sickness Charm","大耗":"Major Loss","伏兵":"Ambush","官府":"Court",
+  /* 歲前 twelve (not rendered at present) */
+  "岁建":"Year Founder","晦气":"Gloom","丧门":"Mourning Gate","贯索":"Binding Rope","官符":"Lawsuit Charm",
+  "岁破":"Year Breaker","白虎":"White Tiger","吊客":"Condoler",
+  /* 將前 twelve (not rendered at present) */
+  "将星":"General Star","攀鞍":"Mounting Saddle","岁驿":"Travel Horse","息神":"Resting Spirit","劫煞":"Robbery Sha",
+  "灾煞":"Disaster Sha","天煞":"Heaven Sha","指背":"Back-Pointing","月煞":"Moon Sha","亡神":"Lost Spirit",
+  /* na yin 納音, the thirty names lunar-javascript prints */
+  "海中金":"Sea Metal","炉中火":"Furnace Fire","大林木":"Great Forest Wood","路旁土":"Roadside Earth",
+  "剑锋金":"Sword-Edge Metal","山头火":"Mountain-Top Fire","涧下水":"Ravine Water","城头土":"City-Wall Earth",
+  "白蜡金":"White Wax Metal","杨柳木":"Willow Wood","泉中水":"Spring Water","屋上土":"Rooftop Earth",
+  "霹雳火":"Thunderbolt Fire","松柏木":"Pine-Cypress Wood","长流水":"Long River Water","沙中金":"Sand Metal",
+  "山下火":"Foothill Fire","平地木":"Flatland Wood","壁上土":"Wall Earth","金箔金":"Gold-Foil Metal",
+  "覆灯火":"Lamp Fire","天河水":"Heavenly River Water","大驿土":"Post-Road Earth","钗钏金":"Hairpin Metal",
+  "桑柘木":"Mulberry Wood","大溪水":"Great Stream Water","沙中土":"Sand Earth","天上火":"Heavenly Fire",
+  "石榴木":"Pomegranate Wood","大海水":"Ocean Water",
+  /* the almanac's 28 day mansions 宿 ... */
+  "角":"Horn","亢":"Neck","氐":"Root","房":"Room","心":"Heart","尾":"Tail","箕":"Winnowing Basket",
+  "斗":"Dipper","牛":"Ox","女":"Girl","虚":"Emptiness","危":"Rooftop","室":"Encampment","壁":"Wall",
+  "奎":"Legs","娄":"Bond","胃":"Stomach","昴":"Hairy Head","毕":"Net","觜":"Turtle Beak","参":"Three Stars",
+  "井":"Well","鬼":"Ghost","柳":"Willow","星":"Star","张":"Extended Net","翼":"Wings","轸":"Chariot",
+  /* ... their animals (牛 is shared with the mansion) and the day's verdict */
+  "蛟":"Flood Dragon","龙":"Dragon","貉":"Raccoon Dog","兔":"Rabbit","狐":"Fox","虎":"Tiger","豹":"Leopard",
+  "獬":"Xiezhi","蝠":"Bat","鼠":"Rat","燕":"Swallow","猪":"Pig","獝":"Porcupine","狼":"Wolf","狗":"Dog",
+  "彘":"Pheasant","鸡":"Rooster","乌":"Crow","猴":"Monkey","猿":"Ape","犴":"Wild Dog","羊":"Goat",
+  "獐":"River Deer","马":"Horse","鹿":"Deer","蛇":"Snake","蚓":"Earthworm",
+  "吉":"auspicious","凶":"inauspicious",
+  /* labels */
+  "年":"year","月":"month","日":"day","時":"hour","从年":"from year branch","从日":"from day branch",
+  "日干":"day stem","年干":"year stem","天乙":"Heavenly Noble","神煞":"symbolic stars","十神":"ten gods",
+  "藏":"hidden","歲":"yrs","身":"Body","身宫":"Body palace","杂曜":"minor stars","大限":"decade",
+}, STAGE);   /* the twelve life stages, simplified and traditional, as already worded for the BaZi extras */
+const STEM_PY = { "甲":"Jia","乙":"Yi","丙":"Bing","丁":"Ding","戊":"Wu","己":"Ji","庚":"Geng","辛":"Xin","壬":"Ren","癸":"Gui" };
+const BRANCH_EN = { "子":"Rat","丑":"Ox","寅":"Tiger","卯":"Rabbit","辰":"Dragon","巳":"Snake","午":"Horse","未":"Goat","申":"Monkey","酉":"Rooster","戌":"Dog","亥":"Pig" };
+/* a run of two or more stems/branches -> "Bing-Dragon" (a stem-branch pair) or "Tiger Rabbit" / "Jia Wu Geng"; "" if not such a run */
+function glossParts(s) {
+  if (typeof s !== "string" || s.length < 2) return "";
+  const parts = [];
+  for (const ch of s) { const en = STEM_PY[ch] || BRANCH_EN[ch]; if (!en) return ""; parts.push(en); }
+  return s.length === 2 && STEM_PY[s[0]] && BRANCH_EN[s[1]] ? parts.join("-") : parts.join(" ");
+}
+/* the English gloss of one emitted term, or "" when there is none */
+function glossOf(term) { return (typeof term === "string" && (Object.prototype.hasOwnProperty.call(GLOSS, term) ? GLOSS[term] : glossParts(term))) || ""; }
+/* lunar date in figures, for the hanzi date strings: (1990, 5, 9, true) -> "lunar 1990, leap month 5, day 9" */
+function lunarDateGloss(y, m, d, leap) { return `lunar ${y}, ${leap ? "leap " : ""}month ${Math.abs(m)}, day ${d}`; }
+
+/* ---------------- luck pillars (大運) by their real start dates ----------------
+   lunar-javascript's DaYun.getStartYear() is a calendar year, so "is this pillar current" tested by
+   year flipped on 1 January. The first pillar really starts at yun.getStartSolar() (birth plus the
+   start offset, in the same chart clock baziLunar() uses) and each later one ten years after.
+   luckPillars -> [{ pillar (DaYun), start, end }] with dates as "YYYY-MM-DD" (end exclusive);
+   currentLuck -> the entry in effect on the calendar date ymd, or null before the first pillar
+   starts (童限) and after the last one listed ends. */
+function luckPillars(yun, n) {
+  const s0 = yun.getStartSolar();
+  return yun.getDaYun(n || 10).filter(p => p.getGanZhi()).map((p, i) => ({ pillar: p, start: s0.nextYear(10 * i).toYmd(), end: s0.nextYear(10 * (i + 1)).toYmd() }));
+}
+function currentLuck(yun, ymdStr, n) { return luckPillars(yun, n).find(x => ymdStr >= x.start && ymdStr < x.end) || null; }
 /* ---------------- BaZi lunar object with solar terms in the chart's own clock ----------------
    lunar-javascript works out the solar terms (節) in Beijing time (UTC+8) and compares them with
    whatever clock time it is handed. The chart hands it true solar (or standard) local time, so
@@ -235,14 +341,15 @@ function baziLunar(lib, ct, utMs) {
   return out;
 }
 
-function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, utMs (birth instant, optional), gender, asof:Date, rel:{stemRel,branchRel} } */
+function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, utMs (birth instant, optional), gender, asof:Date, rel:{stemRel,branchRel}, gl (optional: term -> term with its gloss) } */
   const lunar = baziLunar(lib, o.ct, o.utMs), ec = lunar.getEightChar();
+  const gl = o.gl || ((t) => t);    /* without o.gl every line is exactly as before */
   const P = [["year", ec.getYear()], ["month", ec.getMonth()], ["day", ec.getDay()], ["hour", ec.getTime()]], L = [];
-  L.push(`Na yin 納音: year ${ec.getYearNaYin()} · month ${ec.getMonthNaYin()} · day ${ec.getDayNaYin()} · hour ${ec.getTimeNaYin()}`);
+  L.push(`Na yin 納音: year ${gl(ec.getYearNaYin())} · month ${gl(ec.getMonthNaYin())} · day ${gl(ec.getDayNaYin())} · hour ${gl(ec.getTimeNaYin())}`);
   const st = [ec.getYearDiShi(), ec.getMonthDiShi(), ec.getDayDiShi(), ec.getTimeDiShi()];
-  L.push("Day master's life stage in each branch: " + st.map((s, i) => `${P[i][0]} ${s} ${STAGE[s] || ""}`.trim()).join(" · "));
-  try { L.push(`Chinese day mansion \u5BBF (almanac cycle, not a Moon position): ${lunar.getXiu()} \u00B7 animal ${lunar.getAnimal()} \u00B7 ${lunar.getXiuLuck()}`); } catch (e) { /* older library build */ }
-  L.push(`Conception pillar 胎元 ${ec.getTaiYuan()} · Life palace 命宮 ${ec.getMingGong()} · Body palace 身宮 ${ec.getShenGong()}`);
+  L.push("Day master's life stage in each branch: " + st.map((s, i) => `${P[i][0]} ${s} ${STAGE[s] || ""}`.trim()).join(" · "));   /* already carries its English: not passed through gl */
+  try { L.push(`Chinese day mansion \u5BBF (almanac cycle, not a Moon position): ${gl(lunar.getXiu())} \u00B7 animal ${gl(lunar.getAnimal())} \u00B7 ${gl(lunar.getXiuLuck())}`); } catch (e) { /* older library build */ }
+  L.push(`Conception pillar 胎元 ${gl(ec.getTaiYuan())} · Life palace 命宮 ${gl(ec.getMingGong())} · Body palace 身宮 ${gl(ec.getShenGong())}`);
   if (o.rel) {
     const pairRel = (x, y) => [o.rel.stemRel(x[0], y[0]), ...o.rel.branchRel(x[1], y[1])].filter(Boolean);
     const inner = [];
@@ -254,14 +361,15 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
     /* born after the as-of date: no luck pillar or year is "current" for this chart yet */
     const unborn = o.utMs != null ? o.asof.getTime() < o.utMs : ymd(o.asof.getTime()) < `${o.ct.y}-${String(o.ct.m).padStart(2, "0")}-${String(o.ct.d).padStart(2, "0")}`;
     if (unborn) L.push(`Luck pillar and year against the natal pillars: not born yet as of ${ymd(o.asof.getTime())}`);
-    const luck = yun.getDaYun().filter(p => p.getGanZhi()).find(p => asY >= p.getStartYear() && asY < p.getStartYear() + 10);
+    /* the pillar in effect on the as-of date by its real start date (birth + start offset, then every ten years), not from 1 January of its start year */
+    const cur = currentLuck(yun, ymd(o.asof.getTime())), luck = cur && cur.pillar;
     /* the as-of UT calendar date, not Lunar.fromDate(asof): that reads local getters, so 12:00 UT is already the next day east of UTC+12 */
     const yearGz = lib.Solar.fromYmdHms(asY, o.asof.getUTCMonth() + 1, o.asof.getUTCDate(), 12, 0, 0).getLunar().getYearInGanZhiByLiChun();
-    if (!unborn) for (const [label, gz] of [[luck ? `Luck pillar ${luck.getGanZhi()} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${yearGz} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
+    if (!unborn) for (const [label, gz] of [[luck ? `Luck pillar ${gl(luck.getGanZhi())} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${gl(yearGz)} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
       if (!label) continue;
       const god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `natal ${n}: ${r.join("; ")}`);
-      L.push(`${label} — stem is ${god} to the day master — ${hits.length ? hits.join(" | ") : "no combination, clash, harm or punishment with the natal pillars"}`);
+      L.push(`${label} — stem is ${gl(god)} to the day master — ${hits.length ? hits.join(" | ") : "no combination, clash, harm or punishment with the natal pillars"}`);
     }
     /* the years ahead: each year pillar (from Li Chun) against the natal pillars */
     L.push(`Years ahead (year pillar from Li Chun, against the natal pillars${unborn ? "; listed from the birth year" : ""}):`);
@@ -269,7 +377,7 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
       const yy = unborn ? o.ct.y + k - 1 : asY + k, gz = lib.Solar.fromYmd(yy, 6, 15).getLunar().getYearInGanZhiByLiChun(), god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
       const lk = yun.getDaYun().filter(p => p.getGanZhi()).find(p => yy >= p.getStartYear() && yy < p.getStartYear() + 10);
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `${n}: ${r.join("; ")}`);
-      L.push(`  ${yy} ${gz} ${god}${lk ? ` (luck ${lk.getGanZhi()})` : ""}: ${hits.length ? hits.join(" | ") : "quiet against the natal pillars"}`);
+      L.push(`  ${yy} ${gl(gz)} ${gl(god)}${lk ? ` (luck ${gl(lk.getGanZhi())})` : ""}: ${hits.length ? hits.join(" | ") : "quiet against the natal pillars"}`);
     }
   }
   return L;
@@ -408,6 +516,6 @@ function charaKarakas(grahas) {     /* grahas: [{ body, lon (sidereal) }] */
   return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
 }
 
-const API = { mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();
