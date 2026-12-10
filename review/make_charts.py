@@ -131,6 +131,14 @@ add("corner-leap-sec", 2016, 12, 31, 23, 59, 0, 0, 51.5, -0.12, "male", "minute 
 add("far-2600", 2600, 6, 15, 12, 0, 1, 1, 48.2, 16.37, "female", "year 2600 (Delta-T is a guess this far out)")
 add("far-2999", 2999, 12, 31, 12, 0, -5, -5, 40.71, -74.0, "male", "last supported year")
 
+# 12. three minutes either side of twelve more 節 (all twelve month boundaries), random places and whole-hour zones
+for i in range(12):
+    yy = 1950 + 7 * i; target = (315 + 30 * i) % 360
+    t = sun_term(swe.julday(yy, (1 + i) % 12 + 1, 6, 12.0), target)
+    lo = round(rnd.uniform(-180, 180), 2); la = round(rnd.uniform(-55, 60), 2); so = round(lo / 15.0)
+    add_jd("jie3-%02d-before" % i, t - 3 * MIN, so, so, la, lo, "male" if i % 2 else "female", "3 min before Sun=%d" % target)
+    add_jd("jie3-%02d-after" % i, t + 3 * MIN, so, so, la, lo, "female" if i % 2 else "male", "3 min after Sun=%d" % target)
+
 ids = [c["id"] for c in charts]; assert len(ids) == len(set(ids))
 json.dump(charts, open("charts.json", "w"), indent=0, ensure_ascii=False)
 print(len(charts), "charts")
