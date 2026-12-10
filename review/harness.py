@@ -85,12 +85,20 @@ def parse_cli(txt):
         elif sec == "BAZI":
             m = re.match(r"Year (\S+)\s+Month (\S+)\s+Day (\S+)\s+Hour (\S+)", ln)
             if m: o["pillars"] = list(m.groups())
+            m = re.match(r"十神: (\S+)\(年\) (\S+)\(月\) (\S+) (\S+)\(時\)", ln)
+            if m: o["gods"] = list(m.groups())
+            if ln.startswith("Hidden stems:"): o["hidden"] = [re.findall(r"(\S)·(\S+?)(?=[ \]])", seg) for seg in re.findall(r"\[(.*?\])", ln.replace("]", "]]"))]
+            m = re.match(r"空亡 \(day (\S\S)\)", ln)
+            if m: o["void"] = m.group(1)
+            m = re.search(r"Conception pillar 胎元 (\S\S)", ln)
+            if m: o["taiyuan"] = m.group(1)
             m = re.match(r"Lunar date: (\S+)", ln)
             if m: o["bz_lunar"] = m.group(1)
             m = re.match(r"Luck pillars \((\w+), start (\d+)y (\d+)m (\d+)d after birth\)", ln)
             if m:
                 o["luck_dir"] = m.group(1); o["luck_off"] = tuple(int(x) for x in m.group(2, 3, 4))
                 o["luck"] = re.findall(r"(\S\S)·\S+?@(\d+)\((\d+)\)", lines[i + 1])
+                o["luck_gods"] = re.findall(r"\S\S·(\S+?)@", lines[i + 1])
         elif sec == "ZWDS":
             m = re.match(r"(\S)(\S) (\S+)\s+(.*)$", ln)
             if m and not ln.startswith("   "): o["zw"]["pal"].append(dict(stem=m.group(1), branch=m.group(2), name=m.group(3), rest=m.group(4)))
@@ -380,7 +388,7 @@ def compare(c, txt, P, log):
                     ga, gb, gy, gm = S["ads"][k]
                     if (ga, gb) != (AB[mdl], AB[adl]): log.diff(cid, "jy.antardasha", "#%d" % (k + 1), ga + "/" + gb, AB[mdl] + "/" + AB[adl])
                     else:
-                        ok = any(revjul(t + e)[:2] == (gy, gm) for e in (-tol_d - 0.5, 0.0, tol_d + 0.5))
+                        lo_, hi_ = revjul(t - tol_d - 0.5)[:2], revjul(t + tol_d + 0.5)[:2]; ok = lo_ <= (gy, gm) <= hi_
                         if not ok: log.diff(cid, "jy.antardasha", "%s/%s" % (ga, gb), "%d.%02d" % (gy, gm), "%d.%02d" % revjul(t)[:2])
                 else: log.diff(cid, "jy.antardasha", "#%d" % (k + 1), "missing", AB[mdl] + "/" + AB[adl])
                 t += mdy * ady / 120.0 * 365.25; k += 1
@@ -397,6 +405,26 @@ def compare(c, txt, P, log):
         if S["pillars"][k] != B["pillars"][k]:
             f = log.edge if (nm in ("day", "hour") and B["hour_edge_min"] < 1.0) or (nm in ("year", "month") and B["jie_edge_min"] < 0.5) else log.diff
             f(cid, "bazi.pillars", nm, S["pillars"][k], B["pillars"][k], B["note"])
+    # ten gods, hidden stems, void branches, conception pillar: own tables (cn_ref), applied to seidan's own printed pillars
+    # so that this tests the tables and not the pillars a second time
+    sp = S["pillars"]; dm = cn_ref.STEMS.index(sp[2][0])
+    exp = [cn_ref.ten_god(dm, cn_ref.STEMS.index(sp[0][0])), cn_ref.ten_god(dm, cn_ref.STEMS.index(sp[1][0])), "日主", cn_ref.ten_god(dm, cn_ref.STEMS.index(sp[3][0]))]
+    log.count("bazi.ten-gods", 4)
+    if S.get("gods") != exp: log.diff(cid, "bazi.ten-gods", "", S.get("gods"), exp)
+    for k in range(4):
+        hid = cn_ref.HIDDEN[sp[k][1]]; exph = [(h, cn_ref.ten_god(dm, cn_ref.STEMS.index(h))) for h in hid]
+        log.count("bazi.hidden-stems", len(hid))
+        if [tuple(x) for x in S["hidden"][k]] != exph: log.diff(cid, "bazi.hidden-stems", "pillar %d" % (k + 1), S["hidden"][k], exph)
+    log.count("bazi.void")
+    di = next(i for i in range(60) if cn_ref.gz(i) == sp[2]); x0 = di - di % 10
+    void = cn_ref.BRANCHES[(x0 + 10) % 12] + cn_ref.BRANCHES[(x0 + 11) % 12]
+    if S.get("void") != void: log.diff(cid, "bazi.void", "空亡", S.get("void"), void)
+    log.count("bazi.taiyuan")
+    ty = cn_ref.STEMS[(cn_ref.STEMS.index(sp[1][0]) + 1) % 10] + cn_ref.BRANCHES[(cn_ref.BRANCHES.index(sp[1][1]) + 3) % 12]
+    if S.get("taiyuan") != ty: log.diff(cid, "bazi.taiyuan", "胎元", S.get("taiyuan"), ty)
+    for k, gz_ in enumerate(S["luck"][:8]):
+        log.count("bazi.luck-gods")
+        if S["luck_gods"][k] != cn_ref.ten_god(dm, cn_ref.STEMS.index(gz_[0][0])): log.diff(cid, "bazi.luck-gods", "pillar %d" % (k + 1), S["luck_gods"][k], cn_ref.ten_god(dm, cn_ref.STEMS.index(gz_[0][0])))
     log.count("bazi.luck-direction")
     if S["luck_dir"] != B["dir"]: log.diff(cid, "bazi.luck-direction", "", S["luck_dir"], B["dir"])
     else:

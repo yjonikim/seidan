@@ -119,6 +119,18 @@ for i in range(60):
     lo = round(rnd.uniform(-180, 180), 2); la = round(rnd.uniform(-60, 66), 2); so = round(lo / 15.0); co = so + (1 if rnd.random() < 0.25 else 0)
     add("rand-%02d" % i, rnd.randint(1900, 2060), rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(0, 23), rnd.randint(0, 59), co, so, la, lo, rnd.choice(["male", "female"]), "random")
 
+# 10. twenty random births inside the polar circles (both hemispheres), to exercise the rising-point rule and Porphyry
+for i in range(20):
+    lo = round(rnd.uniform(-180, 180), 2); la = round(rnd.uniform(66.8, 89.0), 2) * (1 if i % 2 else -1); so = round(lo / 15.0)
+    add("rpolar-%02d" % i, rnd.randint(1920, 2050), rnd.randint(1, 12), rnd.randint(1, 28), rnd.randint(0, 23), rnd.randint(0, 59), so, so, la, lo, rnd.choice(["male", "female"]), "random polar")
+# 11. odd corners
+add("corner-equator-180", 1977, 7, 7, 12, 0, 12, 12, 0.0, 180.0, "female", "equator, 180E")
+add("corner-equator-m180", 1977, 7, 7, 12, 0, -12, -12, 0.0, -179.99, "male", "equator, 180W")
+add("corner-greenwich-0", 2000, 1, 1, 0, 0, 0, 0, 0.0, 0.0, "female", "0N 0E at 2000-01-01 00:00")
+add("corner-leap-sec", 2016, 12, 31, 23, 59, 0, 0, 51.5, -0.12, "male", "minute of the 2016 leap second")
+add("far-2600", 2600, 6, 15, 12, 0, 1, 1, 48.2, 16.37, "female", "year 2600 (Delta-T is a guess this far out)")
+add("far-2999", 2999, 12, 31, 12, 0, -5, -5, 40.71, -74.0, "male", "last supported year")
+
 ids = [c["id"] for c in charts]; assert len(ids) == len(set(ids))
 json.dump(charts, open("charts.json", "w"), indent=0, ensure_ascii=False)
 print(len(charts), "charts")
