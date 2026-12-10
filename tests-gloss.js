@@ -203,8 +203,9 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   ok(`(e) luckPillars/currentLuck on ${n} synthetic charts: start = birth + offset + 10y steps; day before = previous pillar; none before the first or after the ninth`, good === n, { good, n });
   ok("(e) on 1 January of a start year the previous pillar is still current", janFlips >= n - 2, janFlips);
   /* site and CLI share the helper */
-  const app = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
-  ok("(e) app.js marks the current luck pillar with the same helper", /SeidanExtras\.luckPillars\(yun\)/.test(app) && !/nowY >= x\.getStartYear\(\)/.test(app));
+  /* the luck-pillar list now lives in core-chinese.js (one copy for the site and the CLI), which calls the helper */
+  const app = fs.readFileSync(path.join(__dirname, "app.js"), "utf8"), core = fs.readFileSync(path.join(__dirname, "core-chinese.js"), "utf8");
+  ok("(e) app.js marks the current luck pillar with the same helper", /X\.luckPillars\(yun\)/.test(core) && /SeidanChinese\.bazi\(/.test(app) && !/nowY >= x\.getStartYear\(\)/.test(app));
   /* baziExtras without the gloss hook is unchanged; with it, terms are wrapped by the hook */
   const o = { ct: { y: 1988, m: 8, d: 18, hh: 19, mm: 8 }, utMs: Date.UTC(1988, 7, 18, 10, 44), gender: "female", asof: new Date("2026-12-09T12:00:00Z"), rel: require("./synastry.js") };
   const plain = X.baziExtras({ Solar, LunarUtil }, o), marked = X.baziExtras({ Solar, LunarUtil }, Object.assign({ gl: (t) => `<${t}>` }, o));

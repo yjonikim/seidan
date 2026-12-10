@@ -556,77 +556,25 @@
   }
 
   /* ---------- BaZi ---------- */
-  const GROUP = { "申":"szc","子":"szc","辰":"szc","寅":"ywx","午":"ywx","戌":"ywx",
-                  "巳":"syc","酉":"syc","丑":"syc","亥":"hmw","卯":"hmw","未":"hmw" };
-  const TAOHUA = { szc:"酉", ywx:"卯", syc:"午", hmw:"子" };
-  const YIMA   = { szc:"寅", ywx:"申", syc:"亥", hmw:"巳" };
-  const HUAGAI = { szc:"辰", ywx:"戌", syc:"丑", hmw:"未" };
-  const JIANGX = { szc:"子", ywx:"午", syc:"酉", hmw:"卯" };
-  const TIANYI = { "甲":"丑未","戊":"丑未","庚":"丑未","乙":"子申","己":"子申",
-                   "丙":"亥酉","丁":"亥酉","壬":"卯巳","癸":"卯巳","辛":"午寅" };
-  const WENCHANG = { "甲":"巳","乙":"午","丙":"申","丁":"酉","戊":"申","己":"酉","庚":"亥","辛":"子","壬":"寅","癸":"卯" };
-  const YANGREN = { "甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子" };
-  const HONGLUAN = { "子":"卯","丑":"寅","寅":"丑","卯":"子","辰":"亥","巳":"戌","午":"酉","未":"申","申":"未","酉":"午","戌":"巳","亥":"辰" };
-  const BR = "子丑寅卯辰巳午未申酉戌亥";
-  function shenSha(pillars, dayStem, yearStem, xunKong) {
-    const slots = [["年", pillars[0].gz[1]], ["月", pillars[1].gz[1]], ["日", pillars[2].gz[1]], ["時", pillars[3].gz[1]]];
-    const yearBr = slots[0][1], dayBr = slots[2][1];
-    const found = [];
-    const scan = (star, targets, srcLabel) => {
-      for (const [pos, br] of slots)
-        if (targets.includes(br)) found.push(`${g(star)}@${g(pos)}(${g(br)})${srcLabel.replace(/[^()]+/, (m) => g(m))}`);
-    };
-    for (const [src, br, tag] of [["年", yearBr, "从年"], ["日", dayBr, "从日"]]) {
-      const g = GROUP[br];
-      scan("桃花", TAOHUA[g], tag); scan("驛馬", YIMA[g], tag);
-      scan("華蓋", HUAGAI[g], tag); scan("將星", JIANGX[g], tag);
-    }
-    scan("天乙貴人", TIANYI[dayStem] || "", "(日干)");
-    if (yearStem !== dayStem) scan("天乙貴人", TIANYI[yearStem] || "", "(年干)");
-    scan("文昌", WENCHANG[dayStem] || "", "");
-    if (YANGREN[dayStem]) scan("羊刃", YANGREN[dayStem], "");
-    scan("紅鸞", HONGLUAN[yearBr], "");
-    scan("天喜", BR[(BR.indexOf(HONGLUAN[yearBr]) + 6) % 12], "");
-    scan("空亡", xunKong, "");
-    return [...new Set(found)];
-  }
-
+  /* all of the BaZi math (pillars, luck pillars and which is current, 神煞, void branches, as-of pillars) is in
+     core-chinese.js, shared with chart.js; this only shapes it for renderBazi and wraps the terms in gloss spans */
   function calcBazi(p) {
-    const t = chineseTime(p);
-    /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
-    const utMs = utDate(p).getTime();
-    const lunar = window.SeidanExtras.baziLunar({ Solar: window.Solar }, t, utMs);
-    const ec = lunar.getEightChar();
-    const yun = ec.getYun(p.gender === "male" ? 1 : 0);
-    const dm = ec.getDay()[0];
-    /* "current" by the pillar's real start date (birth + start offset, then every ten years; extras.js luckPillars), not from 1 January of its start year */
-    const unborn = isUnborn(p), A0 = asOfYMD(), nowYmd = `${A0.y}-${String(A0.m).padStart(2, "0")}-${String(A0.d).padStart(2, "0")}`;
-    const luckArr = window.SeidanExtras.luckPillars(yun).slice(0, 9).map(({ pillar: x, start, end }) => ({
-      gz: x.getGanZhi(), age: x.getStartAge(), year: x.getStartYear(), start,
-      god: window.LunarUtil.SHI_SHEN[dm + x.getGanZhi()[0]] || "",
-      current: !unborn && nowYmd >= start && nowYmd < end,
-    }));
-    const pillarsTmp = [
-      { gz: ec.getYear() }, { gz: ec.getMonth() }, { gz: ec.getDay() }, { gz: ec.getTime() }];
-    const stars = shenSha(pillarsTmp, dm, ec.getYear()[0], lunar.getDayXunKong());
-    const xk = lunar.getDayXunKong();
-    const voidLuck = luckArr.filter(l => xk.includes(l.gz[1])).map(l => `${l.gz}@${l.age}`);
+    const t = chineseTime(p), utMs = utDate(p).getTime();
+    const A0 = asOfYMD(), nowYmd = `${A0.y}-${String(A0.m).padStart(2, "0")}-${String(A0.d).padStart(2, "0")}`;
+    const bz = window.SeidanChinese.bazi({ ct: t, utMs, gender: p.gender, asofYmd: nowYmd, unborn: isUnborn(p) });
+    const ROLE = { year: "Year 年", month: "Month 月", day: "Day 日", hour: "Hour 時" };
     let extras = [];
-    try { extras = window.SeidanExtras.baziExtras({ Solar: window.Solar, Lunar: window.Lunar, LunarUtil: window.LunarUtil },
-      { ct: t, utMs, gender: p.gender, asof: asOf(), rel: window.SeidanSynastry, gl: glMark }); } catch (err) { /* optional layer */ }
+    try { extras = window.SeidanChinese.baziExtras({ ct: t, utMs, gender: p.gender, asof: asOf(), gl: glMark }); } catch (err) { /* optional layer */ }
     return {
-      extras, luckArr, stars, xk, voidLuck,
-      luckDir: yun.isForward() ? "forward" : "backward",
-      timeUsed: `${t.hh}:${String(t.mm).padStart(2, "0")}` + (p.solartime ? " true solar" : " standard"),
-      pillars: [
-        { role: "Year 年", gz: ec.getYear(), hide: ec.getYearHideGan(), god: ec.getYearShiShenGan(), zgods: ec.getYearShiShenZhi() },
-        { role: "Month 月", gz: ec.getMonth(), hide: ec.getMonthHideGan(), god: ec.getMonthShiShenGan(), zgods: ec.getMonthShiShenZhi() },
-        { role: "Day 日", gz: ec.getDay(), hide: ec.getDayHideGan(), dm: true, god: "日主", zgods: ec.getDayShiShenZhi() },
-        { role: "Hour 時", gz: ec.getTime(), hide: ec.getTimeHideGan(), god: ec.getTimeShiShenGan(), zgods: ec.getTimeShiShenZhi() },
-      ],
-      today: (function(){ const A = asOfYMD(), n = window.Solar.fromYmdHms(A.y, A.m, A.d, 12, 0, 0).getLunar();
-        return `${n.getYearInGanZhiByLiChun()} ${n.getMonthInGanZhi()} ${n.getDayInGanZhi()}`; })(),   /* year turns at 立春, like the month */
-      lunarStr: lunar.toString(), lunarEn: window.SeidanExtras.lunarDateGloss(lunar.getYear(), lunar.getMonth(), lunar.getDay(), lunar.getMonth() < 0),
+      extras, xk: bz.xunKong,
+      luckArr: bz.luck.pillars.map(l => ({ gz: l.gz, age: l.age, year: l.year, start: l.start, god: l.god, current: l.current })),
+      stars: bz.stars.map(({ star, pos, branch, tag }) => `${g(star)}@${g(pos)}(${g(branch)})${tag.replace(/[^()]+/, (m) => g(m))}`),
+      voidLuck: bz.luck.pillars.filter(l => l.isVoid).map(l => `${l.gz}@${l.age}`),
+      luckDir: bz.luck.direction,
+      timeUsed: window.SeidanChinese.timeLabel(t, p.solartime),
+      pillars: bz.pillars.map(x => Object.assign({ role: ROLE[x.key], gz: x.gz, hide: x.hide, god: x.god, zgods: x.zgods }, x.key === "day" ? { dm: true } : {})),
+      today: bz.asofPillars.join(" "),   /* year turns at 立春, like the month */
+      lunarStr: bz.lunarStr, lunarEn: bz.lunarEn,
     };
   }
   function renderBazi(b) {
