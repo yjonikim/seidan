@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* tests-west.js — Western engine and timing layers of chart.js / extras.js.
    Reference numbers were produced with pyswisseph 2.10.03 (Moshier ephemeris, plus sefstars.txt for
-   the fixed stars) over 40 synthetic charts (1900-2030, both hemispheres, the equator, polar latitudes,
+   the fixed stars) over 40 synthetic charts (plus 78 more for the angles; 1900-2030, both hemispheres, the equator, polar latitudes,
    leap days, births at UTC/local date boundaries) and are hard-coded below: no network, no python.
    Run: node tests-west.js  (exits 1 on any failure). See FINDINGS-west.md. */
 "use strict";
@@ -29,23 +29,19 @@ const REF = {"charts":[{"c":["1900-01-01","00:05","+0","+0","51.48","-0.0"],"lon
 const BODIES = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];
 
 /* 1. positions, angles, cusps, sect, retrogradation, aspects, planetary hour, prenatal syzygy — 40 charts */
-const mx = { planet: 0, moon: 0, asc: 0, mc: 0, cusp: 0, ascTrue: 0 };
+const mx = { planet: 0, moon: 0, asc: 0, mc: 0, cusp: 0 };
 for (const R of REF.charts) {
   const tag = R.c.join(" ");
-  const { v, out } = run([...R.c, "female", "--only", "west"], "({rows, asc, mc, cusps, isDay, ramc, ut, asp: natalAspects(rows, asc, mc)})");
+  const { v, out } = run([...R.c, "female", "--only", "west"], "({rows, asc, mc, cusps, isDay, asp: natalAspects(rows, asc, mc)})");
   v.rows.forEach((r, i) => { const e = ad(r.lon, R.lon[i]) * 3600; if (i === 1) mx.moon = Math.max(mx.moon, e); else mx.planet = Math.max(mx.planet, e);
     ok(e < (i === 1 ? 10 : 30), `${tag} ${r.body} ${r.lon} vs ${R.lon[i]}`);
     if (i > 1) ok(r.rx === R.rx[i], `${tag} ${r.body} retrograde flag`); });
   const eA = ad(v.asc, R.asc) * 3600, eM = ad(v.mc, R.mc) * 3600;
   mx.asc = Math.max(mx.asc, eA); mx.mc = Math.max(mx.mc, eM);
-  /* fixed J2000 obliquity (a documented approximation shared with the site) costs up to ~2.3' at high latitudes */
-  ok(eA < 150 && eM < 15, `${tag} Asc/MC ${v.asc}/${v.mc} vs ${R.asc}/${R.mc}`);
-  { /* the same formula with the true obliquity of date reproduces the reference: the only error source */
-    const e = A.e_tilt(A.MakeTime(v.ut)).tobl * Math.PI / 180, r = v.ramc * Math.PI / 180, la = +R.c[4] * Math.PI / 180;
-    let asc = ((Math.atan2(Math.cos(r), -(Math.sin(r) * Math.cos(e) + Math.tan(la) * Math.sin(e))) * 180 / Math.PI) + 360) % 360;
-    const mc = ((Math.atan2(Math.sin(r), Math.cos(r) * Math.cos(e)) * 180 / Math.PI) + 360) % 360;
-    if ((asc - mc + 360) % 360 > 180) asc = (asc + 180) % 360;
-    mx.ascTrue = Math.max(mx.ascTrue, ad(asc, R.asc) * 3600); ok(ad(asc, R.asc) * 3600 < 2, `${tag} Asc with true obliquity`); }
+  /* Asc, MC and cusps use the true obliquity of date (as Swiss Ephemeris does): what is left is the 4-decimal
+     reference rounding (0.18") plus the sidereal-time residual (~0.25"). With the old fixed J2000 obliquity
+     this was up to 132" for the Asc and cusps. */
+  ok(eA < 1.5 && eM < 1.5, `${tag} Asc/MC ${v.asc}/${v.mc} vs ${R.asc}/${R.mc}`);
   ok((v.asc - v.mc + 360) % 360 < 180, `${tag} Asc lies 0-180 deg ahead of the MC (rising point)`);
   ok(v.isDay === R.day, `${tag} sect: isDay ${v.isDay}, Sun above horizon ${R.day}`);
   if (R.cusps === null) {
@@ -53,7 +49,7 @@ for (const R of REF.charts) {
     ok(out.some(l => /Placidus undefined/.test(l)), `${tag} polar message`);
   } else {
     ok(v.cusps !== null, `${tag} Placidus cusps missing`);
-    if (v.cusps) for (let h = 1; h <= 12; h++) { const e = ad(v.cusps[h], R.cusps[h - 1]) * 3600; mx.cusp = Math.max(mx.cusp, e); ok(e < 150, `${tag} cusp ${h}`); }
+    if (v.cusps) for (let h = 1; h <= 12; h++) { const e = ad(v.cusps[h], R.cusps[h - 1]) * 3600; mx.cusp = Math.max(mx.cusp, e); ok(e < 3, `${tag} cusp ${h}`); }
   }
   const got = v.asp.map(a => [a.a, a.b, a.name, a.motion].join("|")).sort(), exp = R.asp.map(a => a.join("|")).sort();
   ok(JSON.stringify(got) === JSON.stringify(exp), `${tag} aspects/applying-separating differ:\n  ${got.filter(x => !exp.includes(x))}\n  vs ${exp.filter(x => !got.includes(x))}`);
@@ -64,7 +60,47 @@ for (const R of REF.charts) {
   ok(m && m[1] === R.syz[0] && ad(parseLon(m[2]), R.syz[1]) < 1.05 / 60 && Math.abs(+m[3] - R.syz[2]) < 0.051, `${tag} syzygy "${sy}" vs ${R.syz}`);
   ok(!out.some(l => /NaN|undefined(?! at this latitude)/.test(l)), `${tag} undefined/NaN in Western output`);
 }
-console.log(`positions: max planet ${mx.planet.toFixed(1)}", Moon ${mx.moon.toFixed(1)}", Asc ${mx.asc.toFixed(1)}" (${mx.ascTrue.toFixed(2)}" with true obliquity), MC ${mx.mc.toFixed(1)}", cusps ${mx.cusp.toFixed(1)}"`);
+console.log(`positions: max planet ${mx.planet.toFixed(1)}", Moon ${mx.moon.toFixed(1)}", Asc ${mx.asc.toFixed(2)}", MC ${mx.mc.toFixed(1)}", cusps ${mx.cusp.toFixed(1)}"`);
+
+/* 1b. angles with the true obliquity of date, in every file that computes them: 78 more synthetic charts,
+   1900-2030, latitudes to 66 N/S. Reference: pyswisseph 2.10.03, swe.houses_ex(jd, lat, lon, b"P", FLG_MOSEPH),
+   to 5 decimals. Rows: date, time (UT), lat, lon, Asc, MC, cusps 2, 3, 11, 12. chart.js, synastry.js and
+   shadbala.js must each agree with Swiss to 1" on Asc/MC and 3" on the cusps, and with each other exactly. */
+const ANGLES = [["1900-05-25","22:23",0.0,-29.44,278.5899,190.17522,306.95142,337.66715,221.78982,250.92783],["1901-09-24","08:40",10.0,48.13,266.54902,180.67193,296.03671,327.69506,212.06715,240.30423],["1903-06-22","00:49",-10.0,-93.52,281.0833,188.45263,307.59168,336.5539,221.10606,252.02114],["1905-12-07","23:12",25.0,-97.16,69.35206,324.58882,94.25807,118.13857,356.36116,33.07289],["1906-04-06","08:57",-25.0,-114.49,309.68259,215.8075,334.71857,3.57161,248.79565,280.23071],["1908-07-23","20:02",35.0,-80.87,238.41141,159.19279,269.07689,303.72464,190.6556,216.55422],["1910-10-13","13:52",-35.0,-89.66,247.45228,137.13099,271.25631,293.0794,167.40686,206.29718],["1911-05-08","13:51",45.0,45.06,201.30003,116.08057,228.42863,260.49881,149.90338,178.37856],["1913-08-25","18:36",-45.0,32.3,11.17895,283.54568,37.44283,68.60748,317.65369,347.09358],["1915-02-07","12:19",52.0,-166.9,224.86571,152.41032,254.33664,292.45174,184.0348,207.21017],["1916-10-06","00:32",-52.0,-141.73,339.4463,242.67635,0.48737,27.92253,280.66106,313.32751],["1918-12-07","17:21",58.0,2.7,107.98723,336.88633,120.30863,135.40288,12.17804,66.34023],["1920-06-19","02:18",-58.0,90.62,80.02972,34.3935,128.67842,183.0195,53.59792,67.7017],["1921-07-23","04:57",60.0,75.98,180.38633,90.56944,202.13828,231.5161,129.50322,158.75206],["1923-10-16","08:40",-60.0,129.59,8.35584,282.35852,31.27762,62.01208,320.09398,347.98391],["1925-12-04","22:12",62.0,-84.62,102.81788,319.15553,112.00434,123.16153,347.43798,47.58715],["1927-03-25","20:02",-62.0,99.0,331.2567,224.24194,347.15848,10.08149,270.00037,305.93596],["1928-03-12","18:22",64.0,2.17,178.73929,87.99508,198.94924,227.32978,129.24941,158.10461],["1930-08-05","09:46",-64.0,90.85,315.03517,191.49849,326.60931,343.72433,238.76957,287.34526],["1932-09-19","06:17",65.0,8.52,186.04677,99.8462,207.12665,236.6504,139.86353,167.05376],["1933-11-15","21:35",-65.0,-65.59,23.92456,310.22584,47.62737,81.26321,345.62883,8.51955],["1935-01-09","02:59",66.0,-88.95,165.42877,65.44452,182.32955,207.27905,112.57108,143.38236],["1937-11-28","05:15",-66.0,-100.45,70.88869,47.45644,135.18438,203.96364,59.01546,66.04416],["1938-08-04","06:44",66.0,-27.66,145.00095,27.48878,157.38464,176.3128,80.86696,120.21155],["1940-11-13","12:56",65.5,-104.6,208.66388,139.46836,232.83337,268.06869,173.2915,194.55275],["1942-05-08","10:40",-65.5,-43.29,39.61055,340.85976,65.36655,109.95983,10.19355,27.93226],["1943-01-17","22:23",0.0,-86.42,95.31752,6.3101,123.48503,153.89421,38.16429,67.58611],["1945-07-26","14:31",10.0,10.04,258.43753,170.97484,287.47898,318.34886,202.89794,231.90645],["1947-04-02","19:51",-10.0,175.7,33.71327,301.51945,63.23512,92.11075,332.41686,3.9002],["1948-11-14","03:52",25.0,55.03,247.38355,165.00011,277.80412,310.91515,196.47251,223.55371],["1950-02-21","20:28",-25.0,-44.31,133.29413,56.19234,172.29196,207.51406,80.85127,105.12487],["1952-09-17","23:25",35.0,-82.19,353.57664,266.22941,34.34103,63.07082,288.8181,315.62501],["1954-01-18","03:14",-35.0,-140.6,96.76913,26.83716,134.45149,173.81929,52.79254,74.8968],["1955-03-06","17:48",45.0,5.06,169.16913,76.87937,193.29371,222.76314,111.79788,142.93484],["1957-06-06","23:37",-45.0,76.14,41.93152,323.16262,71.08691,105.99417,355.71556,21.48348],["1959-09-07","20:00",52.0,19.01,67.29632,302.86888,87.80529,104.65517,327.55133,8.89782],["1960-10-04","14:00",-52.0,131.98,59.57064,354.81156,92.56407,135.50358,23.0785,43.45746],["1962-01-02","21:07",58.0,-4.46,157.10921,56.61251,175.75905,201.40508,98.03085,131.73707],["1964-05-12","23:58",-58.0,24.07,349.93433,255.58179,10.67959,38.64891,295.11908,326.27339],["1965-04-22","16:23",60.0,-59.32,147.20724,39.33998,163.29817,186.04951,83.58328,120.76744],["1967-10-25","12:40",-60.0,178.86,84.27853,44.53887,142.76297,197.44003,60.90047,73.15646],["1969-12-06","07:09",62.0,154.14,112.50561,334.4166,122.19522,134.98057,9.3941,71.06507],["1970-05-25","06:54",-62.0,-15.66,35.82761,328.11718,62.3171,101.69654,0.24656,21.2835],["1972-07-20","23:23",64.0,177.72,189.97112,105.94916,211.98702,242.4914,144.67234,171.31838],["1974-09-23","18:53",-64.0,62.4,44.12174,346.83349,71.61217,119.29117,14.99247,32.37491],["1975-06-17","17:57",65.0,-22.62,214.51593,149.90164,239.73385,279.07618,181.66056,201.39663],["1977-02-27","17:08",-65.0,40.66,235.50696,94.66067,259.88739,268.02223,102.43344,116.57075],["1979-09-01","11:26",66.0,-68.11,176.3688,83.96147,195.42485,222.8328,127.22029,156.03047],["1981-02-13","19:39",-66.0,-90.58,42.01342,346.86693,67.80062,116.21032,14.69451,31.22559],["1982-04-15","20:51",66.0,-159.92,130.00353,356.19829,139.00682,152.74895,41.59665,102.74387],["1984-02-13","08:30",65.5,-21.26,267.2282,250.4233,25.86193,58.48093,257.38257,262.55184],["1986-08-09","02:44",-65.5,70.19,86.97145,70.12672,204.96223,238.0535,77.13596,82.31793],["1987-07-25","01:32",-22.45,76.1,120.45811,43.79312,157.15217,193.09741,69.79645,94.10672],["1989-05-06","22:03",-52.64,126.11,35.68822,319.1718,63.62505,99.43762,352.30289,17.03496],["1991-06-25","21:50",12.48,114.73,91.16481,355.38453,116.93194,144.46967,28.60977,61.04377],["1992-08-25","11:16",-1.93,162.64,37.4842,303.31047,66.93736,94.8962,333.82504,6.05432],["1994-01-11","08:33",23.28,139.75,116.09725,20.17121,140.53163,168.3504,53.80088,86.12109],["1996-06-17","21:46",9.2,-99.45,223.29213,131.01617,252.40611,281.18205,162.47668,193.98708],["1997-04-13","01:06",6.43,-59.2,247.78638,156.83349,276.16148,305.46575,189.17351,219.83567],["1999-09-09","02:35",-40.01,-40.85,59.88002,344.3734,91.27057,127.81757,15.12909,39.54456],["2001-08-13","00:16",39.07,113.9,171.46352,80.2632,197.08867,227.09963,113.70734,144.51441],["2002-12-25","15:21",-7.93,129.25,184.0173,93.17898,217.12491,246.37065,120.2975,150.32008],["2004-06-05","13:47",53.8,26.35,205.53326,125.07043,231.97402,265.74092,159.54526,185.7983],["2006-01-27","22:28",-23.54,92.66,294.53588,198.12514,318.81455,346.41273,231.886,264.431],["2008-11-13","05:25",10.35,25.57,247.2114,157.85482,275.98294,305.96329,190.09912,220.08594],["2009-08-18","11:27",-60.89,-168.93,36.30628,327.5939,63.16377,102.30036,359.81305,21.27561],["2011-07-03","22:05",-61.66,-83.36,300.09667,168.55131,310.87473,325.64116,208.49134,265.35046],["2013-09-24","12:39",-51.54,55.92,345.3372,250.76789,7.33439,35.66252,288.00063,319.79528],["2014-08-12","07:33",-28.84,-76.1,75.75209,357.63502,107.66502,142.87803,27.82533,53.12436],["2016-04-25","04:36",12.33,-75.23,290.68872,209.46247,322.99881,357.07228,238.14966,264.30333],["2018-04-17","22:17",7.35,68.49,335.70668,250.34424,9.86558,41.84429,277.04439,304.68272],["2019-12-07","03:42",65.19,-157.82,116.64256,331.27821,123.81427,134.19546,5.24222,78.49184],["2021-11-02","05:23",8.01,-166.03,51.49398,313.96198,79.62457,106.17119,344.95782,18.55135],["2023-02-27","14:18",1.69,-81.24,22.3598,288.85717,53.18987,81.41796,317.82022,349.48564],["2024-05-17","08:51",-27.39,-78.62,17.46948,288.1657,46.19024,76.64419,319.89928,350.22552],["2026-11-07","22:11",-2.91,12.65,119.29592,34.8,150.04385,182.77162,64.13994,91.54431],["2028-01-22","20:19",64.62,85.8,214.97502,150.18989,240.43084,280.12825,181.89668,201.72409],["2030-01-20","17:08",58.77,-141.26,280.45508,238.11981,351.41664,35.95602,253.05172,265.92627]];
+{
+  const S = require("./synastry.js"), SB = require("./shadbala.js");
+  const m2 = { asc: 0, mc: 0, cusp: 0 };
+  for (const R of ANGLES) {
+    const [date, time, lat, lon, rAsc, rMc, r2, r3, r11, r12] = R, tag = `${date} ${time} ${lat} ${lon}`;
+    const v = run([date, time, "+0", "+0", String(lat), String(lon), "female", "--only", "west"], "({asc, mc, cusps, ut, eps})").v;
+    const ref = { 1: rAsc, 2: r2, 3: r3, 4: (rMc + 180) % 360, 5: (r11 + 180) % 360, 6: (r12 + 180) % 360, 7: (rAsc + 180) % 360, 8: (r2 + 180) % 360, 9: (r3 + 180) % 360, 10: rMc, 11: r11, 12: r12 };
+    const eA = ad(v.asc, rAsc) * 3600, eM = ad(v.mc, rMc) * 3600;
+    m2.asc = Math.max(m2.asc, eA); m2.mc = Math.max(m2.mc, eM);
+    ok(eA < 1 && eM < 1, `${tag} Asc/MC within 1" of Swiss (${eA.toFixed(2)}", ${eM.toFixed(2)}")`);
+    ok(!!v.cusps, `${tag} Placidus defined below the polar circle`);
+    if (v.cusps) for (let h = 1; h <= 12; h++) { const e = ad(v.cusps[h], ref[h]) * 3600; m2.cusp = Math.max(m2.cusp, e); ok(e < 3, `${tag} cusp ${h} within 3" (${e.toFixed(2)}")`); }
+    ok(Math.abs(v.eps * 180 / Math.PI - A.e_tilt(A.MakeTime(v.ut)).tobl) < 1e-12, `${tag} chart.js uses the true obliquity of date`);
+    const c = S.build({ name: "t", date, time, clockoff: 0, stdoff: 0, lat, lon, gender: "female" });
+    ok(c.asc === v.asc && c.mc === v.mc && !!c.cusps && !!v.cusps && [2, 3, 11, 12].every(h => c.cusps[h] === v.cusps[h]), `${tag} synastry.js angles identical to chart.js`);
+    const i = SB.inputsFor(A, v.ut, lat, lon, 0);
+    ok(i.asc === v.asc && i.mc === v.mc, `${tag} shadbala.js inputsFor angles identical to chart.js`);
+  }
+  console.log(`angles, ${ANGLES.length} charts vs Swiss: Asc ${m2.asc.toFixed(2)}", MC ${m2.mc.toFixed(2)}", cusps ${m2.cusp.toFixed(2)}"`);
+  /* the obliquity is a per-chart value, not a constant: 1900 and 2030 differ by about a minute of arc */
+  const e = (d) => run([d, "12:00", "+0", "+0", "40", "0", "female", "--only", "west"], "eps").v * 180 / Math.PI;
+  ok(Math.abs(e("1900-06-01") - e("2030-06-01")) * 3600 > 50, "obliquity differs between a 1900 and a 2030 chart");
+  /* solar return angles (extras.js) use the obliquity of the return instant. Rows: birth date, time (UT), lat, lon,
+     return year, Swiss Asc, Swiss MC at the return instant. extras prints minutes truncated; each of these printed
+     a different Asc minute with the J2000 obliquity. */
+  const SR = [["1942-05-05","15:22",-64,-68,2030,276.62398,123.07352],["1973-03-13","13:24",-64,36,2027,127.67212,83.51004],
+    ["1978-12-26","05:40",-64,-60,2027,116.32541,80.63449],["1981-02-24","08:16",61,20,2030,301.42271,255.50865],["1978-07-15","18:59",63,136,2027,82.64384,292.77032]];
+  const trunc = (L) => `${Math.floor(L % 30)}°${String(Math.floor((L % 1) * 60)).padStart(2, "0")}′ ${SIGNS[Math.floor(L / 30)]}`;
+  for (const [date, time, lat, lon, year, rAsc, rMc] of SR) {
+    const ut = new Date(`${date}T${time}:00Z`);
+    const line = X.solarReturn(A, { rows: [{ body: "Sun", lon: A.SunPosition(ut).elon }], asc: 0, ut, year, lat, lon, birth: date })[1];
+    ok(line.includes(`Return Asc ${trunc(rAsc)} (`) && line.includes(`MC ${trunc(rMc)} ·`), `solar return ${date} for ${year}: "${line.trim()}" vs Swiss Asc ${trunc(rAsc)}, MC ${trunc(rMc)}`);
+  }
+}
 
 /* 2. timing: progressions, solar arc, solar return, firdaria (vs independent implementation) */
 let srMax = 0;
@@ -196,9 +232,15 @@ for (const [n, from, days, exp] of REF.mansions) {
   ok(/^Solar return 2028: 2027-12-31 \d\d:\d\d UT/.test(sr(["2000-01-01", "00:00", "+5", "+5", "43.24", "76.89", "--return", "2028"])), "born 1 Jan local (31 Dec UT): --return 2028 gives the 2028 birthday's return");
   ok(/^Solar return 2028: 2028-12-31 \d\d:\d\d UT/.test(sr(["1999-12-31", "22:00", "-5", "-5", "40.7", "-74", "--return", "2028"])), "born 31 Dec local (1 Jan UT): --return 2028 gives the 2028 birthday's return");
 }
-{ /* the fixture's Western + timing output is unchanged by this audit (sha256 taken from the pre-audit build) */
+{ /* the fixture's Western + timing output: byte-identical to the pre-audit build (sha256 below) except for the three
+     lines that moved by one unit when the angles went from the J2000 obliquity to the true obliquity of date:
+     Placidus cusps 2 and 8 (20°46′ -> 20°47′) and one directed-hit orb (0.17° -> 0.18°). */
   const o = cli(["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female", "--asof", "2026-12-09", "--only", "west,timing", "--transit", "2026-12-09", "--return", "2027", "--mansion", "3", "--days", "30"]);
-  ok(crypto.createHash("sha256").update(o).digest("hex") === "c952e681b160887d36cf58ff795149c3c192fc36a76ceab374bed2a26ae1f4a2", "fixture west/timing output byte-identical to the pre-audit build");
+  const MOVED = [["   2: 20°47′ Aries", "   2: 20°46′ Aries"], ["   8: 20°47′ Libra", "   8: 20°46′ Libra"], ["  prog Jupiter square nAsc  0.18°", "  prog Jupiter square nAsc  0.17°"]];
+  const L = o.split("\n");
+  ok(MOVED.every(([now]) => L.filter(l => l === now).length === 1), "fixture: cusps 2/8 print 20°47′ and the prog Jupiter square nAsc orb prints 0.18°");
+  const back = L.map(l => { const m = MOVED.find(([now]) => now === l); return m ? m[1] : l; }).join("\n");
+  ok(crypto.createHash("sha256").update(back).digest("hex") === "c952e681b160887d36cf58ff795149c3c192fc36a76ceab374bed2a26ae1f4a2", "fixture west/timing output otherwise byte-identical to the pre-audit build");
 }
 
 console.log(fail ? `tests-west: ${fail} FAILED, ${pass} passed` : `tests-west passed (${pass} assertions).`);

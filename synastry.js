@@ -52,7 +52,9 @@ const { astro } = IS_NODE ? require("iztro") : window.iztro;
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };
 
-const D2R = Math.PI / 180, R2D = 180 / Math.PI, EPS = 23.4393 * D2R;
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+/* true obliquity of the ecliptic of date, radians (per chart: it depends on the birth instant) */
+const obliquity = (t) => A.e_tilt(A.MakeTime(t)).tobl * D2R;
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const norm = (x) => ((x % 360) + 360) % 360;
 const dm = (x) => { let d = Math.floor(x), m = Math.floor((x - d) * 60 + 1e-9); return `${d}°${String(m).padStart(2, "0")}′`; };
@@ -99,7 +101,8 @@ function bodyLon(name, t) {
   if (name === "Moon") return A.EclipticGeoMoon(t).lon;
   return A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
 }
-function placidus(ramc, lat, asc, mc) {
+function placidus(ramc, lat, asc, mc, EPS) {
+  if (Math.abs(lat) >= 90 - EPS * R2D) return null;   /* undefined inside the polar circle (as in chart.js) */
   const raToEcl = (ra) => norm(Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(EPS)) * R2D);
   function iter(offset, diurnal, frac) {
     let ra = ramc + offset;
@@ -137,11 +140,11 @@ function build(p) {
   if (!timed) delete c.pos.Moon;                       // ~13°/day: unusable for aspects without a time
   const gast = A.SiderealTime(ut);
   if (timed) {
-    const ramc = norm((gast + p.lon / 15) * 15);
+    const ramc = norm((gast + p.lon / 15) * 15), EPS = obliquity(ut);
     c.mc = norm(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
     c.asc = norm(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(p.lat * D2R) * Math.sin(EPS))) * R2D);
     if (norm(c.asc - c.mc) > 180) c.asc = norm(c.asc + 180);   /* polar circles: keep the rising point (as in chart.js) */
-    c.cusps = placidus(ramc, p.lat, c.asc, c.mc);
+    c.cusps = placidus(ramc, p.lat, c.asc, c.mc, EPS);
     { const l = c.pos.Sun * D2R, sra = Math.atan2(Math.sin(l) * Math.cos(EPS), Math.cos(l)), dec = Math.asin(Math.sin(EPS) * Math.sin(l));
       c.isDay = Math.sin(p.lat * D2R) * Math.sin(dec) + Math.cos(p.lat * D2R) * Math.cos(dec) * Math.cos(ramc * D2R - sra) > 0; }   /* Sun above the horizon */
   }

@@ -64,7 +64,9 @@ const { astro } = require("iztro");
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };
 
-const D2R = Math.PI / 180, R2D = 180 / Math.PI, EPS = 23.4393 * D2R;
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+/* true obliquity of the ecliptic of date, radians (per chart: it depends on the birth instant) */
+const obliquity = (t) => A.e_tilt(A.MakeTime(t)).tobl * D2R;
 const SIGNS = ["Ari","Tau","Gem","Cnc","Leo","Vir","Lib","Sco","Sag","Cap","Aqu","Pis"];
 const fmt = (L) => `${Math.floor(L % 30)}°${String(Math.floor(((L % 30) % 1) * 60)).padStart(2, "0")}′ ${SIGNS[Math.floor(L / 30)]}`;
 const sep = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -109,7 +111,8 @@ function bodyLon(name, t) {
   if (name === "Moon") return A.EclipticGeoMoon(t).lon;
   return A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
 }
-function placidus(ramc, lat, asc, mc) {
+function placidus(ramc, lat, asc, mc, EPS) {
+  if (Math.abs(lat) >= 90 - EPS * R2D) return null;   /* undefined inside the polar circle (as in chart.js) */
   const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(EPS)) * R2D) + 360) % 360;
   function iter(offset, diurnal, frac) {
     let ra = ramc + offset;
@@ -139,11 +142,11 @@ function build(p) {
   if (!timed) delete c.pos.Moon;                       // Moon moves ~13°/day: unusable without a time
   const gast = A.SiderealTime(ut);
   if (timed) {
-    const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360;
+    const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360, EPS = obliquity(ut);
     c.mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D) + 360) % 360;
     c.asc = ((Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(p.lat * D2R) * Math.sin(EPS))) * R2D) + 360) % 360;
     if (((c.asc - c.mc) % 360 + 360) % 360 > 180) c.asc = (c.asc + 180) % 360;   /* polar circles: keep the rising point (as in chart.js) */
-    c.cusps = placidus(ramc, p.lat, c.asc, c.mc);
+    c.cusps = placidus(ramc, p.lat, c.asc, c.mc, EPS);
   }
   /* true solar time for the Chinese systems (same routine as chart.js) */
   let ct;

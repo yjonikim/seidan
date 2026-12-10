@@ -131,6 +131,9 @@
 
   /* ---------- Western ---------- */
   function placidusCusps(ramc, lat, eps, asc, mc) {
+    /* inside the polar circle the semi-arc iteration does not converge (and some degrees never
+       rise), so Placidus is undefined there, as in chart.js and the Swiss Ephemeris */
+    if (Math.abs(lat) >= 90 - eps * R2D) return null;
     const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
     function iter(offset, diurnal, frac) {
       let ra = ramc + offset;
@@ -175,12 +178,16 @@
     const date = utDate(p);
     const gast = A.SiderealTime(date);
     const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360;
-    const eps = 23.4393 * D2R; // mean obliquity, good to ~arcmin over ±1 century
+    /* true obliquity of the ecliptic of date (mean + nutation), per chart, as in chart.js */
+    const eps = A.e_tilt(A.MakeTime(date)).tobl * D2R;
     let mc = Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D;
     mc = (mc + 360) % 360;
     let asc = Math.atan2(Math.cos(ramc * D2R),
       -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(p.lat * D2R) * Math.sin(eps))) * R2D;
     asc = (asc + 360) % 360;
+    /* inside the polar circles the formula returns the setting point for part of the day; the
+       Ascendant is the rising one, always 0-180 deg ahead of the MC (same rule as chart.js) */
+    if ((asc - mc + 360) % 360 > 180) asc = (asc + 180) % 360;
     const ascSign = Math.floor(asc / 30);
     const bodies = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];
     const cusps = placidusCusps(ramc, p.lat, eps, asc, mc);
@@ -194,7 +201,12 @@
       const ph = cusps ? placidusHouse(cusps, L) : "—";
       return { body: b, lon: L, lon2: L2, rx, house, ph };
     });
-    return { rows, asc, mc, cusps };
+    /* sect: is the Sun's ecliptic point above the horizon? (geometric test, as in chart.js; the
+       old "Sun in the half from Descendant to Ascendant" test breaks inside the polar circles) */
+    const sl = bodyLonCache.Sun * D2R, sra = Math.atan2(Math.sin(sl) * Math.cos(eps), Math.cos(sl)),
+      sdec = Math.asin(Math.sin(eps) * Math.sin(sl));
+    const isDay = Math.sin(p.lat * D2R) * Math.sin(sdec) + Math.cos(p.lat * D2R) * Math.cos(sdec) * Math.cos(ramc * D2R - sra) > 0;
+    return { rows, asc, mc, cusps, isDay, eps };
   }
   function renderWestern(w) {
     const tb = $("planetTable").querySelector("tbody");
@@ -207,6 +219,8 @@
     }
     $("anglesOut").innerHTML =
       `<span>Asc ${fmtLon(w.asc)}</span><span>MC ${fmtLon(w.mc)}</span>`;
+    { const pn = $("polarNote");   /* visible note when Placidus does not exist (polar circle): the table shows P\u2014 and the wheel falls back to whole-sign houses */
+      if (pn) { pn.textContent = w.cusps ? "" : "Placidus houses do not exist at this latitude (polar circle): houses are whole-sign only, and the wheel shows whole-sign houses."; pn.hidden = !!w.cusps; } }
     const dg = dignities(w);
     const lp = lotsAndProfection(w, $("bdate").value);
     let html = `<p class="bazimeta">${dg.isDay ? "Diurnal" : "Nocturnal"} chart. ` +
@@ -265,8 +279,7 @@
     return CHALDEAN[(sign * 3 + dec) % 7];
   }
   function dignities(w) {
-    const sunOff = ((bodyLonCache.Sun - w.asc) + 360) % 360;
-    const isDay = sunOff >= 180; // above horizon
+    const isDay = w.isDay; // Sun above the horizon (calcWestern)
     const out = [];
     for (const r of w.rows) {
       if (!(r.body in EXALT) && DOMICILE.indexOf(r.body) < 0) continue;
@@ -375,7 +388,7 @@
   }
   function lotsAndProfection(w, birthDateStr) {
     const sun = bodyLonCache.Sun, moon = bodyLonCache.Moon;
-    const sunOff = ((sun - w.asc) + 360) % 360, isDay = sunOff >= 180;
+    const isDay = w.isDay;
     const fortune = ((isDay ? w.asc + moon - sun : w.asc + sun - moon) % 360 + 360) % 360;
     const spirit = ((isDay ? w.asc + sun - moon : w.asc + moon - sun) % 360 + 360) % 360;
     /* birthday from the date string, not new Date("YYYY-MM-DD") (that is UTC midnight, the
@@ -450,7 +463,7 @@
     const bd = utDate(p), now = asOf();
     const ageY = (now - bd) / (365.2422 * 864e5);
     const sunLon = bodyLonCache.Sun;
-    const isDay = ((sunLon - w.asc) + 360) % 360 >= 180;
+    const isDay = w.isDay;
     const f = firdaria(isDay, ageY);
     const progDate = new Date(bd.getTime() + ageY * 864e5);
     const bodies = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"];
@@ -528,6 +541,16 @@
         s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${angle ? "var(--ink)" : "var(--rule)"}" stroke-width="${angle ? 2 : 1}"/>`;
         const mid = w.cusps[h] + (((w.cusps[h === 12 ? 1 : h + 1] - w.cusps[h] + 360) % 360) / 2);
         const [nx, ny] = pt(mid, 82);
+        s += `<text x="${nx}" y="${ny}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink-faded)">${h}</text>`;
+      }
+      const [ax, ay] = pt(w.asc, 197);
+      s += `<text x="${ax}" y="${ay}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">Asc</text>`;
+    } else {
+      /* Placidus undefined (polar circle): whole-sign fallback. The sign boundaries on the outer ring
+         are the house boundaries, so only the house numbers and the Ascendant mark are drawn. */
+      const a0 = Math.floor(w.asc / 30) * 30;
+      for (let h = 1; h <= 12; h++) {
+        const [nx, ny] = pt(a0 + (h - 1) * 30 + 15, 82);
         s += `<text x="${nx}" y="${ny}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink-faded)">${h}</text>`;
       }
       const [ax, ay] = pt(w.asc, 197);
@@ -1318,7 +1341,7 @@
   function blindChartText(p0) {
     const p = Object.assign({}, p0, { solartime: p0.solartime !== false });
     const w = calcWestern(p), b = calcBazi(p), z = calcZwds(p), j = calcJyotish(p, w);
-    const isDay = ((w.rows[0].lon - w.asc + 360) % 360) >= 180, L = [];
+    const isDay = w.isDay, L = [];
     L.push(`Sex: ${p.gender}`);
     L.push("WESTERN (tropical; WS whole-sign house, P Placidus house)");
     for (const r of w.rows) L.push(`  ${r.body.padEnd(8)} ${fmtLon(r.lon).padEnd(20)} WS${r.house} P${r.ph}${r.rx ? "  Rx" : ""}`);

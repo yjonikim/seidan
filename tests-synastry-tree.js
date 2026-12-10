@@ -28,5 +28,17 @@ ok("Lahiri ayanamsa at J2000 within 1 arcsecond of 23.85306", Math.abs(c.sid.aya
 /* tree.js runs on the 立春 chart without error */
 const tree = execFileSync("node", ["tree.js", "2024-02-04", "05:00", "-5", "-5", "40.71", "-74.0", "male"], { cwd: __dirname, encoding: "utf8" });
 ok("tree.js shows Jia-Dragon | Bing-Tiger for the 立春 chart", tree.includes("Jia-Dragon | Bing-Tiger"));
+/* angles use the true obliquity of date in both files. Swiss Ephemeris (Moshier) gives Asc 70.88869 = 10°53.3′ Gemini
+   for this synthetic chart at 66 S; the fixed J2000 obliquity printed 10°54′. */
+{
+  const args = ["1937-11-28", "05:15", "+0", "+0", "-66", "-100.45", "male"];
+  c = mk("1937-11-28", "05:15", 0, -66, -100.45, "male");
+  ok("synastry.js Asc within 1 arcsecond of Swiss at 66 S", Math.abs(c.asc - 70.88869) < 1 / 3600);
+  ok("synastry.js Placidus cusp 2 within 3 arcseconds of Swiss at 66 S", !!c.cusps && Math.abs(c.cusps[2] - 135.18438) < 3 / 3600);
+  ok("tree.js prints the same rising degree (10°53′ Gem)", execFileSync("node", ["tree.js", ...args], { cwd: __dirname, encoding: "utf8" }).includes("Their rising sign: 10°53′ Gem"));
+  ok("synastry.js CLI prints Asc 10°53′ Gemini", execFileSync("node", ["synastry.js", ...args], { cwd: __dirname, encoding: "utf8" }).includes("Asc 10°53′ Gemini"));
+  /* inside the polar circle Placidus is undefined in both, as in chart.js */
+  ok("synastry.js: no Placidus cusps inside the polar circle", mk("1980-01-15", "09:00", 2, 78.22, 15.65, "female").cusps === null);
+}
 console.log(`synastry/tree tests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

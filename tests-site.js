@@ -149,6 +149,13 @@ function parity(c, tzLabel) {
   const dig = decode($("dignityOut").innerHTML);
   const fl = out.match(/^Fortune\s+(.*?)\s+Spirit\s+(.*)$/m), pr = out.match(/^Profection age (-?\d+): (\w+)/m);
   ok(`${tag}: lots and profection`, dig.includes(`Fortune ${fl[1].trim()} · Spirit ${fl[2].trim()}`) && dig.includes(`Profection age ${pr[1]}: ${pr[2]}`), { site: dig.slice(0, 160), cli: [fl[1], fl[2], pr[1], pr[2]] });
+  const sect = out.match(/^(Diurnal|Nocturnal) chart\.$/m)[1];
+  ok(`${tag}: sect`, dig.includes(`${sect} chart.`) && cells($("dignityOut").innerHTML).length > 0, { site: dig.slice(0, 20), cli: sect });
+  const digCli = L.filter(l => /^  (Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn) /.test(l) && l.includes("bound:")).map(l => { const m = l.match(/^  (\w+)\s+(.*?)\s+bound:(\w+)\s+face:(\w+)\s*(.*)$/); return [m[1], m[2].replace("triplicity(part)", "triplicity (part.)"), m[3], m[4], m[5].trim()].join("|"); });
+  const digSite = cells($("dignityOut").innerHTML).filter(r => r.length === 5 && /sect|^$/.test(r[4]) && !/conjunct|sextile|square|trine|opposite/.test(r[1])).map(r => r.join("|"));
+  ok(`${tag}: dignities, triplicity by sect, in/out of sect`, JSON.stringify(digSite) === JSON.stringify(digCli), { site: digSite, cli: digCli });
+  const fird = out.match(/^Firdaria: (\w+)/m)[1].replace("NNode", "North Node").replace("SNode", "South Node"), tim0 = decode($("timingOut").innerHTML);
+  ok(`${tag}: firdaria major lord (sect decides the sequence)`, tim0.includes(`Firdaria: ${fird}`), { site: tim0.slice(0, 60), cli: fird });
   const lots = out.match(/^Hermetic lots.*$/m)[0];
   ok(`${tag}: Hermetic lots`, dig.includes(lots), lots);
   /* timing (extras.js lines, shared) */
@@ -191,7 +198,7 @@ function parity(c, tzLabel) {
     .map(h => `${h.match(/class="gan">(\w+)</)[1]}@${h.match(/class="role">([\d.]+)</)[1]}${/nowpillar/.test(h) ? "◀" : ""}`);
   ok(`${tag}: vimshottari mahadashas`, JSON.stringify(mdSite) === JSON.stringify(mdCli), { site: mdSite, cli: mdCli });
   const sbCli = L.slice(L.findIndex(l => l.startsWith("Shadbala")), L.findIndex(l => l.startsWith("Panchanga"))).map(sq);
-  const sbSite = $("sbOut").textContent.split("\n").filter(l => !/^\s+[a-z]/.test(l)).map(sq);   /* the site also shows the sub-parts (CLI: --full) */
+  const sbSite = $("sbOut").textContent.split("\n").filter(l => !/^ {4}[a-z]/.test(l)).map(sq);   /* the site also shows the sub-parts (CLI: --full), indented four spaces; the two-space "no sunrise" note is kept */
   ok(`${tag}: shadbala`, JSON.stringify(sbSite) === JSON.stringify(sbCli), { site: sbSite.slice(-6, -3), cli: sbCli.slice(-6, -3) });
   const avCli = L.slice(L.findIndex(l => l.startsWith("Ashtakavarga")), L.findIndex(l => l.startsWith("Shadbala"))).map(sq);
   ok(`${tag}: ashtakavarga`, JSON.stringify($("avOut").textContent.split("\n").map(sq)) === JSON.stringify(avCli));
@@ -215,6 +222,37 @@ for (const c of CHARTS) parity(c);
     parity(["2005-06-15", "01:30", 12, 12, -36.85, 174.76, "female", false, "2026-06-14"], z);
   }
   if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+}
+
+/* polar circles: the site follows chart.js — rising-point Ascendant, geometric sect, Placidus undefined with a
+   visible note and whole-sign houses, same lots, houses and Shadbala. Synthetic births; the second is the
+   Swiss Ephemeris check case (true Asc 26°34′ Aries, Sun below the horizon). */
+{
+  const POLAR = [
+    ["1970-01-15", "05:00", 1, 1, 69.65, 18.96, "male", true, "2026-01-15"],
+    ["1980-01-15", "09:00", 2, 2, 78.22, 15.65, "female", true, "2026-12-09"],
+    ["1985-12-21", "12:00", 1, 1, 78.2, 15.6, "male", true, "2026-06-01"],
+    ["1992-06-21", "23:30", 2, 2, 78.22, 15.65, "female", true, "2026-06-01"],     /* midnight sun: a day chart at 23:30 */
+    ["1999-06-30", "03:00", -3, -3, 72.0, -40.0, "male", true, "2027-02-02"],
+    ["2004-12-20", "14:00", 0, 0, -75.0, 0.0, "female", false, "2026-08-08"],       /* southern polar day */
+    ["1961-03-21", "06:00", 0, 0, 66.6, 20.0, "male", true, "2026-03-21"],          /* just inside the circle */
+    ["1961-03-21", "06:00", 0, 0, 66.5, 20.0, "male", true, "2026-03-21"],          /* just outside: Placidus still defined */
+  ];
+  for (const c of POLAR) {
+    parity(c);
+    const inside = Math.abs(c[4]) >= 66.6, note = $("polarNote"), rows = cells($("planetTable").querySelector("tbody").innerHTML), wheel = $("wheel").innerHTML;
+    ok(`${c[0]} ${c[4]}: Placidus ${inside ? "undefined: every planet shows P— with a whole-sign house" : "defined"}`, rows.length === 10 && rows.every(r => inside ? /^P— · WS([1-9]|1[0-2])$/.test(r[3]) : /^P([1-9]|1[0-2]) · WS([1-9]|1[0-2])$/.test(r[3])), rows.map(r => r[3]));
+    ok(`${c[0]} ${c[4]}: polar note ${inside ? "shown" : "hidden"}`, inside ? (!note.hidden && /Placidus houses do not exist/.test(note.textContent) && !/undefined|NaN/.test(note.textContent)) : (note.hidden && note.textContent === ""), note.textContent);
+    ok(`${c[0]} ${c[4]}: wheel draws without NaN/undefined and marks the Ascendant`, wheel.length > 500 && !/NaN|undefined|Infinity/.test(wheel) && />Asc</.test(wheel), (wheel.match(/.{0,40}(NaN|undefined).{0,20}/) || [""])[0]);
+    if (inside) ok(`${c[0]} ${c[4]}: wheel falls back to whole-sign house numbers 1-12`, Array.from({ length: 12 }, (_, i) => i + 1).every(h => new RegExp(`fill="var\\(--ink-faded\\)">${h}</text>`).test(wheel)));
+  }
+  site.calc(POLAR[1]);
+  ok("polar 1980-01-15 78.22N: Asc 26°34′ Aries (the rising point, not 26°34′ Libra)", decode($("anglesOut").innerHTML).includes("Asc 26°34′ Aries"), decode($("anglesOut").innerHTML));
+  ok("polar 1980-01-15 78.22N: nocturnal (Sun below the horizon)", decode($("dignityOut").innerHTML).includes("Nocturnal chart."));
+  site.calc(POLAR[3]);
+  ok("polar 1992-06-21 23:30 78.22N: diurnal (midnight sun)", decode($("dignityOut").innerHTML).includes("Diurnal chart."));
+  const bl = site.win.blindChartText;
+  if (typeof bl === "function") ok("blind packet uses the same sect", /\| diurnal$/m.test(bl({ date: "1992-06-21", time: "23:30", clockoff: 2, stdoff: 2, lat: 78.22, lon: 15.65, gender: "female" })));
 }
 
 /* polar latitude: planetary hour must not print "undefined" */

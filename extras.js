@@ -21,7 +21,9 @@
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const DOMICILE = ["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"];
-const D2R = Math.PI / 180, R2D = 180 / Math.PI, EPS = 23.4393 * D2R, DAY = 864e5;
+const D2R = Math.PI / 180, R2D = 180 / Math.PI, DAY = 864e5;
+/* true obliquity of the ecliptic at instant t, radians (mean + nutation, as the Swiss Ephemeris uses for the angles) */
+const obliquity = (A, t) => A.e_tilt(A.MakeTime(t)).tobl * D2R;
 const n360 = (x) => ((x % 360) + 360) % 360;
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
 const ym = (ms) => new Date(ms).toISOString().slice(0, 7);
@@ -85,7 +87,7 @@ function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year,
   const start = new Date(Date.UTC(o.year, bm - 1, bd) - 3 * DAY);
   const hit = A.SearchSunLongitude(natalSun, start, 8);
   if (!hit) return [`Solar return ${o.year}: not found`];
-  const t = hit.date, gast = A.SiderealTime(t), ramc = n360((gast + o.lon / 15) * 15);
+  const t = hit.date, gast = A.SiderealTime(t), ramc = n360((gast + o.lon / 15) * 15), EPS = obliquity(A, t);
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
   let asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(o.lat * D2R) * Math.sin(EPS))) * R2D);
   if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circle: take the rising point, not the setting one */

@@ -167,7 +167,7 @@ function compute(A, o, opts) {
 
   /* ---------- Kala ---------- */
   const t = o.ut.getTime(), T = (t / DAY + 2440587.5 - 2451545) / 36525;
-  const eps = (23.4392911 - 0.0130042 * T) * D2R;
+  const eps = A.e_tilt(A.MakeTime(o.ut)).tobl * D2R;                    /* true obliquity of date, as for the angles */
   const ra = (L) => n360(Math.atan2(Math.sin(L * D2R) * Math.cos(eps), Math.cos(L * D2R)) * R2D);
   const decl = (L) => Math.asin(Math.sin(eps) * Math.sin(L * D2R)) * R2D;
   const lst = n360((A.SiderealTime(o.ut) + o.lon / 15) * 15);
@@ -306,9 +306,10 @@ function report(A, o, opts, full) {
 /* inputs straight from a birth moment (same formulas as chart.js): used by the tests and handy for scripts */
 function inputsFor(A, ut, lat, lon, clockoff) {
   const bodyLon = (n) => n === "Sun" ? A.SunPosition(ut).elon : n === "Moon" ? A.EclipticGeoMoon(ut).lon : A.Ecliptic(A.GeoVector(A.Body[n], ut, true)).elon;
-  const ramc = n360((A.SiderealTime(ut) + lon / 15) * 15), eps = 23.4393 * D2R;
+  const ramc = n360((A.SiderealTime(ut) + lon / 15) * 15), eps = A.e_tilt(A.MakeTime(ut)).tobl * D2R;   /* true obliquity of date */
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D);
-  const asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D);
+  let asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D);
+  if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circles: keep the rising point (as in chart.js) */
   const jt = (ut.getTime() / DAY + 2440587.5 - 2451545) / 36525, ayan = 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600 + A.e_tilt(A.MakeTime(ut)).dpsi / 3600;
   const trop = {}; for (const p of P) trop[p] = bodyLon(p);
   return { ut, lat, lon, clockoff, ayan, trop, asc, mc };

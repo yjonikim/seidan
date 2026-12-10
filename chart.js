@@ -135,7 +135,8 @@ function bodyLon(name, t) {
 }
 const gast = A.SiderealTime(ut);
 const ramc = (((gast + lon / 15) * 15) % 360 + 360) % 360;
-const eps = 23.4393 * D2R;
+/* true obliquity of the ecliptic of date (mean + nutation), as the Swiss Ephemeris uses for the angles */
+const eps = A.e_tilt(A.MakeTime(ut)).tobl * D2R;
 const mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
 let asc = ((Math.atan2(Math.cos(ramc * D2R),
   -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D) + 360) % 360;

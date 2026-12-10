@@ -12,8 +12,8 @@
      Swiss positions and Swiss sunrise (upper limb, refraction).
    - VGRID: PyJHora varga signs at 768 longitudes 0.0005 deg either side of every varga boundary.
    Tolerances are the CLI's print resolution plus the astronomy-engine vs Swiss residual (<= 14" for the
-   planets, 4" for the Moon). The sidereal Lagna gets 2.2' because chart.js uses the J2000 obliquity for the
-   ascendant (see FINDINGS-jyotish.md, bug-unfixed). */
+   planets, 4" for the Moon). The sidereal Lagna gets the same 0.6' as the planets now that chart.js uses the
+   true obliquity of date for the ascendant (it needed 2.2' with the fixed J2000 value). */
 "use strict";
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const A = require("astronomy-engine"), X = require("./extras.js"), SB = require("./shadbala.js");
@@ -125,7 +125,7 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
       const g = r.g[b]; if (!g) { note("parse", tag + " " + b); return; }
       const err = Math.abs(sdiff(g.lon, e.lon[i])) * 60, kind = b === "Lagna" ? "lagna" : "graha";
       worst[kind] = Math.max(worst[kind] || 0, err);
-      if (err > (b === "Lagna" ? 2.2 : 0.6)) note("lon", `${tag} ${b} ${g.lon.toFixed(3)} vs ${e.lon[i]}`);
+      if (err > 0.6) note("lon", `${tag} ${b} ${g.lon.toFixed(3)} vs ${e.lon[i]}`);
       const ni = Math.floor(e.nak[i] / 4), pada = e.nak[i] % 4 + 1;
       if (g.nak !== NAKS[ni] || g.pada !== pada || g.lord !== DASHA[ni % 9][0]) note("nak", `${tag} ${b} ${g.nak}(${g.pada}) vs ${NAKS[ni]}(${pada})`);
       const want = e.var[i].split("").map(h => parseInt(h, 16));
@@ -152,7 +152,7 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
   const N = REF.length, show = (k) => (bad[k] || []).slice(0, 4).join(" | ");
   ok(`${N} charts: ayanamsa header matches Swiss Lahiri to the printed minute`, !bad.ayan, show("ayan"));
   ok(`${N} charts: CLI parsed (10 grahas each)`, !bad.parse, show("parse"));
-  ok(`${N} charts: sidereal longitudes within 0.6' of Swiss (worst graha ${(worst.graha || 0).toFixed(2)}', incl. print rounding); Lagna within 2.2' (worst ${(worst.lagna || 0).toFixed(2)}')`, !bad.lon, show("lon"));
+  ok(`${N} charts: sidereal longitudes within 0.6' of Swiss (worst graha ${(worst.graha || 0).toFixed(2)}', incl. print rounding); Lagna within 0.6' (worst ${(worst.lagna || 0).toFixed(2)}')`, !bad.lon, show("lon"));
   ok(`${N} charts x 10 grahas: nakshatra, pada and nakshatra lord match`, !bad.nak, show("nak"));
   ok(`${N} charts x 10 grahas: all nine varga signs match PyJHora`, !bad.varga, show("varga"));
   ok(`${N} charts: D9 column of the position table equals the varga table's D9; whole-sign houses match`, !bad.d9 && !bad.house, show("d9") + show("house"));

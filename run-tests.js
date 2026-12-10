@@ -50,7 +50,7 @@ for (const [b, [sign, deg]] of Object.entries(expected)) {
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 const gast = A.SiderealTime(date);
 const ramc = (((gast + 126.978 / 15) * 15) % 360 + 360) % 360;
-const eps = 23.4393 * D2R;
+const eps = A.e_tilt(A.MakeTime(date)).tobl * D2R;   // true obliquity of date, as chart.js
 let mc = (Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D + 360) % 360;
 let asc = (Math.atan2(Math.cos(ramc * D2R),
   -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(37.566 * D2R) * Math.sin(eps))) * R2D + 360) % 360;
@@ -89,7 +89,8 @@ console.log("solar-time tests passed.");
 {
   const d2 = new Date(Date.UTC(1963, 3, 13, 0, 31, 0));
   const g2 = A.SiderealTime(d2), r2 = (((g2 + -73.7949 / 15) * 15) % 360 + 360) % 360;
-  const asc2 = (Math.atan2(Math.cos(r2 * D2R), -(Math.sin(r2 * D2R) * Math.cos(eps) + Math.tan(40.7282 * D2R) * Math.sin(eps))) * R2D + 360) % 360;
+  const eps2 = A.e_tilt(A.MakeTime(d2)).tobl * D2R;
+  const asc2 = (Math.atan2(Math.cos(r2 * D2R), -(Math.sin(r2 * D2R) * Math.cos(eps2) + Math.tan(40.7282 * D2R) * Math.sin(eps2))) * R2D + 360) % 360;
   ok("Fixture 2: Asc ~ 5° Scorpio", Math.abs(asc2 - 215.05) < 0.5);
   const tst2 = trueSolarLocal(d2, 40.7282, -73.7949), hh2 = Math.floor(tst2), mm2 = Math.floor((tst2 % 1) * 60);
   const ec2 = Solar.fromYmdHms(1963, 4, 12, hh2, mm2, 0).getLunar().getEightChar();
