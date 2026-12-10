@@ -161,7 +161,7 @@ const fmt = (L) => {
 const bodyLon = (name, t) => CW.bodyLon(A, name, t);
 const natal = CW.natal(A, { ut, lat, lon, noPlacidus: "?" });
 const { gast, ramc, eps, mc, asc, ascSign, cusps, porphyry, rows } = natal;
-const { placidusHouse } = CW;   /* engine functions under the names tests-west.js evaluates in this file's scope */
+const { placidusHouse, natalAspects, boundLord, faceLord } = CW;   /* engine functions under the names tests-west.js evaluates in this file's scope */
 
 if (want("west")) console.log("=== WESTERN (tropical) ===");
 if (want("west")) {
@@ -178,159 +178,27 @@ if (want("west")) {
   }
 }
 
-/* ---- natal aspects: Ptolemaic, traditional orbs, applying/separating ----
-   Each planet carries its own orb; two planets are in aspect when the distance
-   from exact is within the mean of their two orbs (the sum of the moieties).
-   Angles take half the planet's orb and get no applying/separating tag (they
-   move by the day's rotation, not along the zodiac). Outer×outer is skipped. */
-const ORB = { Sun: 15, Moon: 12, Mercury: 7, Venus: 7, Mars: 8, Jupiter: 9, Saturn: 9, Uranus: 5, Neptune: 5, Pluto: 5 };
-function natalAspects(rows, asc, mc) {
-  const ASPS = [[0, "conjunct"], [60, "sextile"], [90, "square"], [120, "trine"], [180, "opposite"]];
-  const OUT = ["Uranus", "Neptune", "Pluto"], sepOf = (a, b) => Math.abs(((a - b + 540) % 360) - 180), res = [];
-  const pts = rows.concat([{ body: "Asc", lon: asc, angle: true }, { body: "MC", lon: mc, angle: true }]);
-  for (let i = 0; i < pts.length; i++) for (let k = i + 1; k < pts.length; k++) {
-    const a = pts[i], b = pts[k];
-    if ((a.angle && b.angle) || (OUT.includes(a.body) && OUT.includes(b.body))) continue;
-    const allow = a.angle ? ORB[b.body] / 2 : b.angle ? ORB[a.body] / 2 : (ORB[a.body] + ORB[b.body]) / 2;
-    const s = sepOf(a.lon, b.lon);
-    for (const [ang, name] of ASPS) {
-      const o = Math.abs(s - ang); if (o > allow) continue;
-      let motion = "";
-      /* direction of the orb's change right now, from each body's speed (an hour's motion). Comparing
-         the orb an hour later called a Moon aspect "separating" when it perfects within the hour. */
-      if (!a.angle && !b.angle) {
-        const w = (x) => ((x + 540) % 360) - 180, rel = w(a.lon - b.lon);
-        const dOrb = Math.sign(rel) * (w(a.lon2 - a.lon) - w(b.lon2 - b.lon)) * Math.sign(s - ang);
-        motion = dOrb < 0 ? "applying" : "separating";
-      }
-      const signGap = (Math.floor(b.lon / 30) - Math.floor(a.lon / 30) + 12) % 12;
-      const inSign = [ang / 30, 12 - ang / 30].includes(signGap) || (ang === 0 && signGap === 0);
-      res.push({ a: a.body, b: b.body, name, orb: o, allow, motion, outOfSign: !inSign });
-      break;
-    }
-  }
-  return res.sort((x, y) => x.orb - y.orb);
-}
-
-/* ---- traditional extras: solar phase, Hermetic lots, planetary day/hour, prenatal syzygy, Behenian stars ----
-   Solar phase: cazimi within 17′ of the Sun, combust within 8°30′, under the beams within 15°;
-   oriental = rises before the Sun. Lots follow Paulus (reversed by night). Planetary hours are
-   unequal hours from true sunrise/sunset at the birthplace. Stars and the Arabic mansion come
-   from extras.js (stars computed for the date, 1° orb). Returns text lines. */
-function tradExtras(A, o) {
-  const L = [], n360 = (x) => ((x % 360) + 360) % 360, sepOf = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
-  const lon = {}; for (const r of o.rows) lon[r.body] = r.lon;
-  const dmo = (x) => `${Math.floor(x)}\u00B0${String(Math.floor((x % 1) * 60 + 1e-9)).padStart(2, "0")}\u2032`;
-  /* solar phase */
-  const ph = [];
-  for (const b of ["Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]) {
-    const e = sepOf(lon[b], lon.Sun);
-    const tag = e <= 17 / 60 ? "CAZIMI" : e <= 8.5 ? "combust" : e <= 15 ? "under the beams" : "free of the beams";
-    const side = b === "Moon" ? (n360(lon.Moon - lon.Sun) < 180 ? "waxing" : "waning") : (n360(lon.Sun - lon[b]) < 180 ? "oriental" : "occidental");
-    ph.push(`${b} ${tag}, ${side} (${dmo(e)} from Sun)`);
-  }
-  L.push("Solar phase: " + ph.join("; "));
-  /* Hermetic lots (Paulus) */
-  const lot = (plus, minus) => n360(o.isDay ? o.asc + plus - minus : o.asc + minus - plus);
-  const lots = [["Eros", lot(lon.Venus, o.spirit)], ["Necessity", lot(o.fortune, lon.Mercury)], ["Courage", lot(o.fortune, lon.Mars)],
-                ["Victory", lot(lon.Jupiter, o.spirit)], ["Nemesis", lot(o.fortune, lon.Saturn)]];
-  L.push("Hermetic lots (Paulus): " + lots.map(([n, x]) => `${n} ${o.fmt(x)}`).join(" \u00B7 "));
-  /* planetary day and hour */
-  try {
-    const obs = new A.Observer(o.lat, o.lon, 0), t = o.ut.getTime();
-    /* the last sunrise at or before birth (searching backward). Searching forward from t - 24h
-       missed it when sunrise drifts earlier day to day (birth in the first minute or two after
-       sunrise got the previous day's ruler) and near the polar day/night (sunrise after birth). */
-    const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;
-    const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
-    let idx, len;
-    if (t < set.getTime()) { len = (set - rise) / 12; idx = Math.floor((t - rise) / len); }
-    else { const next = A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date; len = (next - set) / 12; idx = 12 + Math.floor((t - set) / len); }
-    /* near the polar circles the "last sunrise" can fall after the birth or the day can be zero-length: no hour to give */
-    if (!(len > 0) || !(idx >= 0 && idx < 24)) throw new Error("no sunrise/sunset bracketing the birth");
-    const wd = new Date(rise.getTime() + o.clockoff * 3600e3).getUTCDay();
-    const DAYR = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"], CH = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"];
-    const hourR = CH[(CH.indexOf(DAYR[wd]) + idx) % 7];
-    L.push(`Planetary day: ${DAYR[wd]} \u00B7 planetary hour: ${hourR} (${idx < 12 ? "day" : "night"} hour ${(idx % 12) + 1} of 12, each ${Math.round(len / 60000)} min; day counted from sunrise)`);
-  } catch (e) { L.push("Planetary hour: unavailable at this latitude/date (no sunrise or sunset)"); }
-  /* prenatal syzygy */
-  try {
-    const phase = A.MoonPhase(o.ut), isNew = phase < 180, back = (isNew ? phase : phase - 180) / 12.19 + 1.5;
-    const syz = A.SearchMoonPhase(isNew ? 0 : 180, new Date(o.ut.getTime() - back * 864e5), 4).date;
-    const ml = A.EclipticGeoMoon(syz).lon;
-    L.push(`Prenatal syzygy: ${isNew ? "New Moon (conjunction)" : "Full Moon (opposition)"} with the Moon at ${o.fmt(ml)}, ${((o.ut - syz) / 864e5).toFixed(1)} days before birth`);
-  } catch (e) { /* search failed: omit the line */ }
-  /* Behenian stars and the Arabic mansion of the Moon (extras.js) */
-  L.push(...X.behenian(A, { ut: o.ut, pts: o.rows.map(r => [r.body, r.lon]).concat([["Asc", o.asc], ["MC", o.mc]]) }));
-  L.push(...X.mansionLine(lon.Moon));
-  return L;
-}
-
-/* ---- dignities / sect / lots / profection ---- */
-const DOMICILE = ["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"];
-const EXALT = { Sun:0, Moon:1, Mercury:5, Venus:11, Mars:9, Jupiter:3, Saturn:6 };
-const TRIP = { fire:["Sun","Jupiter","Saturn"], earth:["Venus","Moon","Mars"],
-               air:["Saturn","Mercury","Jupiter"], water:["Venus","Mars","Moon"] };
-const ELEM = ["fire","earth","air","water"];
-const BOUNDS = [
-  [["Jupiter",6],["Venus",12],["Mercury",20],["Mars",25],["Saturn",30]],
-  [["Venus",8],["Mercury",14],["Jupiter",22],["Saturn",27],["Mars",30]],
-  [["Mercury",6],["Jupiter",12],["Venus",17],["Mars",24],["Saturn",30]],
-  [["Mars",7],["Venus",13],["Mercury",19],["Jupiter",26],["Saturn",30]],
-  [["Jupiter",6],["Venus",11],["Saturn",18],["Mercury",24],["Mars",30]],
-  [["Mercury",7],["Venus",17],["Jupiter",21],["Mars",28],["Saturn",30]],
-  [["Saturn",6],["Mercury",14],["Jupiter",21],["Venus",28],["Mars",30]],
-  [["Mars",7],["Venus",11],["Mercury",19],["Jupiter",24],["Saturn",30]],
-  [["Jupiter",12],["Venus",17],["Mercury",21],["Saturn",26],["Mars",30]],
-  [["Mercury",7],["Jupiter",14],["Venus",22],["Saturn",26],["Mars",30]],
-  [["Mercury",7],["Venus",13],["Jupiter",20],["Mars",25],["Saturn",30]],
-  [["Venus",12],["Jupiter",16],["Mercury",19],["Mars",28],["Saturn",30]],
-];
-const CHALDEAN = ["Mars","Sun","Venus","Mercury","Moon","Saturn","Jupiter"];
-const boundLord = (L) => { const s = Math.floor(L/30), dg = L - s*30;
-  for (const [pl, end] of BOUNDS[s]) if (dg < end) return pl; return BOUNDS[s][4][0]; };
-const faceLord = (L) => CHALDEAN[(Math.floor(L/30)*3 + Math.floor((L%30)/10)) % 7];
+/* ---- dignities / sect / lots / profection, natal aspects, traditional extras ----
+   (solar phase, Hermetic lots, planetary day/hour, prenatal syzygy, Behenian stars)
+   All computed in core-west.js, whose header lists the conventions; printed here. */
 const sunLon = rows[0].lon, moonLon = rows[1].lon;
-/* Sect: is the Sun's ecliptic point above the horizon? (Same answer as "Sun in the half from the
-   Descendant through the MC to the Ascendant" everywhere below the polar circles, but that
-   half-circle test breaks inside them, where the ecliptic's rising point can move backwards.) */
 const isDay = natal.isDay;
+const westLots = CW.lots(asc, sunLon, moonLon, isDay);
 if (want("west")) {
 console.log(`\n${isDay ? "Diurnal" : "Nocturnal"} chart.`);
-const fortune = ((isDay ? asc + moonLon - sunLon : asc + sunLon - moonLon) % 360 + 360) % 360;
-const spirit = ((isDay ? asc + sunLon - moonLon : asc + moonLon - sunLon) % 360 + 360) % 360;
+const { fortune, spirit } = westLots;
 console.log(`Fortune ${fmt(fortune)}   Spirit ${fmt(spirit)}`);
-const nowD = asofD;
 /* UTC calendar fields, as in X.profections — local getters made the age depend on the host's time zone */
-let age = nowD.getUTCFullYear() - y;
-if (nowD.getUTCMonth() + 1 < m || (nowD.getUTCMonth() + 1 === m && nowD.getUTCDate() < d)) age--;
-const profSign = (Math.floor(asc/30) + (age % 12)) % 12;
-if (age < 0) console.log(`Profection age 0 from birth (not born yet ${asofDate ? asofTag : "as of today"}): ${SIGNS[ascSign]} (${DOMICILE[ascSign]} lord of the year)`);
-else console.log(`Profection age ${age}: ${SIGNS[profSign]} (${DOMICILE[profSign]} lord of the year)`);
+const prof = CW.profection(asc, { y, m, d }, { y: asofD.getUTCFullYear(), m: asofD.getUTCMonth() + 1, d: asofD.getUTCDate() });
+if (prof.unborn) console.log(`Profection age 0 from birth (not born yet ${asofDate ? asofTag : "as of today"}): ${SIGNS[prof.profSign]} (${prof.lord} lord of the year)`);
+else console.log(`Profection age ${prof.age}: ${SIGNS[prof.profSign]} (${prof.lord} lord of the year)`);
 console.log("Dignities:");
-for (const r of rows) {
-  if (!(r.body in EXALT) && DOMICILE.indexOf(r.body) < 0) continue;
-  const sign = Math.floor(r.lon / 30), dl = [];
-  if (DOMICILE[sign] === r.body) dl.push("domicile");
-  if (EXALT[r.body] === sign) dl.push("exaltation");
-  if (DOMICILE[(sign+6)%12] === r.body) dl.push("detriment");
-  if (EXALT[r.body] === (sign+6)%12) dl.push("fall");
-  const t = TRIP[ELEM[sign % 4]];
-  if ((isDay ? t[0] : t[1]) === r.body) dl.push("triplicity");
-  else if (t[2] === r.body) dl.push("triplicity(part)");
-  const bl = boundLord(r.lon), fl = faceLord(r.lon);
-  if (bl === r.body) dl.push("own bound");
-  if (fl === r.body) dl.push("own face");
-  let sect = "";
-  if (["Sun","Jupiter","Saturn"].includes(r.body)) sect = isDay ? "of sect" : "out of sect";
-  if (["Moon","Venus","Mars"].includes(r.body)) sect = isDay ? "out of sect" : "of sect";
-  console.log(`  ${r.body.padEnd(8)} ${(dl.join(", ") || "peregrine").padEnd(38)} bound:${bl.padEnd(8)} face:${fl.padEnd(8)} ${sect}`);
-}
+for (const g of CW.dignities(rows, isDay))
+  console.log(`  ${g.body.padEnd(8)} ${(g.tags.join(", ") || "peregrine").padEnd(38)} bound:${g.bound.padEnd(8)} face:${g.face.padEnd(8)} ${g.sect}`);
 console.log("Aspects (traditional orbs, tightest first):");
-const dmo = (x) => `${Math.floor(x)}\u00B0${String(Math.floor((x % 1) * 60 + 1e-9)).padStart(2, "0")}\u2032`;
 for (const x of natalAspects(rows, asc, mc))
-  console.log(`  ${x.a.padEnd(8)} ${x.name.padEnd(9)} ${x.b.padEnd(8)} ${dmo(x.orb).padStart(6)}  ${x.motion.padEnd(10)}${x.outOfSign ? " out of sign" : ""}`);
-for (const line of tradExtras(A, { rows, asc, mc, isDay, fortune, spirit, ut, lat, lon, clockoff, fmt: (x) => fmt(x).trim() })) console.log(line);
+  console.log(`  ${x.a.padEnd(8)} ${x.name.padEnd(9)} ${x.b.padEnd(8)} ${CW.orbDegMin(x.orb).padStart(6)}  ${x.motion.padEnd(10)}${x.outOfSign ? " out of sign" : ""}`);
+for (const line of CW.tradExtras(A, { rows, asc, mc, isDay, fortune, spirit, ut, lat, lon, clockoff, fmt: (x) => fmt(x).trim() })) console.log(line);
 }
 
 
@@ -741,62 +609,35 @@ if (want("jyotish")) {
   }
 }
 
-/* ---- transits ---- */
+/* ---- transits (core-west.js: 12:00 UT positions, 3° orb to the natal planets) ---- */
 if (transitDate) {
-  const td = new Date(transitDate + "T12:00:00Z");
+  const tr = CW.transits(A, transitDate, rows);
   console.log(`\n=== TRANSITS ${transitDate} (12:00 UT; Moon moves \u00B16\u00B0/half-day) ===`);
-  const trows = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"]
-    .map(b => ({ body: b, lon: bodyLon(b, td) }));
-  for (const t of trows) console.log(`  t${t.body.padEnd(8)} ${fmt(t.lon)}`);
-  const ASP = [[0,"conj"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposition"]];
-  const hits = [];
-  for (const t of trows) for (const n of rows) {
-    const dd = Math.abs(((t.lon - n.lon + 540) % 360) - 180);
-    for (const [ang, nm] of ASP) if (Math.abs(dd - ang) <= 3)
-      hits.push({ t: t.body, n: n.body, nm, orb: Math.abs(dd - ang) });
-  }
-  hits.sort((a, b) => a.orb - b.orb);
+  for (const t of tr.rows) console.log(`  t${t.body.padEnd(8)} ${fmt(t.lon)}`);
   console.log("Hits (3\u00B0 orb, tightest first):");
-  for (const h of hits) console.log(`  t${h.t} ${h.nm} n${h.n}  orb ${degMin(h.orb)[0]}\u00B0${String(degMin(h.orb)[1]).padStart(2,"0")}\u2032`);
+  for (const h of tr.hits) console.log(`  t${h.t} ${h.nm} n${h.n}  orb ${degMin(h.orb)[0]}\u00B0${String(degMin(h.orb)[1]).padStart(2,"0")}\u2032`);
 }
 
 /* ---- timing: firdaria / progressions / solar arc (today) ---- */
 if (want("timing")) {
-  const nowD = asofD;
-  const ageY = (nowD - ut) / (365.2422 * 864e5);
-  if (ageY < 0) {      /* born after the as-of date: nothing to direct yet; releasing and profections list from birth */
+  /* core-west.js: age, firdaria period (extras.js), progressed planets and angles, solar arc, directed hits */
+  const tm = CW.timing(A, { ut, asof: asofD, rows, asc, mc, ramc, lat, eps, isDay, firdOpt });
+  if (tm.unborn) {      /* born after the as-of date: nothing to direct yet; releasing and profections list from birth */
     console.log(`\n=== TIMING (${asofTag}, not born yet) ===`);
     console.log("Firdaria, progressions, solar arc: not born yet \u2014 nothing in effect");
   } else {
-  const f = X.firdariaAt(isDay, ageY, firdOpt);   /* extras.js: shared with the site */
-  const fA = (yy) => { const dd = new Date(ut.getTime() + yy * 365.2422 * 864e5);
-    return `${dd.getUTCFullYear()}.${String(dd.getUTCMonth() + 1).padStart(2, "0")}`; };
-  console.log(`\n=== TIMING (${asofTag}, age ${ageY.toFixed(2)}) ===`);
+  const f = tm.f, fA = (yy) => CW.ageYm(ut, yy);
+  console.log(`\n=== TIMING (${asofTag}, age ${tm.ageY.toFixed(2)}) ===`);
   console.log(`Firdaria: ${f.major}${f.sub ? " / " + f.sub : ""} — major ${fA(f.mStart)}\u2013${fA(f.mEnd)}` +
-    (f.sub ? `, sub until ${fA(f.subEnd)}` : "") + `  [${X.firdariaLabel(isDay, firdOpt)}]`);
-  const pd = new Date(ut.getTime() + ageY * 864e5);
-  const pl7 = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"];
-  const prog = pl7.map(b => ({ body: b, lon: bodyLon(b, pd) }));
-  const arc = ((prog[0].lon - rows[0].lon) % 360 + 360) % 360;
-  console.log(`Solar arc: ${arc.toFixed(2)}\u00B0`);
-  for (const pr of prog) console.log(`  p${pr.body.padEnd(8)} ${fmt(pr.lon)}`);
-  /* progressed angles (extras.js): solar-arc MC with the Ascendant rising under it, then Naibod in RA as the alternative */
-  for (const r of X.progressedAngleRows({ mc, ramc, lat, eps: eps * R2D, arc, years: ageY })) console.log(`  ${r.label.padEnd(9)} ${fmt(r.lon)}  ${r.note}`);
-  const targets = rows.concat([{ body: "Asc", lon: asc }, { body: "MC", lon: mc }]);
-  const sa = rows.map(r => ({ body: r.body, lon: (r.lon + arc) % 360 })).concat(X.directedAngles({ asc, mc, arc }));   /* the angles are directed too */
-  const ASP2 = [[0,"conj"],[60,"sextile"],[90,"square"],[120,"trine"],[180,"opposition"]];
-  const th = [];
-  const scan2 = (movers, tag) => { for (const t of movers) for (const n of targets) {
-    const dd = Math.abs(((t.lon - n.lon + 540) % 360) - 180);
-    for (const [ang, nm] of ASP2) if (Math.abs(dd - ang) <= 1) th.push({ tag, t: t.body, nm, n: n.body, o: Math.abs(dd - ang) }); } };
-  scan2(prog, "prog"); scan2(sa, "SA");
-  th.sort((x, y) => x.o - y.o);
+    (f.sub ? `, sub until ${fA(f.subEnd)}` : "") + `  [${tm.fLabel}]`);
+  console.log(`Solar arc: ${tm.arc.toFixed(2)}\u00B0`);
+  for (const pr of tm.prog) console.log(`  p${pr.body.padEnd(8)} ${fmt(pr.lon)}`);
+  /* progressed angles: solar-arc MC with the Ascendant rising under it, then Naibod in RA as the alternative */
+  for (const r of tm.pAngles) console.log(`  ${r.label.padEnd(9)} ${fmt(r.lon)}  ${r.note}`);
   console.log("Directed hits (1\u00B0 orb):");
-  for (const x of th) console.log(`  ${x.tag} ${x.t} ${x.nm} n${x.n}  ${x.o.toFixed(2)}\u00B0`);
+  for (const x of tm.hits) console.log(`  ${x.tag} ${x.t} ${x.nm} n${x.n}  ${x.orb.toFixed(2)}\u00B0`);
   }
-  const lotF = ((isDay ? asc + moonLon - sunLon : asc + sunLon - moonLon) % 360 + 360) % 360;
-  const lotS = ((isDay ? asc + sunLon - moonLon : asc + moonLon - sunLon) % 360 + 360) % 360;
-  for (const line of X.zodiacalReleasing({ fortune: lotF, spirit: lotS, ut, asof: asofD })) console.log(line);
+  for (const line of X.zodiacalReleasing({ fortune: westLots.fortune, spirit: westLots.spirit, ut, asof: asofD })) console.log(line);
   for (const line of X.profections({ asc, birth: date, asof: asofD })) console.log(line);
 }
 
