@@ -120,7 +120,8 @@ function placidus(ramc, lat, asc, mc) {
   return c;
 }
 const ayanamsa = (t) => { const jt = (t.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-  return 23.85306 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600; };
+  /* Lahiri: mean ayanamsa (23.8570924 at J2000) plus nutation in longitude, as in chart.js */
+  return 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600 + A.e_tilt(A.MakeTime(t)).dpsi / 3600; };
 const meanNode = (t) => { const jt = (t.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
   return norm(125.04452 - 1934.136261 * jt + 0.0020708 * jt * jt); };
 
@@ -139,8 +140,10 @@ function build(p) {
     const ramc = norm((gast + p.lon / 15) * 15);
     c.mc = norm(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
     c.asc = norm(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(p.lat * D2R) * Math.sin(EPS))) * R2D);
+    if (norm(c.asc - c.mc) > 180) c.asc = norm(c.asc + 180);   /* polar circles: keep the rising point (as in chart.js) */
     c.cusps = placidus(ramc, p.lat, c.asc, c.mc);
-    c.isDay = norm(c.pos.Sun - c.asc) >= 180;
+    { const l = c.pos.Sun * D2R, sra = Math.atan2(Math.sin(l) * Math.cos(EPS), Math.cos(l)), dec = Math.asin(Math.sin(EPS) * Math.sin(l));
+      c.isDay = Math.sin(p.lat * D2R) * Math.sin(dec) + Math.cos(p.lat * D2R) * Math.cos(dec) * Math.cos(ramc * D2R - sra) > 0; }   /* Sun above the horizon */
   }
   /* true solar time for the Chinese systems (same routine as chart.js) */
   let ct;
@@ -154,7 +157,9 @@ function build(p) {
     if (lmtH - tst > 12) day = new Date(day.getTime() + 864e5);
     ct = { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate(), hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
   } else ct = { y, m, d, hh: 12, mm: 0 };
-  const lunar = Solar.fromYmdHms(ct.y, ct.m, ct.d, ct.hh, ct.mm, 0).getLunar(), ec = lunar.getEightChar();
+  /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
+  const XB = (typeof module !== "undefined" && module.exports) ? require("./extras.js") : window.SeidanExtras;
+  const lunar = XB.baziLunar({ Solar }, ct, ut.getTime()), ec = lunar.getEightChar();
   c.pillars = [ec.getYear(), ec.getMonth(), ec.getDay(), timed ? ec.getTime() : null];
   c.dm = ec.getDay()[0]; c.dayBranch = ec.getDay()[1];
   c.void = lunar.getDayXunKong();

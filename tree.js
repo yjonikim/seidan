@@ -142,6 +142,7 @@ function build(p) {
     const ramc = (((gast + p.lon / 15) * 15) % 360 + 360) % 360;
     c.mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D) + 360) % 360;
     c.asc = ((Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(p.lat * D2R) * Math.sin(EPS))) * R2D) + 360) % 360;
+    if (((c.asc - c.mc) % 360 + 360) % 360 > 180) c.asc = (c.asc + 180) % 360;   /* polar circles: keep the rising point (as in chart.js) */
     c.cusps = placidus(ramc, p.lat, c.asc, c.mc);
   }
   /* true solar time for the Chinese systems (same routine as chart.js) */
@@ -156,7 +157,9 @@ function build(p) {
     if (lmtH - tst > 12) day = new Date(day.getTime() + 864e5);
     ct = { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate(), hh: Math.floor(tst), mm: Math.floor((tst % 1) * 60) };
   } else ct = { y, m, d, hh: 12, mm: 0 };
-  const lunar = Solar.fromYmdHms(ct.y, ct.m, ct.d, ct.hh, ct.mm, 0).getLunar(), ec = lunar.getEightChar();
+  /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
+  const XB = require("./extras.js");
+  const lunar = XB.baziLunar({ Solar }, ct, ut.getTime()), ec = lunar.getEightChar();
   c.pillars = [ec.getYear(), ec.getMonth(), ec.getDay(), timed ? ec.getTime() : null];
   c.dm = ec.getDay()[0]; c.dayBranch = ec.getDay()[1];
   c.yearStem = lunar.getYearGan();                    // lunar-year stem (ZWDS convention, matches iztro)

@@ -1,0 +1,32 @@
+/* synastry.js / tree.js share chart.js's fixes: solar terms on one clock, Lahiri with nutation, polar Ascendant.
+   Synthetic charts only. Run: node tests-synastry-tree.js */
+const S = require("./synastry.js"), X = require("./extras.js");
+const { execFileSync } = require("child_process");
+let pass = 0, fail = 0;
+const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL — " + name); } };
+const mk = (date, time, off, lat, lon, gender) => S.build({ name: "t", date, time, clockoff: off, stdoff: off, lat, lon, gender });
+
+/* New York, hours after 立春 2024: year and month pillars follow the birth instant */
+let c = mk("2024-02-04", "05:00", -5, 40.71, -74.0, "male");
+ok("立春 2024 in New York is 甲辰 丙寅", c.pillars[0] === "甲辰" && c.pillars[1] === "丙寅");
+/* same pillars as chart.js prints */
+const cli = execFileSync("node", ["chart.js", "2024-02-04", "05:00", "-5", "-5", "40.71", "-74.0", "male", "--only", "bazi"], { cwd: __dirname, encoding: "utf8" });
+ok("synastry pillars match chart.js", c.pillars.every(p => cli.includes(p)));
+/* untimed chart still builds, with three pillars */
+c = mk("1990-06-15", "-", 0, 51.5, 0, "female");
+ok("untimed chart: three pillars, no hour", c.pillars.slice(0, 3).every(Boolean) && c.pillars[3] === null);
+/* inside the polar circle the Ascendant is the rising point (Swiss Ephemeris: 26.57 Aries) and it is night */
+c = mk("1980-01-15", "09:00", 2, 78.22, 15.65, "female");
+ok("polar Ascendant is the rising point", Math.abs(c.asc - 26.57) < 0.05);
+ok("polar night is nocturnal", c.isDay === false);
+/* below the polar circle sect is unchanged: Sun above the horizon at local noon */
+ok("noon chart is diurnal", mk("1995-07-01", "12:00", 0, 40, 0, "male").isDay === true);
+ok("midnight chart is nocturnal", mk("1995-07-01", "00:00", 0, 40, 0, "male").isDay === false);
+/* ayanamsa: Swiss Ephemeris true Lahiri at J2000.0 is 23.85306 (mean 23.85709 plus nutation) */
+c = mk("2000-01-01", "12:00", 0, 0, 0, "male");
+ok("Lahiri ayanamsa at J2000 within 1 arcsecond of 23.85306", Math.abs(c.sid.ayan - 23.85306) < 1 / 3600);
+/* tree.js runs on the 立春 chart without error */
+const tree = execFileSync("node", ["tree.js", "2024-02-04", "05:00", "-5", "-5", "40.71", "-74.0", "male"], { cwd: __dirname, encoding: "utf8" });
+ok("tree.js shows Jia-Dragon | Bing-Tiger for the 立春 chart", tree.includes("Jia-Dragon | Bing-Tiger"));
+console.log(`synastry/tree tests: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
