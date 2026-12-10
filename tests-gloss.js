@@ -81,7 +81,7 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   /* spot checks on wording, and old entries left as they were */
   const want = { "红鸾": "Red Phoenix", "紅鸞": "Red Phoenix", "天喜": "Sky Happiness", "孤辰": "Lone Star", "寡宿": "Widow Star", "天刑": "Heavenly Punishment", "天姚": "Heavenly Beauty",
     "华盖": "Canopy", "華蓋": "Canopy", "长生": "Birth", "沐浴": "Bath", "冠带": "Capping", "临官": "Office", "帝旺": "Peak", "衰": "Decline", "病": "Sickness", "死": "Death", "墓": "Tomb", "绝": "Extinction", "胎": "Embryo", "养": "Nurture",
-    "博士": "Scholar", "力士": "Strongman", "青龙": "Azure Dragon", "小耗": "Minor Loss", "将军": "General", "奏书": "Memorial", "飞廉": "Flying Blade", "喜神": "Joy Spirit", "病符": "Sickness Charm", "大耗": "Major Loss", "伏兵": "Ambush", "官府": "Court",
+    "博士": "Scholar", "力士": "Strongman", "青龙": "Azure Dragon", "小耗": "Minor Loss", "将军": "General", "奏书": "Memorial", "飞廉": "Fei Lian (gossip)", "蜚廉": "Fei Lian (slander)", "旬空": "Xun Void", "旬中": "Mid-Xun", "指背": "Backbiting", "喜神": "Joy Spirit", "病符": "Sickness Charm", "大耗": "Major Loss", "伏兵": "Ambush", "官府": "Court",
     "七杀": "Qi Sha / 7 Killings", "命宫": "Life", "紫微": "Zi Wei", "庙": "exalted", "甲": "yang wood", "辰": "Dragon", "丙辰": "Bing-Dragon", "寅卯": "Tiger Rabbit" };
   ok("(a) wording of key entries", Object.entries(want).every(([k, v]) => X.glossOf(k) === v), Object.entries(want).filter(([k, v]) => X.glossOf(k) !== v).map(([k]) => `${k}=${X.glossOf(k)}`));
   ok("(a) unknown text has no gloss", X.glossOf("龘") === "" && X.glossOf("toString") === "" && X.glossOf("") === "" && X.glossOf("甲龘") === "");

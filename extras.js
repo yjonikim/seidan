@@ -250,21 +250,21 @@ const GLOSS = Object.assign({
   "龙池":"Dragon Pool","凤阁":"Phoenix Pavilion","天才":"Heavenly Talent","天寿":"Heavenly Longevity",
   "台辅":"Terrace Aide","封诰":"Imperial Decree","天巫":"Heavenly Shaman","华盖":"Canopy",
   "天官":"Heavenly Official","天福":"Heavenly Fortune","天厨":"Heavenly Kitchen","天月":"Heavenly Moon",
-  "天德":"Heavenly Virtue","月德":"Monthly Virtue","天空":"Sky Void","旬空":"Decade Void","截路":"Blocked Road",
-  "孤辰":"Lone Star","寡宿":"Widow Star","蜚廉":"Fei Lian / Gossip","破碎":"Shattered",
+  "天德":"Heavenly Virtue","月德":"Monthly Virtue","天空":"Sky Void","旬空":"Xun Void","截路":"Blocked Road",
+  "孤辰":"Lone Star","寡宿":"Widow Star","蜚廉":"Fei Lian (slander)","破碎":"Shattered",
   "天刑":"Heavenly Punishment","阴煞":"Yin Sha","天哭":"Heavenly Weeping","天虚":"Heavenly Emptiness",
   "天使":"Heavenly Messenger","天伤":"Heavenly Injury",
   /* ... and the ones it places only under its 中州 setting (the site does not use it) */
-  "龙德":"Dragon Virtue","截空":"Cut-off Void","劫杀":"Robbery Sha","旬中":"Mid-Decade",
+  "龙德":"Dragon Virtue","截空":"Cut-off Void","劫杀":"Robbery Sha","旬中":"Mid-Xun",
   /* 博士 twelve spirits */
   "博士":"Scholar","力士":"Strongman","青龙":"Azure Dragon","小耗":"Minor Loss","将军":"General","奏书":"Memorial",
-  "飞廉":"Flying Blade","喜神":"Joy Spirit","病符":"Sickness Charm","大耗":"Major Loss","伏兵":"Ambush","官府":"Court",
+  "飞廉":"Fei Lian (gossip)","喜神":"Joy Spirit","病符":"Sickness Charm","大耗":"Major Loss","伏兵":"Ambush","官府":"Court",
   /* 歲前 twelve (not rendered at present) */
   "岁建":"Year Founder","晦气":"Gloom","丧门":"Mourning Gate","贯索":"Binding Rope","官符":"Lawsuit Charm",
   "岁破":"Year Breaker","白虎":"White Tiger","吊客":"Condoler",
   /* 將前 twelve (not rendered at present) */
   "将星":"General Star","攀鞍":"Mounting Saddle","岁驿":"Travel Horse","息神":"Resting Spirit","劫煞":"Robbery Sha",
-  "灾煞":"Disaster Sha","天煞":"Heaven Sha","指背":"Back-Pointing","月煞":"Moon Sha","亡神":"Lost Spirit",
+  "灾煞":"Disaster Sha","天煞":"Heaven Sha","指背":"Backbiting","月煞":"Moon Sha","亡神":"Lost Spirit",
   /* na yin 納音, the thirty names lunar-javascript prints */
   "海中金":"Sea Metal","炉中火":"Furnace Fire","大林木":"Great Forest Wood","路旁土":"Roadside Earth",
   "剑锋金":"Sword-Edge Metal","山头火":"Mountain-Top Fire","涧下水":"Ravine Water","城头土":"City-Wall Earth",
