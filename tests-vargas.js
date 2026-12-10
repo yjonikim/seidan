@@ -78,8 +78,10 @@ ok("extras.js exports vargaSign, HIGHER_VARGAS = D16 D20 D24 D27 D40 D45 D60", t
 {
   const extractFn = (src, marker) => { const a = src.indexOf(marker); let i = src.indexOf("{", a), depth = 0;
     for (; i < src.length; i++) { if (src[i] === "{") depth++; else if (src[i] === "}" && --depth === 0) break; } return src.slice(a, i + 1); };
-  const mk = (src) => new Function(extractFn(src, "function vargaSigns(L)") + "; return vargaSigns;")();
-  const vC = mk(CHART_SRC), vA = mk(APP_SRC), K = [1, 2, 3, 4, 7, 9, 10, 12, 30];
+  /* the printed D1-D30 table of chart.js and of app.js is core-jyotish.js vargaSigns; extras.js vargaSign reads the same vargaSignAt */
+  const JY = require("./core-jyotish.js"), vC = JY.vargaSigns, vA = JY.vargaSigns, K = [1, 2, 3, 4, 7, 9, 10, 12, 30];
+  ok("chart.js and app.js carry no varga rules of their own (the D1-D30 table comes from core-jyotish.js)",
+     !/function vargaSigns/.test(CHART_SRC) && !/function vargaSigns/.test(APP_SRC) && /J\.VARGA_ORDER/.test(CHART_SRC) && /j\.vargas/.test(APP_SRC) && typeof extractFn === "function");
   let bad = "";
   for (let i = 0; i < 360000 && !bad; i += 3) { const L = i / 1000, c = vC(L), a = vA(L), sv = SB.sevenVargas(L);
     for (const D of K) if (X.vargaSign(L, D) !== c["D" + D] || a["D" + D] !== c["D" + D]) bad = `L=${L} D${D}`;
@@ -205,6 +207,7 @@ const OUT = REF.map(e => cli(e.c, ["--full", "--karakas", "8"]));
       navigator: {}, crypto: crypto.webcrypto, addEventListener() {},
       Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB, SeidanWest: require("./core-west.js") };
     win.SeidanChinese = require("./core-chinese.js");   /* shared Chinese engine, loaded before app.js as in index.html */
+    win.SeidanJyotish = require("./core-jyotish.js");   /* shared Jyotish engine */
     win.window = win;
     localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
     vm.createContext(win); vm.runInContext(APP_SRC, win, { filename: "app.js" });

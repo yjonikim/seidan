@@ -276,6 +276,7 @@ function makeSite() {
     confirm: () => true, alert: () => {}, getComputedStyle: () => ({ getPropertyValue: () => "" }), Image: function () {}, Blob: function () {}, URL: { createObjectURL: () => "", revokeObjectURL: () => {} },
     navigator: {}, crypto: crypto.webcrypto, Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB, SeidanWest: require("./core-west.js") };
   win.SeidanChinese = require("./core-chinese.js");   /* shared Chinese engine, loaded before app.js as in index.html */
+  win.SeidanJyotish = require("./core-jyotish.js");   /* shared Jyotish engine */
   win.window = win;
   localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
   localStorage.setItem("calculador.gloss", "off");

@@ -53,20 +53,13 @@ const NAISARGIKA = { Sun: 60, Moon: 360 / 7, Mars: 120 / 7, Mercury: 180 / 7, Ju
 const REQUIRED = { Sun: 390, Moon: 360, Mars: 300, Mercury: 420, Jupiter: 390, Venus: 330, Saturn: 300 };
 const SAPTA = { bphs: [2, 4, 10, 15, 20], raman: [1.875, 3.75, 7.5, 15, 22.5] };
 
-/* the seven vargas used by Saptavargaja: sign index for a sidereal longitude */
-function sevenVargas(L) {
-  const s = Math.floor(L / 30), d = L - s * 30, odd = s % 2 === 0;
-  const part = (n) => Math.min(n - 1, Math.floor(d / (30 / n) + 1e-9));
-  return [
-    s,
-    (d < 15) === odd ? 4 : 3,
-    (s + 4 * part(3)) % 12,
-    (s + (odd ? 0 : 6) + part(7)) % 12,
-    Math.floor(L / (10 / 3) + 1e-9) % 12,
-    (s + part(12)) % 12,
-    (odd ? [0, 10, 8, 2, 6] : [1, 5, 11, 9, 7])[[5, 10, 18, 25, 30].findIndex((e, i) => d < (odd ? e : [5, 12, 20, 25, 30][i]))],
-  ];
-}
+/* the Jyotish engine (core-jyotish.js) holds the one copy of the varga rules, the Lahiri ayanamsa and the mean
+   node. It loads after this file on the site, so it is looked up at call time, never at load time. */
+let jyCore = null;
+const core = () => jyCore || (jyCore = IS_NODE ? require("./core-jyotish.js") : window.SeidanJyotish);
+/* the seven vargas used by Saptavargaja (D1 D2 D3 D7 D9 D12 D30): sign index for a sidereal longitude.
+   The navamsa keeps the 1e-9 guard this file has always applied to it. */
+function sevenVargas(L) { return [1, 2, 3, 7, 9, 12, 30].map((D) => core().vargaSignAt(L, D, D === 9 ? 1e-9 : 0)); }
 
 /* mean longitudes, mean equinox of date (Meeus, Astronomical Algorithms, table 31.A), T in Julian centuries from J2000 */
 function meanLongitudes(T) {
@@ -132,8 +125,8 @@ function meanLongitudesRaman(jd, year) {
    opts: { sapta:"bphs"|"raman", double:bool, mercury:"benefic"|"malefic", hora:"unequal"|"equal" } */
 function compute(A, o, opts) {
   opts = Object.assign({ sapta: "bphs", double: false, mercury: "benefic", hora: "unequal", drik: "std" }, opts || {});
-  const sid = {}; for (const p of P) sid[p] = n360(o.trop[p] - o.ayan);
-  const lagna = n360(o.asc - o.ayan), lagnaS = Math.floor(lagna / 30);
+  const sid = {}; for (const p of P) sid[p] = core().sidereal(o.trop[p], o.ayan);
+  const lagna = core().sidereal(o.asc, o.ayan), lagnaS = Math.floor(lagna / 30);
   const sign = {}; for (const p of P) sign[p] = Math.floor(sid[p] / 30);
   const R = {}; const row = (k, f) => { R[k] = {}; for (const p of P) R[k][p] = f(p); };
 
@@ -241,7 +234,7 @@ function compute(A, o, opts) {
   /* ---------- Drik ---------- */
   /* who counts as malefic when aspecting: Sun, Mars, Saturn; the Moon while waning; Mercury when it shares
      its sign with a malefic or a node (the reference treats Paksha differently: natural benefics only) */
-  const jt = T, rahu = n360(125.04452 - 1934.136261 * jt + 0.0020708 * jt * jt - o.ayan), ketu = n360(rahu + 180);
+  const rahu = n360(core().meanNodeRaw(o.ut) - o.ayan), ketu = n360(rahu + 180);   /* mean node (core-jyotish.js) less the chart's ayanamsa */
   const waning = elong > 180;
   const withMercury = ["Sun", "Mars", "Saturn"].concat(waning ? ["Moon"] : []).map((q) => sign[q]).concat([Math.floor(rahu / 30), Math.floor(ketu / 30)]);
   const mercuryMalefic = opts.drikMercury ? opts.drikMercury === "malefic" : withMercury.includes(sign.Mercury);
@@ -310,7 +303,7 @@ function inputsFor(A, ut, lat, lon, clockoff) {
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D);
   let asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D);
   if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circles: keep the rising point (as in chart.js) */
-  const jt = (ut.getTime() / DAY + 2440587.5 - 2451545) / 36525, ayan = 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600 + A.e_tilt(A.MakeTime(ut)).dpsi / 3600;
+  const ayan = core().lahiri(A, ut);   /* true Lahiri: one copy, in core-jyotish.js */
   const trop = {}; for (const p of P) trop[p] = bodyLon(p);
   return { ut, lat, lon, clockoff, ayan, trop, asc, mc };
 }

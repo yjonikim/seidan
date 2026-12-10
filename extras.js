@@ -535,44 +535,15 @@ function charaKarakas(grahas, scheme) {     /* grahas: [{ body, lon (sidereal) }
 }
 
 /* ---------------- higher vargas D16-D60 (traditional Parashara, BPHS ch. 6) ----------------
-   vargaSign(L, D): sign index 0-11 of sidereal longitude L in division D. The sign is cut into D equal
-   parts; the count starts from
-     D16 Shodasamsa       Aries for movable signs, Leo for fixed, Sagittarius for dual
-     D20 Vimsamsa         Aries for movable, Sagittarius for fixed, Leo for dual
-     D24 Chaturvimsamsa   Leo for odd signs, Cancer for even (both counted forward)
-     D27 Bhamsa           Aries for fire, Cancer for earth, Libra for air, Capricorn for water
-     D40 Khavedamsa       Aries for odd, Libra for even
-     D45 Akshavedamsa     Aries for movable, Leo for fixed, Sagittarius for dual
-     D60 Shashtiamsa      the sign itself
-   Same edge rule as the D1-D30 code in chart.js / app.js (1e-9 guard, last part closed at 30). */
+   vargaSign(L, D): sign index 0-11 of sidereal longitude L in division D (D1-D12, D16-D60). The rules are in
+   core-jyotish.js (vargaSignAt): one copy behind this function, the printed D1-D30 table, Vimsopaka and
+   shadbala.js. That file loads after this one, so it is looked up at call time. */
 const HIGHER_VARGAS = [16, 20, 24, 27, 40, 45, 60];
 const VARGA_NAMES = { 16: "Shodasamsa", 20: "Vimsamsa", 24: "Chaturvimsamsa", 27: "Bhamsa", 40: "Khavedamsa", 45: "Akshavedamsa", 60: "Shashtiamsa" };
+let jyCore = null;
 function vargaSign(L, D) {
-  L = n360(L);
-  const s = Math.min(11, Math.floor(L / 30)), d = L - s * 30, odd = s % 2 === 0, mode = s % 3;   /* mode 0 movable, 1 fixed, 2 dual */
-  const k = Math.min(D - 1, Math.floor(d / (30 / D) + 1e-9));
-  let base;
-  switch (D) {
-    /* D1-D30 repeat the rules of vargaSigns in chart.js / app.js (which still print the default table) so that
-       Vimsopaka can read all sixteen from one place; tests-vargas.js holds the two to the same answers */
-    case 1: return s;
-    case 2: return (d < 15) === odd ? 4 : 3;
-    case 3: return (s + 4 * k) % 12;
-    case 4: return (s + 3 * k) % 12;
-    case 7: base = s + (odd ? 0 : 6); break;
-    case 9: return Math.floor(L / (10 / 3)) % 12;
-    case 10: base = s + (odd ? 0 : 8); break;
-    case 12: base = s; break;
-    case 30: return (odd ? [0, 10, 8, 2, 6] : [1, 5, 11, 9, 7])[[5, 10, 18, 25, 30].findIndex((e, i) => d < (odd ? e : [5, 12, 20, 25, 30][i]))];
-    case 16: case 45: base = [0, 4, 8][mode]; break;
-    case 20: base = [0, 8, 4][mode]; break;
-    case 24: base = odd ? 4 : 3; break;
-    case 27: base = [0, 3, 6, 9][s % 4]; break;
-    case 40: base = odd ? 0 : 6; break;
-    case 60: base = s; break;
-    default: throw new Error("vargaSign: unsupported division D" + D);
-  }
-  return (base + k) % 12;
+  if (!jyCore) jyCore = IS_NODE ? require("./core-jyotish.js") : window.SeidanJyotish;
+  return jyCore.vargaSignAt(n360(L), D);
 }
 /* text block for the CLI (--full) and the site: one row per graha, one column per higher varga */
 function higherVargaLines(grahas, rasi3) {
