@@ -61,6 +61,21 @@ sections (`戊辰 Wu-Dragon`, `正财 Direct Wealth`, `贪狼 Tan Lang (平 neut
 the `chart.js` header. `extras.js` and `synastry.js` are loaded by both the
 CLI and the site, so those layers print the same text in both places.
 
+## Architecture
+
+`core-jyotish.js` is the Jyotish engine, loaded by both `chart.js` (Node) and
+the site (`window.SeidanJyotish`, script tag just before `app.js`). It holds
+the only copy of the Lahiri ayanamsa, the mean node, sidereal positions,
+whole-sign houses, nakshatras, the D1-D60 varga rules, dignity and combustion,
+the yogas, Vimshottari, the panchanga, Sadhe Sati and the layout data for the
+drawn charts. Its functions take plain inputs (the tropical planet rows and
+Ascendant from the Western section, the birth instant, the place, the as-of
+date) and return plain data: no DOM, no console, no `process`. `chart.js`
+formats that data as text and `app.js` renders it; neither carries a Jyotish
+formula of its own. Names come in two spellings, `"plain"` for the CLI and
+`"iast"` for the site. `extras.js` (`vargaSign`) and `shadbala.js` read the
+varga rules, ayanamsa and node from the engine at call time.
+
 ## Time zone fields (the one tricky part)
 
 - **Clock UTC offset**: the offset on the wall clock at birth, *including* DST
