@@ -452,7 +452,10 @@
       const [x, y] = DIAMOND_POS[h];
       s += svgLines(x, y, labels[signIdx], signIdx + 1);
     }
-    s += `<text x="160" y="160" font-size="9" text-anchor="middle" fill="var(--seal)">${title}</text></svg>`;
+    /* title in its own small centre box, so the diagonals do not run through it */
+    const tw = Math.max(34, title.length * 5.2 + 12);
+    s += `<rect x="${160 - tw / 2}" y="151" width="${tw}" height="18" fill="var(--paper)" stroke="var(--ink)" stroke-width="1"/>`;
+    s += `<text x="160" y="160" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--seal)">${title}</text></svg>`;
     return s;
   }
   /* South Indian grid: fixed signs, lagna slashed */
@@ -467,7 +470,8 @@
       s += `<rect x="${x}" y="${y}" width="75" height="75" fill="none" stroke="var(--ink)" stroke-width="1"/>`;
       if (sn === lagnaS)
         s += `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y + 16}" stroke="var(--seal)" stroke-width="1.5"/>`;
-      s += `<text x="${x + 6}" y="${y + 10}" font-size="7" fill="var(--ink-faded)">${RASI[sn].slice(0,2)}</text>`;
+      /* three letters, top-right: two letters collided (Me/Vr/Ka twice, Ma/Me also planets) and sat under the lagna slash */
+      s += `<text x="${x + 70}" y="${y + 10}" font-size="7" text-anchor="end" fill="var(--ink-faded)">${RASI3[sn]}</text>`;
       const ls = labels[sn], y0 = y + 38 - (ls.length - 1) * 5.5;
       for (let i = 0; i < ls.length; i++)
         s += `<text x="${x + 38}" y="${y0 + i * 11}" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${ls[i]}</text>`;
