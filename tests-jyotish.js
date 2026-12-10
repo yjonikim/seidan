@@ -85,6 +85,7 @@ const VGRID = [[359.9995,"b478bb4a7"],[0.0005,"040000000"],[2.4995,"040000000"],
   ok(`Lahiri ayanamsa within 1" of Swiss Ephemeris 1900-2030 (worst ${worst.toFixed(2)}")`, worst < 1);
   ok("core-jyotish.js (behind chart.js): mean ayanamsa constant is Swiss Lahiri's 23.8570924 at J2000 (was the true value 23.85306 used as a mean)", /23\.8570924/.test(CORE_SRC) && !/23\.85306/.test(CORE_SRC) && !/23\.85306/.test(CHART_SRC) && /require\("\.\/core-jyotish\.js"\)/.test(CHART_SRC));
   ok("app.js and shadbala.js carry the same corrected Lahiri", /window\.SeidanJyotish/.test(APP_SRC) && !/23\.85306/.test(APP_SRC) && !/23\.85306/.test(fs.readFileSync(path.join(DIR, "shadbala.js"), "utf8")));
+  ok("one copy: neither chart.js nor app.js carries the ayanamsa or node polynomial", !/5028\.796195|1934\.136261/.test(CHART_SRC) && !/5028\.796195|1934\.136261/.test(APP_SRC));
 }
 
 /* ========== 2. varga rules (the shipped vargaSigns of chart.js and of app.js) ========== */

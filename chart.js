@@ -521,11 +521,10 @@ if (want("jyotish")) {
   /* every formula and rule of this section is in core-jyotish.js, shared with the site; this block only formats */
   const J = require("./core-jyotish.js");
   const j = J.compute(A, { ut, rows, asc, mc, lat, lon, clockoff, date, asof: asofD, unborn, satNow: bodyLon("Saturn", asofD) }, "plain");
-  const RASI = J.RASI, RASI3 = J.RASI3, DASHA = J.DASHA, AB = J.GRAHA_AB, nakOf = J.nakOf;
-  const gs = j.grahas, lagnaS = j.lagnaSign, ayan = j.ayan;
+  const RASI = J.RASI, RASI3 = J.RASI3, AB = J.GRAHA_AB, gs = j.grahas;
   const fmtS = (L) => { const q = J.sidDegMin(L);   /* whole minutes; never 60′, never 30° */
     return `${String(q.deg).padStart(2)}°${String(q.min).padStart(2, "0")}′ ${RASI[q.sign]}`; };
-  const [am, amin] = J.ayanDegMin(ayan);
+  const [am, amin] = J.ayanDegMin(j.ayan);
   console.log(`\n=== JYOTISH (Lahiri ayanamsa ${am}°${String(amin).padStart(2,"0")}′, mean-node Rahu, whole-sign) ===`);
   for (const g of gs)
     console.log(`${g.body.padEnd(8)} ${fmtS(g.lon)}  H${String(g.house).padEnd(3)} ${g.nak.name} (${g.nak.pada}) [${g.nak.lord}]  D9 ${RASI[g.nav]}${g.rx && g.body !== "Lagna" ? "  Rx" : ""}`);
@@ -539,72 +538,22 @@ if (want("jyotish")) {
   for (const line of X.ashtakavarga(gs, avVariant)) console.log(line);   /* --av, validated with the other options */
   { /* shadbala (shadbala.js). --sb takes a comma list of convention switches; --full adds the sub-parts */
     const SB = require("./shadbala.js");   /* sbOpts parsed and validated with the other options */
-    const trop = {}; for (const b of SB.PLANETS) trop[b] = rows.find(x => x.body === b).lon;
-    for (const line of SB.report(A, { ut, lat, lon, clockoff, ayan, trop, asc, mc }, sbOpts, full)) console.log(line); }
+    for (const line of SB.report(A, j.sbIn, sbOpts, full)) console.log(line); }
   /* panchanga + sadhe sati */
   {
-    const TITHI = ["Pratipada","Dvitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dvadashi","Trayodashi","Chaturdashi"];
-    const NITYA = ["Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyan","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"];
-    const KARM = ["Bava","Balava","Kaulava","Taitila","Gara","Vanija","Vishti"];
-    const VARA = ["Ravivara","Somavara","Mangalavara","Budhavara","Guruvara","Shukravara","Shanivara"];
-    const sunL = gs.find(g => g.body === "Sun").lon, moonL = gs.find(g => g.body === "Moon").lon;
-    const el = (moonL - sunL + 360) % 360, ti = Math.floor(el / 12);
-    const tname = ti === 14 ? "Purnima" : ti === 29 ? "Amavasya" : TITHI[ti % 15];
-    const kk = Math.floor(el / 6);
-    const kar = kk === 0 ? "Kimstughna" : kk >= 57 ? ["Shakuni","Chatushpada","Naga"][kk - 57] : KARM[(kk - 1) % 7];
     /* sunrise-based vara, shown only when it differs from the civil one (same backward sunrise search as shadbala.js) */
-    const civilWd = new Date(date + "T12:00:00Z").getUTCDay(), riseWd = X.sunriseWeekday(A, ut, lat, lon, clockoff);
-    const riseNote = riseWd !== null && riseWd !== civilWd ? `; sunrise-based vara: ${VARA[riseWd]}` : "";
-    console.log(`Panchanga: ${VARA[new Date(date + "T12:00:00Z").getUTCDay()]} \u00B7 ${ti < 15 ? "Shukla" : "Krishna"} ${tname} \u00B7 ${NITYA[Math.floor(((sunL + moonL) % 360) / (360 / 27))]} yoga \u00B7 ${kar} karana  [vara from civil date; Vedic day is sunrise\u2192sunrise${riseNote}]`);
-    const nowD2 = asofD;
-    const jt2 = (nowD2.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-    const ayanNow = 23.8570924 + (5028.796195 * jt2 + 1.1054348 * jt2 * jt2) / 3600 + A.e_tilt(A.MakeTime(nowD2)).dpsi / 3600;
-    const satNow = ((bodyLon("Saturn", nowD2) - ayanNow) % 360 + 360) % 360;
-    const moonSg = Math.floor(moonL / 30);
-    const sh = ((Math.floor(satNow / 30) - moonSg + 12) % 12) + 1;
-    const ph = sh === 12 ? "ACTIVE \u2014 first (rising) phase" : sh === 1 ? "ACTIVE \u2014 second (peak) phase"
-      : sh === 2 ? "ACTIVE \u2014 third (setting) phase" : sh === 4 || sh === 8 ? `dhaiyya/panoti (Saturn ${sh}th from Moon)` : "not active";
+    const riseNote = j.panch.riseVara ? `; sunrise-based vara: ${j.panch.riseVara}` : "";
+    console.log(`Panchanga: ${j.panch.vara} · ${j.panch.paksha} ${j.panch.tithi} · ${j.panch.ny} yoga · ${j.panch.kar} karana  [vara from civil date; Vedic day is sunrise→sunrise${riseNote}]`);
     /* an unborn chart has no phase to be in: the geometry is still printed, the verdict is not */
-    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[Math.floor(satNow / 30)]}, ${sh}th from natal Moon \u2192 ${unborn ? unbornNote + ", no phase applies" : ph}`);
+    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon → ${unborn ? unbornNote + ", no phase applies" : j.sadhe.phase}`);
   }
-  /* vimshottari */
-  const moonS = gs.find(x => x.body === "Moon");
-  const mn = nakOf(moonS.lon);
-  const YRms = 365.25 * 864e5, nowMs = asofMs;
-  const li = mn.i % 9;
-  let t0 = ut.getTime() - mn.frac * DASHA[li][1] * YRms;
-  const fY = (ms) => { const d = new Date(ms);
-    return `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
-  const mds = [];
-  for (let k = 0; k < 9; k++) {
-    const [lord, yrs] = DASHA[(li + k) % 9];
-    mds.push({ lord, yrs, start: t0, end: t0 + yrs * YRms, idx: (li + k) % 9,
-               current: !unborn && nowMs >= t0 && nowMs < t0 + yrs * YRms });
-    t0 += yrs * YRms;
-  }
-  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${DASHA[li][0]} ${((1 - mn.frac) * DASHA[li][1]).toFixed(2)}y${unborn ? `; ${unbornNote}, listed from birth` : ""}):`);
-  console.log(mds.map(m => `${AB[m.lord]}@${fY(m.start)}${m.current ? "\u25C0" : ""}`).join("  "));
-  const printAds = (md) => {
-    const ads = []; let a0 = md.start;
-    for (let k = 0; k < 9; k++) {
-      const [lord, yrs] = DASHA[(md.idx + k) % 9], len = md.yrs * yrs / 120 * YRms;
-      ads.push(`${AB[md.lord]}/${AB[lord]}@${fY(a0)}${!unborn && nowMs >= a0 && nowMs < a0 + len ? "\u25C0" : ""}`);
-      a0 += len;
-    }
-    console.log("  " + ads.join("  "));
-  };
-  if (full) { for (const md of mds) printAds(md); }
-  else printAds(mds.find(m => m.current) || mds[0]);
+  /* vimshottari: the current mahadasha's antardashas, or every mahadasha's with --full */
+  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${j.balance.lord} ${j.balance.years.toFixed(2)}y${unborn ? `; ${unbornNote}, listed from birth` : ""}):`);
+  console.log(j.mds.map(m => `${AB[m.lord]}@${J.fmtYM(m.start)}${m.current ? "◀" : ""}`).join("  "));
+  for (const md of (full ? j.mds : [j.curMd]))
+    console.log("  " + md.ads.map(a => `${AB[md.lord]}/${AB[a.lord]}@${J.fmtYM(a.start)}${a.current ? "◀" : ""}`).join("  "));
   /* drishti */
-  const DR = { Mars: [4, 8], Jupiter: [5, 9], Saturn: [3, 10] };
-  const dr = [];
-  for (const g of gs) {
-    if (["Lagna","Rahu","Ketu"].includes(g.body)) continue;
-    const h = ((Math.floor(g.lon / 30) - lagnaS + 12) % 12) + 1;
-    const hs = [7, ...(DR[g.body] || [])].map(n => ((h - 1 + n - 1) % 12) + 1).sort((a, b) => a - b);
-    dr.push(`${AB[g.body]} H${h}\u2192${hs.join(",")}`);
-  }
-  console.log(`Drishti (sign-based, nodal omitted): ${dr.join("  ")}`);
+  console.log(`Drishti (sign-based, nodal omitted): ${j.asp.map(a => `${AB[a.body]} H${a.house}→${a.hits.join(",")}`).join("  ")}`);
   /* yogas */
   {
     console.log(`Yogas (mechanical; Moon ${j.waxing ? "waxing" : "waning"}; benefics ${j.benefics.join(",")}${j.mercAfflicted ? "; Mercury counted malefic" : ""}):`);
