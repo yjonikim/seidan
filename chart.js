@@ -25,7 +25,9 @@
    progressions/solar arc) at that date instead of now. Natal math is
    unaffected; omit --asof for identical output to previous builds.
    Western also lists natal aspects (traditional per-planet orbs, applying/
-   separating); Jyotish also prints a varga table (D1 D2 D3 D4 D7 D9 D10 D12 D30).
+   separating); Jyotish also prints a varga table (D1 D2 D3 D4 D7 D9 D10 D12 D30; --full adds D16 D20 D24 D27 D40 D45 D60
+   and the Shodashavarga Vimsopaka bala).
+   --karakas 7|8 — chara karaka scheme: 7 (default, Sun..Saturn) or 8 (adds Rahu and Pitrikaraka).
    --av jhora|alt — which printing of the Moon/Venus ashtakavarga tables to use
    (default jhora, the Jagannatha Hora set; see the extras.js header).
    Jyotish also prints Shadbala (shadbala.js, validated against onlinejyotish.com);
@@ -52,7 +54,7 @@ const { Solar } = require("lunar-javascript");
 const { astro } = require("iztro");
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
-const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end]";
+const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end] [--karakas 7|8]";
 const die = (msg) => { console.error(msg); process.exit(1); };
 const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
                    "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
@@ -68,6 +70,7 @@ const NEEDS = {                       /* option -> message when its value is mis
   "--av": "--av takes jhora (default) or alt",
   "--firdaria": "--firdaria takes proportional (default) or equal",
   "--firdaria-nodes": "--firdaria-nodes takes middle (default: by night the nodes follow Mars) or end (the nodes close the cycle)",
+  "--karakas": "--karakas takes 7 (default) or 8",
   "--sb": `--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`,
 };
 const CA = require("./cliargs.js"), { YEAR_MIN, YEAR_MAX, NUM_RE, parseYmd, dateErr, parseOffset } = CA;
@@ -101,6 +104,8 @@ if (!["jhora", "alt"].includes(avVariant)) die(NEEDS["--av"]);
 const firdOpt = { subs: "--firdaria" in opt ? opt["--firdaria"] : "proportional", nodes: "--firdaria-nodes" in opt ? opt["--firdaria-nodes"] : "middle" };
 if (!["proportional", "equal"].includes(firdOpt.subs)) die(NEEDS["--firdaria"]);
 if (!["middle", "end"].includes(firdOpt.nodes)) die(NEEDS["--firdaria-nodes"]);
+const karakaScheme = "--karakas" in opt ? opt["--karakas"] : "7";
+if (!["7", "8"].includes(karakaScheme)) die(NEEDS["--karakas"]);
 const sbOpts = {};
 if ("--sb" in opt) for (const k of opt["--sb"].split(",")) { if (!KNOWN_SB[k]) die(NEEDS["--sb"]); sbOpts[KNOWN_SB[k][0]] = KNOWN_SB[k][1]; }
 
@@ -572,8 +577,10 @@ if (want("jyotish")) {
     console.log(`Vargas (Parashara):  ${VARGA_ORDER.map(v => v.padEnd(4)).join(" ")}`);
     for (const g of gs) { const v = vargaSigns(g.lon);
       console.log(`  ${g.body.padEnd(18)} ${VARGA_ORDER.map(k => RASI3[v[k]].padEnd(4)).join(" ")}${v.D1 === v.D9 ? " vargottama" : ""}`); }
+    if (full) { for (const line of X.higherVargaLines(gs, RASI3)) console.log(line);   /* D16-D60, shared with the site (extras.js vargaSign) */
+      console.log(X.vimsopakaLine(gs)); }
   }
-  for (const line of X.charaKarakas(gs)) console.log(line);
+  for (const line of X.charaKarakas(gs, karakaScheme === "8" ? 8 : 7)) console.log(line);   /* --karakas 8 adds Rahu and Pitrikaraka */
   for (const line of X.ashtakavarga(gs, avVariant)) console.log(line);   /* --av, validated with the other options */
   { /* shadbala (shadbala.js). --sb takes a comma list of convention switches; --full adds the sub-parts */
     const SB = require("./shadbala.js");   /* sbOpts parsed and validated with the other options */
@@ -590,7 +597,10 @@ if (want("jyotish")) {
     const tname = ti === 14 ? "Purnima" : ti === 29 ? "Amavasya" : TITHI[ti % 15];
     const kk = Math.floor(el / 6);
     const kar = kk === 0 ? "Kimstughna" : kk >= 57 ? ["Shakuni","Chatushpada","Naga"][kk - 57] : KARM[(kk - 1) % 7];
-    console.log(`Panchanga: ${VARA[new Date(date + "T12:00:00Z").getUTCDay()]} \u00B7 ${ti < 15 ? "Shukla" : "Krishna"} ${tname} \u00B7 ${NITYA[Math.floor(((sunL + moonL) % 360) / (360 / 27))]} yoga \u00B7 ${kar} karana  [vara from civil date; Vedic day is sunrise\u2192sunrise]`);
+    /* sunrise-based vara, shown only when it differs from the civil one (same backward sunrise search as shadbala.js) */
+    const civilWd = new Date(date + "T12:00:00Z").getUTCDay(), riseWd = X.sunriseWeekday(A, ut, lat, lon, clockoff);
+    const riseNote = riseWd !== null && riseWd !== civilWd ? `; sunrise-based vara: ${VARA[riseWd]}` : "";
+    console.log(`Panchanga: ${VARA[new Date(date + "T12:00:00Z").getUTCDay()]} \u00B7 ${ti < 15 ? "Shukla" : "Krishna"} ${tname} \u00B7 ${NITYA[Math.floor(((sunL + moonL) % 360) / (360 / 27))]} yoga \u00B7 ${kar} karana  [vara from civil date; Vedic day is sunrise\u2192sunrise${riseNote}]`);
     const nowD2 = asofD;
     const jt2 = (nowD2.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
     const ayanNow = 23.8570924 + (5028.796195 * jt2 + 1.1054348 * jt2 * jt2) / 3600 + A.e_tilt(A.MakeTime(nowD2)).dpsi / 3600;

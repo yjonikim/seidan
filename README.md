@@ -32,6 +32,9 @@ Engines, vendored as flat files (no CDN calls at runtime):
 | BaZi: na yin, life stages, 胎元 / 命宮 / 身宮, relations inside the chart and with the current luck pillar and year (the luck pillar turns on its real start date, birth plus the start offset, not on 1 January) | yes | yes |
 | ZWDS board, Life palace 命宫 and Body palace 身宫 marked | yes (red frame = Life, dashed frame and 身 badge = Body; Detail adds the 38 minor stars, 長生 and 博士 cycles, decade ages) | yes (`◀◀` = Life, `◀身` = Body; `--full`, `--fly DATE`) |
 | Jyotish: rasi + navamsa charts, nakshatras, vargas, chara karakas, ashtakavarga, yogas, vimshottari, panchanga, Sadhe Sati | yes | yes (no drawn charts) |
+| Jyotish: higher vargas D16, D20, D24, D27, D40, D45, D60 and the Shodashavarga Vimsopaka bala | toggle above the varga table | `--full` |
+| Jyotish: 8-karaka scheme (Rahu included, Pitrikaraka added); 7-karaka is the default | toggle | `--karakas 8` |
+| Jyotish: sunrise-based vara next to the civil weekday, shown when the two differ | yes | yes |
 | Jyotish: Shadbala (six-fold strength, all six components, lords, planetary war) | yes | yes (`--full` for sub-parts, `--sb` for convention switches) |
 | As-of date for every "today" layer | date field by the Calculate button | `--asof DATE` |
 | EN glosses for hanzi (one shared dictionary in `extras.js`; every term in the BaZi and ZWDS views) | toggle, on by default | `--gloss` (off by default) |
@@ -47,6 +50,7 @@ node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
               [--return YEAR] [--fly DATE] [--full] [--gloss] [--std-time]
               [--firdaria equal|proportional] [--firdaria-nodes middle|end]
+              [--av jhora|alt] [--sb LIST] [--karakas 7|8]
 ```
 
 `--gloss` prints an English gloss after every Chinese term in the BaZi and ZWDS
@@ -97,7 +101,22 @@ CLI and the site, so those layers print the same text in both places.
   Taurus); nakshatras are sidereal; the Chinese 宿 shown with BaZi is the
   almanac's day mansion, not a Moon position.
 - Jyotish: Lahiri ayanamsa, mean-node Rahu, whole-sign houses, 365.25-day
-  dasha year. Vargas follow Parashara (D2, D3, D4, D7, D9, D10, D12, D30).
+  dasha year. Vargas follow Parashara (D2, D3, D4, D7, D9, D10, D12, D30;
+  with `--full` or the site toggle also D16, D20, D24, D27, D40, D45, D60).
+  The higher seven are one function, `vargaSign` in `extras.js`, used by both
+  the CLI and the site, and equal PyJHora 5.0.6's traditional Parashara
+  charts (`chart_method=1`) sign for sign on 68 made-up charts and at every
+  varga boundary.
+- Vimsopaka bala: Shodashavarga weights; a planet scores 20 in its own sign,
+  otherwise 18 / 15 / 10 / 7 / 5 by its compound friendship with the sign's
+  lord, the temporary half read from the rasi chart. Equal to PyJHora's
+  Shodashavarga Vimsopaka once PyJHora is given the traditional hora and
+  Mars / Saturn as the only lords of Scorpio / Aquarius.
+- Chara karakas: seven by default. `--karakas 8` adds Rahu, measured as 30°
+  minus its degree in the sign, in the order Atma, Amatya, Bhratri, Matri,
+  Pitri, Putra, Gnati, Dara.
+- Panchanga: the vara is the civil weekday; when the last sunrise before the
+  birth fell on another day the sunrise-based vara is printed beside it.
 - Ashtakavarga: two printings of the Moon and Venus tables exist. The default
   is the set Jagannatha Hora uses; `--av alt` (or the picker on the site)
   gives the other. Both match PyJHora 5.0.5 cell for cell on the two fixture
@@ -125,13 +144,13 @@ node synastry.js --selftest  # 21 checks
 node tree.js --selftest      # 10 checks
 node blind.js --selftest     # 7 checks
 node tests-gloss.js          # 112 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
+node tests-vargas.js         # 41 checks: D16-D60, Vimsopaka, 8 karakas, sunrise vara, site against CLI
 ```
 
 ## Not built yet
 
 - Shadbala (held until it matches a reference implementation component by
   component)
-- The rest of the sixteen vargas (D16, D20, D24, D27, D40, D45, D60)
 
 ## dlr.py — Da Liu Ren board caster
 

@@ -829,6 +829,9 @@
     const k = Math.floor(el / 6);
     j.panch = {
       vara: VARA[new Date(p.date + "T12:00:00Z").getUTCDay()],
+      riseVara: (() => {   /* sunrise-based v\u0101ra, kept only when it differs from the civil one (extras.js, same search as shadbala.js) */
+        let wd = null; try { wd = window.SeidanExtras.sunriseWeekday(window.Astronomy, date, p.lat, p.lon, p.clockoff); } catch (err) { wd = null; }
+        return wd !== null && wd !== undefined && wd !== new Date(p.date + "T12:00:00Z").getUTCDay() ? VARA[wd] : ""; })(),
       tithi: `${ti < 15 ? "\u015Aukla" : "K\u1E5B\u1E63\u1E47a"} ${tname}`,
       ny: NITYA[Math.floor(((sunL + moonL) % 360) / (360 / 27))],
       kar: k === 0 ? "Ki\u1E43stughna" : k >= 57 ? ["\u015Aakuni","Chatu\u1E63pada","N\u0101ga"][k - 57] : KARM[(k - 1) % 7],
@@ -1075,6 +1078,10 @@
       D30: (odd ? [0, 10, 8, 2, 6] : [1, 5, 11, 9, 7])[[5, 10, 18, 25, 30].findIndex((e, i) => d < (odd ? e : [5, 12, 20, 25, 30][i]))],  /* trimsamsa: unequal parts ruled by Ma Sa Ju Me Ve (odd) / Ve Me Ju Sa Ma (even) */
     };
   }
+  const HIGHER_VARGA_NAMES = { 16: "\u1E62o\u1E0Da\u015B\u0101m\u015Ba", 20: "Vim\u015B\u0101m\u015Ba", 24: "Chaturvim\u015B\u0101m\u015Ba", 27: "Bh\u0101m\u015Ba",
+                               40: "Khaved\u0101m\u015Ba", 45: "Ak\u1E63aved\u0101m\u015Ba", 60: "\u1E62a\u1E63\u1E6Dyam\u015Ba" };
+  let vargaMore = false, karaka8 = false;
+  try { vargaMore = localStorage.getItem("calculador.vargaMore") === "on"; karaka8 = localStorage.getItem("calculador.karakas") === "8"; } catch (err) { /* storage blocked */ }
   function renderJyotish(j) {
     $("jyStyleBtn").textContent = `Chart style: ${jyStyle === "north" ? "North \u25C7" : "South \u25A6"}`;
     const draw = jyStyle === "north" ? northChart : southChart;
@@ -1083,7 +1090,7 @@
     const tb = $("nakTable").querySelector("tbody");
     $("panchOut").textContent =
       `Birth pa\u00F1ch\u0101\u1E45ga: ${j.panch.vara} \u00B7 ${j.panch.tithi} \u00B7 ${j.panch.ny} yoga \u00B7 ${j.panch.kar} kara\u1E47a ` +
-      `(v\u0101ra from civil date \u2014 Vedic day runs sunrise\u2192sunrise, so pre-dawn births take the previous v\u0101ra)\n` +
+      `(v\u0101ra from civil date \u2014 Vedic day runs sunrise\u2192sunrise, so pre-dawn births take the previous v\u0101ra${j.panch.riseVara ? `; sunrise-based v\u0101ra: ${j.panch.riseVara}` : ""})\n` +
       `S\u0101\u1E0Dhe S\u0101t\u012B ${asOfLabel()}: transit Saturn in ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon \u2192 ${j.unborn ? unbornNote() + ", no phase applies" : j.sadhe.phase}`;
     tb.innerHTML = "";
     for (const g2 of j.grahas) {
@@ -1101,8 +1108,20 @@
       VARGA_ORDER.map(v => `<th>${v}</th>`).join("") + `</tr></thead><tbody>`;
     for (const g2 of j.grahas) { const v = vargaSigns(g2.lon);
       vh += `<tr><td>${g2.body}${v.D1 === v.D9 ? ' <span class="rx">vargottama</span>' : ""}</td>` + VARGA_ORDER.map(k => `<td>${RASI3[v[k]]}</td>`).join("") + `</tr>`; }
-    $("vargaOut").innerHTML = vh + `</tbody></table>`;
-    try { $("karakaOut").textContent = window.SeidanExtras.charaKarakas(j.grahas).join("\n"); } catch (err) { $("karakaOut").textContent = ""; }
+    vh += `</tbody></table>`;
+    $("vargaMoreBtn").textContent = `Higher vargas (D16\u2013D60): ${vargaMore ? "on" : "off"}`;
+    $("karakaBtn").textContent = `Chara k\u0101rakas: ${karaka8 ? "8 (with R\u0101hu)" : "7"}`;
+    if (vargaMore) {   /* higher vargas D16 to D60; the math lives in extras.js (vargaSign), shared with chart.js --full */
+      try {
+        const XV = window.SeidanExtras;
+        vh += `<p class="bazimeta">Higher vargas (Parashara): ${XV.HIGHER_VARGAS.map(D => `D${D} ${HIGHER_VARGA_NAMES[D]}`).join(" \u00B7 ")}</p>` +
+          `<div class="vargawrap"><table id="vargaHiTable"><thead><tr><th>Graha</th>` + XV.HIGHER_VARGAS.map(D => `<th title="${HIGHER_VARGA_NAMES[D]}">D${D}</th>`).join("") + `</tr></thead><tbody>`;
+        for (const g2 of j.grahas) vh += `<tr><td>${g2.body}</td>` + XV.HIGHER_VARGAS.map(D => `<td>${RASI3[XV.vargaSign(g2.lon, D)]}</td>`).join("") + `</tr>`;
+        vh += `</tbody></table></div><p class="bazimeta" id="vimsopakaOut">${XV.vimsopakaLine(j.grahas)} <span style="color:var(--ink-faded)">(own sign 20, else by compound friendship with the sign lord)</span></p>`;
+      } catch (err) { /* older cached extras.js: leave the base table alone */ }
+    }
+    $("vargaOut").innerHTML = vh;
+    try { $("karakaOut").textContent = window.SeidanExtras.charaKarakas(j.grahas, karaka8 ? 8 : 7).join("\n"); } catch (err) { $("karakaOut").textContent = ""; }
     try { $("avOut").textContent = window.SeidanExtras.ashtakavarga(j.grahas, $("avVariant").value).join("\n"); } catch (err) { $("avOut").textContent = ""; }
     try { $("sbOut").textContent = window.SeidanShadbala.report(window.Astronomy, j.sbIn, {}, true).join("\n"); } catch (err) { $("sbOut").textContent = ""; }
     let yh = `<p class="bazimeta">Yogas \u2014 mechanical detection (presence, not strength); Moon ${j.waxing ? "waxing" : "waning"}, benefics: ${j.benefics.join(", ")}${j.mercAfflicted ? " (Mercury counted malefic: shares sign with a malefic)" : ""}:</p>`;
@@ -1221,6 +1240,8 @@
     $(id).value = localStorage.getItem(key) || dflt;
     $(id).addEventListener("change", () => { localStorage.setItem(key, $(id).value); calculate(); });
   }
+  $("vargaMoreBtn").addEventListener("click", () => { vargaMore = !vargaMore; try { localStorage.setItem("calculador.vargaMore", vargaMore ? "on" : "off"); } catch (err) { /* storage blocked */ } calculate(); });
+  $("karakaBtn").addEventListener("click", () => { karaka8 = !karaka8; try { localStorage.setItem("calculador.karakas", karaka8 ? "8" : "7"); } catch (err) { /* storage blocked */ } calculate(); });
   $("asofDate").addEventListener("change", renderMansion);
   $("asofDate").addEventListener("change", calculate);
   $("zwDetailBtn").addEventListener("click", () => {

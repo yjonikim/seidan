@@ -15,7 +15,10 @@
    BaZi extras         Na yin, the day master's twelve life stages, conception pillar and the
                        two palaces come straight from lunar-javascript. Relations use the same
                        tables as synastry.js. "Now" = the as-of date.
-   Chara karakas       Seven-karaka scheme (Sun..Saturn), ranked by degree within the sign.
+   Chara karakas       Seven-karaka scheme (Sun..Saturn), ranked by degree within the sign;
+                       eight-karaka scheme (with Rahu and Pitrikaraka) on request.
+   Higher vargas       D16 D20 D24 D27 D40 D45 D60 by the traditional Parashara rules (vargaSign).
+   Vimsopaka bala      Shodashavarga weights; own sign 20, else compound relationship with the lord.
    Progressed angles   Default: progressed MC = natal MC + solar arc in longitude (progressed Sun
                        minus natal Sun; "solar arc MC", the Solar Fire default); the progressed
                        Ascendant is the degree rising under that MC at the birth latitude.
@@ -508,14 +511,126 @@ function ashtakavarga(grahas, variant) {     /* grahas: [{ body, lon (sidereal) 
   return L;
 }
 
-/* ---------------- Jaimini chara karakas ---------------- */
-function charaKarakas(grahas) {     /* grahas: [{ body, lon (sidereal) }] */
+/* ---------------- Jaimini chara karakas ----------------
+   scheme 7 (default): Sun..Saturn ranked by degree within the sign, highest first:
+     Atma, Amatya, Bhratri, Matri, Putra, Gnati, Dara.
+   scheme 8: Rahu joins, measured backwards (30 minus its degree in the sign), and Pitrikaraka is
+     inserted between Matri and Putra: Atma, Amatya, Bhratri, Matri, Pitri, Putra, Gnati, Dara
+     (the Parashari eight-karaka order; PyJHora chara_karakas method 1). */
+function charaKarakaOrder(grahas, scheme) {   /* -> [{ body, deg }] highest first; deg is the ranking measure */
+  const seven = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
+  return grahas.filter(g => seven.includes(g.body) || (scheme === 8 && g.body === "Rahu"))
+    .map(g => ({ body: g.body, deg: g.body === "Rahu" ? 30 - (g.lon % 30) : g.lon % 30 })).sort((a, b) => b.deg - a.deg);
+}
+function charaKarakas(grahas, scheme) {     /* grahas: [{ body, lon (sidereal) }]; scheme 7 (default) or 8 */
   const K = ["Atmakaraka (self)", "Amatyakaraka (career)", "Bhratrikaraka (siblings)", "Matrikaraka (mother)", "Putrakaraka (children)", "Gnatikaraka (rivals)", "Darakaraka (partner)"];
+  if (scheme === 8) {
+    const K8 = K.slice(0, 4).concat("Pitrikaraka (father)", K.slice(4));
+    return ["Chara karakas (8-karaka scheme, by degree within the sign; Rahu counted as 30° minus its degree): " +
+      charaKarakaOrder(grahas, 8).map((g, i) => `${K8[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
+  }
   const seven = grahas.filter(g => ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"].includes(g.body))
     .map(g => ({ body: g.body, deg: g.lon % 30 })).sort((a, b) => b.deg - a.deg);
   return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
 }
 
-const API = { GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+/* ---------------- higher vargas D16-D60 (traditional Parashara, BPHS ch. 6) ----------------
+   vargaSign(L, D): sign index 0-11 of sidereal longitude L in division D. The sign is cut into D equal
+   parts; the count starts from
+     D16 Shodasamsa       Aries for movable signs, Leo for fixed, Sagittarius for dual
+     D20 Vimsamsa         Aries for movable, Sagittarius for fixed, Leo for dual
+     D24 Chaturvimsamsa   Leo for odd signs, Cancer for even (both counted forward)
+     D27 Bhamsa           Aries for fire, Cancer for earth, Libra for air, Capricorn for water
+     D40 Khavedamsa       Aries for odd, Libra for even
+     D45 Akshavedamsa     Aries for movable, Leo for fixed, Sagittarius for dual
+     D60 Shashtiamsa      the sign itself
+   Same edge rule as the D1-D30 code in chart.js / app.js (1e-9 guard, last part closed at 30). */
+const HIGHER_VARGAS = [16, 20, 24, 27, 40, 45, 60];
+const VARGA_NAMES = { 16: "Shodasamsa", 20: "Vimsamsa", 24: "Chaturvimsamsa", 27: "Bhamsa", 40: "Khavedamsa", 45: "Akshavedamsa", 60: "Shashtiamsa" };
+function vargaSign(L, D) {
+  L = n360(L);
+  const s = Math.min(11, Math.floor(L / 30)), d = L - s * 30, odd = s % 2 === 0, mode = s % 3;   /* mode 0 movable, 1 fixed, 2 dual */
+  const k = Math.min(D - 1, Math.floor(d / (30 / D) + 1e-9));
+  let base;
+  switch (D) {
+    /* D1-D30 repeat the rules of vargaSigns in chart.js / app.js (which still print the default table) so that
+       Vimsopaka can read all sixteen from one place; tests-vargas.js holds the two to the same answers */
+    case 1: return s;
+    case 2: return (d < 15) === odd ? 4 : 3;
+    case 3: return (s + 4 * k) % 12;
+    case 4: return (s + 3 * k) % 12;
+    case 7: base = s + (odd ? 0 : 6); break;
+    case 9: return Math.floor(L / (10 / 3)) % 12;
+    case 10: base = s + (odd ? 0 : 8); break;
+    case 12: base = s; break;
+    case 30: return (odd ? [0, 10, 8, 2, 6] : [1, 5, 11, 9, 7])[[5, 10, 18, 25, 30].findIndex((e, i) => d < (odd ? e : [5, 12, 20, 25, 30][i]))];
+    case 16: case 45: base = [0, 4, 8][mode]; break;
+    case 20: base = [0, 8, 4][mode]; break;
+    case 24: base = odd ? 4 : 3; break;
+    case 27: base = [0, 3, 6, 9][s % 4]; break;
+    case 40: base = odd ? 0 : 6; break;
+    case 60: base = s; break;
+    default: throw new Error("vargaSign: unsupported division D" + D);
+  }
+  return (base + k) % 12;
+}
+/* text block for the CLI (--full) and the site: one row per graha, one column per higher varga */
+function higherVargaLines(grahas, rasi3) {
+  const L = [`Vargas D16-D60 (Parashara): ${HIGHER_VARGAS.map(D => ("D" + D).padEnd(4)).join(" ")}`];
+  for (const g of grahas) L.push(`  ${g.body.padEnd(25)} ${HIGHER_VARGAS.map(D => rasi3[vargaSign(g.lon, D)].padEnd(4)).join(" ")}`.trimEnd());
+  return L;
+}
+
+/* ---------------- Vimsopaka bala (Shodashavarga) ----------------
+   BPHS 20-point dignity score over the sixteen vargas, weights D1 3.5, D2 1, D3 1, D4 0.5, D7 0.5, D9 3, D10 0.5,
+   D12 0.5, D16 2, D20 0.5, D24 0.5, D27 0.5, D30 1, D40 0.5, D45 0.5, D60 4 (= 20). In each varga the planet
+   scores 20 in its own sign, otherwise by its compound relationship with the sign's lord: great friend 18,
+   friend 15, neutral 10, enemy 7, great enemy 5. Compound = natural friendship + temporary friendship, the
+   temporary one read from the rasi chart (lord in the 2nd, 3rd, 4th, 10th, 11th or 12th sign from the planet
+   = friend) and used for every varga. Exaltation and moolatrikona get no score of their own; Scorpio and
+   Aquarius are lorded by Mars and Saturn only. This is PyJHora's vimsopaka_shodhasavarga_of_planets with the
+   traditional hora for D2 and the node co-lords switched off. Sun..Saturn only. */
+const VIMSOPAKA_W = { 1: 3.5, 2: 1, 3: 1, 4: 0.5, 7: 0.5, 9: 3, 10: 0.5, 12: 0.5, 16: 2, 20: 0.5, 24: 0.5, 27: 0.5, 30: 1, 40: 0.5, 45: 0.5, 60: 4 };
+const NAT_FRIEND = { Sun: ["Moon", "Mars", "Jupiter"], Moon: ["Sun", "Mercury"], Mars: ["Sun", "Moon", "Jupiter"], Mercury: ["Sun", "Venus"],
+                     Jupiter: ["Sun", "Moon", "Mars"], Venus: ["Mercury", "Saturn"], Saturn: ["Mercury", "Venus"] };
+const NAT_ENEMY = { Sun: ["Venus", "Saturn"], Moon: [], Mars: ["Mercury"], Mercury: ["Moon"], Jupiter: ["Mercury", "Venus"],
+                    Venus: ["Sun", "Moon"], Saturn: ["Sun", "Moon", "Mars"] };
+function vimsopaka(grahas) {     /* grahas: [{ body, lon (sidereal) }] -> { Sun: score, ... } out of 20 */
+  const P7 = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"], lon = {}, out = {};
+  for (const g of grahas) lon[g.body] = g.lon;
+  const rasi = (b) => vargaSign(lon[b], 1);
+  for (const p of P7) {
+    let sum = 0;
+    for (const D of Object.keys(VIMSOPAKA_W).map(Number)) {
+      const lord = DOMICILE[vargaSign(lon[p], D)];
+      let pts = 20;
+      if (lord !== p) {
+        const tempFriend = [1, 2, 3, 9, 10, 11].includes((rasi(lord) - rasi(p) + 12) % 12);
+        const nat = NAT_FRIEND[p].includes(lord) ? 1 : NAT_ENEMY[p].includes(lord) ? -1 : 0;
+        pts = { 2: 18, 1: 15, 0: 10, "-1": 7, "-2": 5 }[nat + (tempFriend ? 1 : -1)];
+      }
+      sum += VIMSOPAKA_W[D] * pts / 20;
+    }
+    out[p] = sum;
+  }
+  return out;
+}
+function vimsopakaLine(grahas) {
+  const v = vimsopaka(grahas);
+  return "Vimsopaka bala (Shodashavarga, out of 20): " + Object.keys(v).map(p => `${p} ${v[p].toFixed(2)}`).join(" \u00B7 ");
+}
+
+/* ---------------- sunrise-based weekday (vara) ----------------
+   The Vedic day runs sunrise to sunrise. Same search as shadbala.js: the last sunrise at or before the
+   birth, and the weekday of that sunrise on the birth clock. Returns 0 (Sunday) .. 6, or null where the
+   Sun does not rise. */
+function sunriseWeekday(A, ut, lat, lon, clockoff) {
+  try {
+    const rise = A.SearchRiseSet(A.Body.Sun, new A.Observer(lat, lon, 0), +1, ut, -2).date;
+    return new Date(rise.getTime() + clockoff * 3600e3).getUTCDay();
+  } catch (e) { return null; }
+}
+
+const API = { charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

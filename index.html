@@ -139,6 +139,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 .jycharts{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.6rem 0 1rem}
 #nakTable{margin-bottom:.6rem}
 @media (max-width:480px){.jycharts{grid-template-columns:1fr}}
+.vargawrap{overflow-x:auto;max-width:100%}
 @media (max-width:480px){
   body{padding:.7rem}
   nav button{font-size:.78rem;padding:.45rem .1rem}
@@ -270,6 +271,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
     <thead><tr><th>Graha</th><th>Sidereal</th><th>Bhāva</th><th>Nakshatra (pada)</th><th>Lord</th><th>D9</th><th>Dignity</th></tr></thead>
     <tbody></tbody>
   </table>
+  <div class="btnrow" style="margin-top:.6rem"><button id="vargaMoreBtn">Higher vargas (D16–D60): off</button><button id="karakaBtn">Chara kārakas: 7</button></div>
   <div id="vargaOut"></div>
   <p class="bazimeta" id="karakaOut"></p>
   <div class="btnrow" style="align-items:end;margin-top:.2rem"><div><label for="avVariant">Ashtakavarga tables (Moon and Venus differ between printings)</label>
@@ -320,8 +322,8 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 <script src="lunar.js"></script>
 <script src="iztro.min.js"></script>
 <script src="synastry.js?v=4"></script>
-<script src="extras.js?v=7"></script>
+<script src="extras.js?v=8"></script>
 <script src="shadbala.js?v=3"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
