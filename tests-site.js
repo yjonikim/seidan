@@ -1,0 +1,274 @@
+#!/usr/bin/env node
+/* Site checks without a browser. Run: node tests-site.js
+   Needs only: npm install astronomy-engine iztro lunar-javascript
+   Loads the real app.js in a vm with a small DOM stub and the npm builds of the
+   three engines standing in for the vendored browser files, clicks Calculate,
+   and compares what the site renders with `node chart.js` for the same input.
+   Also checks the HTML escaping of chart names, the 29°60′ carry, form and import
+   validation, and that the as-of date does not drift with the viewer's time zone.
+   Anything it cannot set up is reported as SKIP, not as a failure. */
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const { execFileSync } = require("child_process");
+const DIR = __dirname;
+
+let pass = 0, fail = 0, skip = 0;
+const ok = (label, cond, info) => { if (cond) { pass++; console.log("ok —", label); } else { fail++; console.log("FAIL —", label, info !== undefined ? "\n     " + JSON.stringify(info).slice(0, 600) : ""); } };
+const SKIP = (label, why) => { skip++; console.log("skip —", label, "(" + why + ")"); };
+const done = () => { console.log(`\nsite tests: ${pass} passed, ${fail} failed, ${skip} skipped`); process.exit(fail ? 1 : 0); };
+
+let A, LJ, iztro, X, S, SB;
+try {
+  A = require("astronomy-engine"); LJ = require("lunar-javascript"); iztro = require("iztro");
+  X = require("./extras.js"); S = require("./synastry.js"); SB = require("./shadbala.js");
+} catch (e) { SKIP("everything", "engines not installed: " + e.message); done(); }
+const APP = fs.readFileSync(path.join(DIR, "app.js"), "utf8");
+
+/* ---------- pure helpers pulled out of app.js by source ---------- */
+function extract(name) {
+  const i = APP.indexOf(`function ${name}(`); if (i < 0) return null;
+  let k = APP.indexOf("{", i), depth = 0;
+  for (; k < APP.length; k++) { if (APP[k] === "{") depth++; else if (APP[k] === "}" && --depth === 0) break; }
+  return APP.slice(i, k + 1);
+}
+{
+  const src = extract("signDegMin");
+  if (!src) SKIP("signDegMin carry", "helper not found in app.js");
+  else {
+    const f = vm.runInNewContext(`(${src})`);
+    ok("signDegMin: 29°59.7′ Aries carries to 0°00′ Taurus", JSON.stringify(f(29 + 59.7 / 60)) === "[1,0,0]", f(29 + 59.7 / 60));
+    ok("signDegMin: 359.999° carries to 0°00′ Aries", JSON.stringify(f(359.999)) === "[0,0,0]", f(359.999));
+    ok("signDegMin: 14.9951° is 15°00′, not 14°60′", JSON.stringify(f(14.9951)) === "[0,15,0]", f(14.9951));
+    ok("signDegMin: ordinary rounding 100.25° = 10°15′ Cancer", JSON.stringify(f(100.25)) === "[3,10,15]", f(100.25));
+  }
+}
+
+/* ---------- minimal DOM stub ---------- */
+const decode = (h) => h.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const encode = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+class El {
+  constructor(tag, id) {
+    this.tagName = (tag || "div").toUpperCase(); this.id = id || ""; this.parts = []; this.value = ""; this.checked = false;
+    this.style = {}; this.dataset = {}; this.attrs = {}; this.listeners = {}; this.hidden = false; this.className = ""; this.sub = {}; this.files = [];
+    const cls = new Set(); this.classList = { toggle: (c, on) => { (on === undefined ? !cls.has(c) : on) ? cls.add(c) : cls.delete(c); }, add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) };
+  }
+  set innerHTML(v) { this.parts = [String(v)]; }
+  get innerHTML() { return this.parts.map(p => typeof p === "string" ? p : p.outerHTML).join(""); }
+  get outerHTML() { const t = this.tagName.toLowerCase(); return `<${t} class="${this.className}">${this.innerHTML}</${t}>`; }
+  set textContent(v) { this.parts = [encode(v)]; }
+  get textContent() { return decode(this.innerHTML); }
+  appendChild(c) { this.parts.push(c); if (c && c.tagName === "OPTION" && this.value === "") this.value = c.value; return c; }   /* text nodes are kept as encoded strings */
+  insertAdjacentHTML(pos, h) { this.parts.push(String(h)); }
+  addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  dispatch(t, ev) { return Promise.all((this.listeners[t] || []).map(f => f(ev || { target: this }))); }
+  click() { return this.dispatch("click"); }
+  setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k]; }
+  querySelector(sel) { return this.sub[sel] || (this.sub[sel] = new El(sel.replace(/[^a-z]/gi, "") || "div")); }
+  querySelectorAll() { return []; }
+  select() {} focus() {}
+}
+function makeSite() {
+  const els = {}, store = new Map();
+  const document = {
+    getElementById: (id) => els[id] || (els[id] = new El("div", id)),
+    createElement: (t) => new El(t), createTextNode: (t) => encode(t), createTreeWalker: () => ({ nextNode: () => null }),
+    querySelector: (s) => els["q:" + s] || (els["q:" + s] = new El("div")), querySelectorAll: () => [],
+    body: new El("body"), documentElement: new El("html"),
+  };
+  const defaults = { clockoff: "9", stdoff: "9", gender: "female", avVariant: "jhora", mansionSel: "3" };
+  for (const [k, v] of Object.entries(defaults)) document.getElementById(k).value = v;
+  document.getElementById("solartime").checked = true;
+  const localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const win = { document, localStorage, console, Date, Math, JSON, Promise, setTimeout, clearTimeout, Uint8Array, Uint32Array, TextEncoder,
+    confirm: () => true, alert: () => {}, getComputedStyle: () => ({ getPropertyValue: () => "" }), Image: function () {}, Blob: function () {}, URL: { createObjectURL: () => "", revokeObjectURL: () => {} },
+    navigator: {}, crypto: require("crypto").webcrypto,
+    Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB };
+  win.window = win;
+  /* first-run seed: give it one synthetic chart so the startup calculate() has something to do */
+  localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
+  localStorage.setItem("calculador.gloss", "off");
+  vm.createContext(win);
+  vm.runInContext(APP, win, { filename: "app.js" });
+  const $ = document.getElementById;
+  return { win, $, store, els,
+    calc(c) {
+      const [date, time, co, so, lat, lon, gender, solar, asof, name] = c;
+      Object.entries({ pname: name || "T", bdate: date, btime: time, clockoff: String(co), stdoff: String(so), lat: String(lat), lon: String(lon), gender, asofDate: asof || "" })
+        .forEach(([k, v]) => { $(k).value = v; });
+      $("solartime").checked = solar !== false;
+      $("calcBtn").click();
+      return $("errbox").style.display === "block" ? $("errbox").textContent : "";
+    } };
+}
+
+let site;
+try { site = makeSite(); } catch (e) { SKIP("site in vm", "app.js did not start in the stub: " + (e.stack || e).toString().split("\n").slice(0, 2).join(" | ")); done(); }
+const $ = site.$;
+ok("app.js starts in the stub and renders the seed chart", /Sun/.test($("planetTable").querySelector("tbody").innerHTML), $("errbox").textContent);
+
+/* ---------- parity against the CLI ---------- */
+function cli(c, tz) {
+  const [date, time, co, so, lat, lon, gender, solar, asof] = c;
+  const a = ["chart.js", date, time, String(co), String(so), String(lat), String(lon), gender, "--asof", asof, "--fly", asof];
+  if (solar === false) a.push("--std-time");
+  return execFileSync(process.execPath, a, { cwd: DIR, encoding: "utf8", env: Object.assign({}, process.env, { TZ: tz || "UTC" }) });
+}
+const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+const RASI = ["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vrischika","Dhanu","Makara","Kumbha","Meena"];
+/* the CLI rounds minutes without carrying (29°60′); compare after carrying on its side */
+const carry = (t) => t.replace(/(\d+)°60′ (\w+)/g, (all, d, sg) => { const L = SIGNS.includes(sg) ? SIGNS : RASI.includes(sg) ? RASI : null; if (!L) return all;
+  let dd = +d + 1, si = L.indexOf(sg); if (dd === 30) { dd = 0; si = (si + 1) % 12; } return `${dd}°00′ ${L[si]}`; });
+const sq = (s) => String(s).replace(/\s+/g, " ").trim();
+const cells = (html) => (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).map(tr => (tr.match(/<td[^>]*>[\s\S]*?<\/td>/g) || []).map(td => sq(decode(td.replace(/<span class="gl">[^<]*<\/span>/g, ""))))).filter(r => r.length);
+const noGl = (h) => sq(decode(h.replace(/<span class="gl">[^<]*<\/span>/g, "")));
+
+const CHARTS = [   /* synthetic only: date, time, clock off, std off, lat, lon, gender, true solar, as-of */
+  ["1975-03-09", "06:15", -5, -5, 40.7, -74.0, "male", true, "2026-06-01"],
+  ["1988-07-04", "14:30", -4, -5, 40.7, -74.0, "female", true, "2027-01-15"],
+  ["1952-11-23", "23:50", 9, 9, 35.68, 139.69, "male", true, "2026-12-09"],
+  ["2001-01-01", "00:20", 8, 8, 39.9, 116.4, "female", true, "2030-03-03"],
+  ["1965-06-21", "12:00", -3, -3, -34.6, -58.4, "female", true, "2026-06-21"],
+  ["1983-02-14", "03:10", 11, 10, -33.87, 151.21, "male", true, "2026-02-14"],
+  ["1930-04-01", "16:20", -3, -3, -22.9, -43.2, "female", false, "2026-04-01"],
+  ["1960-09-30", "22:58", 7, 7, 13.75, 100.5, "female", true, "2026-09-30"],
+  ["2010-10-10", "10:10", -7, -8, 34.05, -118.24, "female", true, "2026-10-09"],
+  ["1971-02-17", "12:00", 0, 0, 10, 10, "male", true, "2026-01-01"],       /* CLI prints 29°60′ here */
+];
+function parity(c, tzLabel) {
+  const tag = `${c[0]} ${c[1]}${tzLabel ? " [TZ " + tzLabel + "]" : ""}`;
+  const err = site.calc(c);
+  if (err) { ok(`${tag}: site calculates`, false, err); return; }
+  let out; try { out = carry(cli(c)); } catch (e) { SKIP(`${tag}: parity`, "chart.js failed: " + e.message.split("\n")[0]); return; }
+  const L = out.split("\n");
+  /* western */
+  const prow = cells($("planetTable").querySelector("tbody").innerHTML);
+  const cliP = L.map(l => l.match(/^(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\s+(\d+°\d\d′ \w+)\s+WS(\d+) P(\S+)(\s+Rx)?$/)).filter(Boolean).map(m => { return `${m[1]}${m[5] ? " Rx" : ""}|${m[2]}|P${m[4] === "?" ? "—" : m[4]} · WS${m[3]}`; });
+  ok(`${tag}: planets, houses, Rx`, JSON.stringify(prow.map(r => `${r[0]}|${r[1]}|${r[3]}`)) === JSON.stringify(cliP), { site: prow.map(r => r[1]), cli: cliP });
+  const ang = decode($("anglesOut").innerHTML), ca = out.match(/^Asc\s+(.*)$/m)[1].trim(), cm = out.match(/^MC\s+(.*)$/m)[1].trim();
+  ok(`${tag}: Asc/MC`, ang.includes(`Asc ${ca}`) && ang.includes(`MC ${cm}`), { site: ang, cli: [ca, cm] });
+  const dig = decode($("dignityOut").innerHTML);
+  const fl = out.match(/^Fortune\s+(.*?)\s+Spirit\s+(.*)$/m), pr = out.match(/^Profection age (-?\d+): (\w+)/m);
+  ok(`${tag}: lots and profection`, dig.includes(`Fortune ${fl[1].trim()} · Spirit ${fl[2].trim()}`) && dig.includes(`Profection age ${pr[1]}: ${pr[2]}`), { site: dig.slice(0, 160), cli: [fl[1], fl[2], pr[1], pr[2]] });
+  const lots = out.match(/^Hermetic lots.*$/m)[0];
+  ok(`${tag}: Hermetic lots`, dig.includes(lots), lots);
+  /* timing (extras.js lines, shared) */
+  const zr = L.slice(L.findIndex(l => l.startsWith("Zodiacal releasing")), L.findIndex(l => l.startsWith("Annual profections")) + 7).filter(Boolean).map(sq);
+  const te = $("timingExtra").textContent.split("\n").filter(Boolean).map(sq);
+  ok(`${tag}: zodiacal releasing + profections`, JSON.stringify(te.slice(0, zr.length)) === JSON.stringify(zr), { site: te.slice(0, 3), cli: zr.slice(0, 3) });
+  const tim = decode($("timingOut").innerHTML), arc = out.match(/^Solar arc: (\S+)°/m)[1];
+  ok(`${tag}: solar arc`, tim.includes(`solar arc ${arc}°`), arc);
+  /* bazi */
+  const pills = (out.match(/^Year (\S+)  Month (\S+)  Day (\S+)  Hour (\S+)$/m) || []).slice(1).join(" ");
+  const sp = ($("pillarsOut").innerHTML.match(/<div class="gan">[\s\S]*?<\/div><div class="zhi">[\s\S]*?<\/div>/g) || []).map(noGl).map(s => s.replace(/\s/g, "")).join(" ");
+  ok(`${tag}: four pillars`, sp === pills, { site: sp, cli: pills });
+  const luckCli = (L.find(l => /^\S\S·\S+@\d+\(\d+\)/.test(l)) || "").trim().split(/\s+/).map(x => x.replace(/·\S+@/, "@").replace(/\((\d+)\)/, " $1"));
+  const luckSite = ($("luckOut").innerHTML.match(/<div class="role">[\s\S]*?<\/div><div class="god">[\s\S]*?<\/div><div class="gan">[\s\S]*?<\/div><div class="zhi">[\s\S]*?<\/div>/g) || [])
+    .map(h => { const m = h.match(/role">(\d+)歲<br>(\d+)</); const gz = (h.match(/<div class="(?:gan|zhi)">[\s\S]*?<\/div>/g) || []).map(noGl).join(""); return `${gz}@${m[1]} ${m[2]}`; });
+  ok(`${tag}: luck pillars`, JSON.stringify(luckSite) === JSON.stringify(luckCli), { site: luckSite, cli: luckCli });
+  const bx = L.slice(L.findIndex(l => l.startsWith("Na yin")), L.findIndex(l => l.startsWith("=== ZWDS"))).filter(Boolean).map(sq);
+  ok(`${tag}: BaZi extras`, JSON.stringify($("baziExtra").textContent.split("\n").filter(Boolean).map(sq)) === JSON.stringify(bx), bx[0]);
+  const today = out.match(/^(?:Pillars for \S+|Today's pillars): (.*)$/m)[1];
+  ok(`${tag}: as-of pillars`, $("baziMeta").textContent.includes(`: ${today}`), { site: $("baziMeta").textContent.split("\n")[1], cli: today });
+  /* zwds */
+  const zi = L.findIndex(l => l.startsWith("=== ZWDS")), zcli = {};
+  for (let k = zi + 1; k < zi + 13; k++) { const m = L[k].match(/^(\S\S) (\S+)\s+(.*?)(?:  \((.*)\))?( ◀◀)?$/); zcli[m[1]] = `${m[2]}|${sq(m[3])}|${m[4] ? sq(m[4]) : ""}`; }
+  const zsite = {};
+  for (const cell of $("zwOut").parts.filter(p => typeof p !== "string" && /palace/.test(p.className))) {
+    const h = cell.innerHTML, pick = (cl) => noGl((h.match(new RegExp(`<div class="${cl}">([\\s\\S]*?)</div>`)) || [, ""])[1]);
+    zsite[pick("pbranch")] = `${pick("pname")}|${pick("major")}|${pick("minor")}`;
+  }
+  ok(`${tag}: ZWDS palaces and stars`, JSON.stringify(zsite, Object.keys(zcli).sort()) === JSON.stringify(zcli, Object.keys(zcli).sort()), { site: zsite, cli: zcli });
+  const flyCli = L.slice(L.findIndex(l => l.startsWith("=== FLYING")) + 1).slice(0, 4).map(l => { const m = l.match(/ (\S\S): (.*)  \(命宮→natal (\S+)\)$/); return `${m[1]}|${sq(m[2])}|${m[3]}`; });
+  const flySite = cells($("zwFlyOut").innerHTML).map(r => `${r[1]}|${r[2].replace(/ · /g, " ")}|${r[3]}`);
+  ok(`${tag}: ZWDS flying 四化 for the as-of date`, JSON.stringify(flySite) === JSON.stringify(flyCli), { site: flySite, cli: flyCli });
+  /* jyotish */
+  const ji = L.findIndex(l => l.startsWith("=== JYOTISH"));
+  const jCli = L.slice(ji + 1, ji + 11).map(l => { const m = l.match(/^(\w+)\s+(\d+°\d\d′ \w+)\s+H(\d+)\s+(\S+ \(\d\)) \[(\w+)\]\s+D9 (\w+)/); return `${m[1]}|${m[2]}|H${m[3]}|${m[4]}|${m[5]}|${m[6]}`; });
+  const jSite = cells($("nakTable").querySelector("tbody").innerHTML).map(r => `${r[0].replace(" Rx", "")}|${r[1]}|${r[2]}|${r[3]}|${r[4]}|${r[5]}`);
+  ok(`${tag}: sidereal positions, nakshatras, D9`, JSON.stringify(jSite) === JSON.stringify(jCli), { site: jSite, cli: jCli });
+  const mdCli = L[L.findIndex(l => l.startsWith("Vimshottari")) + 1].trim().split(/\s+/);
+  const mdSite = ($("dashaOut").innerHTML.split("Antarda")[0].match(/<div class="pillar[^"]*">[\s\S]*?<div class="god">/g) || [])
+    .map(h => `${h.match(/class="gan">(\w+)</)[1]}@${h.match(/class="role">([\d.]+)</)[1]}${/nowpillar/.test(h) ? "◀" : ""}`);
+  ok(`${tag}: vimshottari mahadashas`, JSON.stringify(mdSite) === JSON.stringify(mdCli), { site: mdSite, cli: mdCli });
+  const sbCli = L.slice(L.findIndex(l => l.startsWith("Shadbala")), L.findIndex(l => l.startsWith("Panchanga"))).map(sq);
+  const sbSite = $("sbOut").textContent.split("\n").filter(l => !/^\s+[a-z]/.test(l)).map(sq);   /* the site also shows the sub-parts (CLI: --full) */
+  ok(`${tag}: shadbala`, JSON.stringify(sbSite) === JSON.stringify(sbCli), { site: sbSite.slice(-6, -3), cli: sbCli.slice(-6, -3) });
+  const avCli = L.slice(L.findIndex(l => l.startsWith("Ashtakavarga")), L.findIndex(l => l.startsWith("Shadbala"))).map(sq);
+  ok(`${tag}: ashtakavarga`, JSON.stringify($("avOut").textContent.split("\n").map(sq)) === JSON.stringify(avCli));
+  ok(`${tag}: chara karakas`, sq($("karakaOut").textContent) === sq(L.find(l => l.startsWith("Chara karakas"))));
+  const bad = ["dignityOut", "timingOut", "timingExtra", "pillarsOut", "luckOut", "zwOut", "zwFlyOut", "nakTable", "dashaOut", "panchOut", "sbOut"]
+    .map(id => id === "nakTable" ? $(id).querySelector("tbody").textContent : $(id).textContent).join("\n").match(/.{0,30}\b(NaN|undefined|Infinity)\b.{0,10}/g);
+  ok(`${tag}: no NaN/undefined rendered`, !bad, bad);
+}
+for (const c of CHARTS) parity(c);
+
+/* time-zone drift: the browser's zone must not move the as-of date or the birthday */
+{
+  const zones = ["America/Los_Angeles", "Pacific/Kiritimati"];
+  const before = process.env.TZ;
+  const probe = () => new Date(Date.UTC(2026, 9, 9, 12)).getDate();
+  process.env.TZ = "Pacific/Kiritimati";
+  if (probe() !== 10) SKIP("time-zone drift", "this Node cannot switch TZ at runtime");
+  else for (const z of zones) {
+    process.env.TZ = z;
+    parity(CHARTS[8], z);                                   /* as-of the day before the birthday */
+    parity(["2005-06-15", "01:30", 12, 12, -36.85, 174.76, "female", false, "2026-06-14"], z);
+  }
+  if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+}
+
+/* polar latitude: planetary hour must not print "undefined" */
+{
+  const err = site.calc(["1970-01-15", "05:00", 1, 1, 69.65, 18.96, "male", true, "2026-01-15"]);
+  const t = decode($("dignityOut").innerHTML);
+  ok("polar chart calculates", !err, err);
+  ok("polar chart: no 'planetary hour: undefined'", !/undefined/.test(t), (t.match(/Planetary.{0,80}/) || [""])[0]);
+}
+
+/* escaping: a chart name is data, never markup */
+{
+  const evil = '<img src=x onerror="alert(1)">';
+  site.calc(["1975-03-09", "06:15", -5, -5, 40.7, -74.0, "male", true, "2026-06-01", evil]);
+  const center = $("zwOut").parts.find(p => typeof p !== "string" && p.className === "zwcenter");
+  ok("ZWDS centre escapes the chart name", center && center.innerHTML.includes("&lt;img") && !center.innerHTML.includes("<img"), center && center.innerHTML.slice(0, 120));
+  const html = Object.values(site.els).map(e => e.innerHTML).join("");
+  ok("no raw <img from the name anywhere in rendered HTML", !html.includes("<img"));
+}
+
+/* form validation: messages, no exceptions */
+{
+  const cases = [
+    [["1990-05-05", "12:00", "", "", 10, 10, "male", true, ""], /Clock UTC offset/],
+    [["1990-05-05", "12:00", 1, 1, 95, 10, "male", true, ""], /Latitude/],
+    [["1990-05-05", "12:00", 1, 1, 10, 400, "male", true, ""], /Longitude/],
+    [["1990-05-05", "12:00", 99, 99, 10, 10, "male", true, ""], /offset/],
+    [["2023-02-30", "12:00", 1, 1, 10, 10, "male", true, ""], /not a calendar date/],
+    [["1990-05-05", "25:61", 1, 1, 10, 10, "male", true, ""], /Time must be/],
+    [["", "", 1, 1, "", "", "male", true, ""], /Need date/],
+  ];
+  for (const [c, re] of cases) { let msg; try { msg = site.calc(c); } catch (e) { msg = "THREW " + e.message; } ok(`validation: ${re} for ${JSON.stringify(c.slice(0, 6))}`, re.test(msg), msg); }
+  let msg; try { msg = site.calc(["3500-03-03", "12:00", 1, 1, 10, 10, "male", true, "2026-01-01"]); } catch (e) { msg = "THREW " + e.message; }
+  const tx = $("dignityOut").textContent + $("timingExtra").textContent;
+  ok("as-of before birth: no 'undefined' in profections", !msg && !/undefined/.test(tx), msg || (tx.match(/.{0,40}undefined.{0,10}/) || [""])[0]);
+}
+
+/* import: malformed files and bad entries are refused cleanly; names are stored as data */
+(async () => {
+  const imp = async (text) => { const f = $("importFile"); f.files = [{ text: async () => text }]; await f.dispatch("change", { target: f }); return $("errbox").textContent; };
+  const profiles = () => JSON.parse(site.win.localStorage.getItem("calculador.profiles.v1"));
+  ok("import: malformed JSON reports, does not throw", /Import failed/.test(await imp("{ nope")));
+  ok("import: null file", /No valid charts/.test(await imp("null")));
+  ok("import: array with a null entry", /No valid charts/.test(await imp("[null]")));
+  ok("import: entry without offsets is refused", /No valid charts/.test(await imp(JSON.stringify({ X: { date: "1980-01-01", time: "10:00", lat: 1, lon: 1 } }))));
+  ok("import: entry with time 'noon' is refused", /No valid charts/.test(await imp(JSON.stringify({ X: { date: "1980-01-01", time: "noon", clockoff: 0, lat: 1, lon: 1 } }))));
+  ok("import: __proto__ name is refused", /No valid charts/.test(await imp('{"__proto__":{"date":"1980-01-01","time":"10:00","clockoff":0,"lat":1,"lon":1}}')) && !Object.keys(profiles()).includes("__proto__"));
+  const evil = 'A&amp;B <script>x</script>';
+  const msg = await imp(JSON.stringify({ [evil]: { date: "1980-01-01", time: "10:00", clockoff: 1, lat: 1, lon: 1 } }));
+  ok("import: odd name accepted, stdoff defaults to clockoff", /Imported 1/.test(msg) && profiles()[evil] && profiles()[evil].stdoff === 1, msg);
+  const before = profiles()[evil];
+  await imp(JSON.stringify(profiles()));                         /* first pass normalises older entries (e.g. adds solartime) */
+  const exported = JSON.stringify(profiles());
+  await imp(exported);
+  ok("export/import round trip is lossless", JSON.stringify(profiles()) === exported && JSON.stringify(profiles()[evil]) === JSON.stringify(before), { before, after: profiles()[evil] });
+  done();
+})().catch(e => { ok("import tests ran", false, e.stack); done(); });

@@ -117,7 +117,7 @@ node blind.js --selftest     # 7 checks
 
 ## dlr.py — Da Liu Ren board caster
 
-`python3 dlr.py YYYY-MM-DD HH:MM CLOCK_UTC_OFFSET LAT LON [--birth YYYY --gender f|m] [--question "..."]`
+`python3 dlr.py YYYY-MM-DD HH:MM CLOCK_UTC_OFFSET LAT LON [--birth YYYY|YYYY-MM-DD --gender f|m] [--question "..."]`
 
 Pure Python, no installs. Casts the full board from a moment: day pillar and
 voids, hour branch from true solar time, yue jiang from the Sun's longitude,
@@ -129,6 +129,9 @@ Nov 7, 2026); `--guiren a` gives the other school. `python3 dlr.py --selftest`
 replays the Oct 18, 2026 inaugural board under scheme a and checks the default
 table against three later casts (19 checks). Its day pillars agree with
 lunar-javascript.
+`python3 tests-dlr.py` runs the audit suite (exhaustive 8640-board sweep
+against an independent reimplementation, hand-derived boards, argument
+handling).
 
 ## tree.js — partnership screen
 

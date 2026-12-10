@@ -32,6 +32,15 @@
   }
 
   const $ = (id) => document.getElementById(id);
+  /* user-supplied strings (chart names, imported files) go through this before any innerHTML */
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  /* [sign, deg, min] rounded to the nearest arcminute with carry, so 29°59.7′ shows as 0°00′ of the next sign, never 29°60′ */
+  function signDegMin(L) {
+    let t = Math.round((((L % 360) + 360) % 360) * 60);
+    if (t >= 21600) t -= 21600;
+    const s = Math.floor(t / 1800), r = t - s * 1800;
+    return [s, Math.floor(r / 60), r % 60];
+  }
   const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                  "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
   const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -76,6 +85,14 @@
     const v = $("asofDate") ? $("asofDate").value : "";
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + "T12:00:00Z") : new Date();
   }
+  /* the as-of calendar date as numbers: the field if set, else the viewer's local today.
+     Never read it back from asOf() with local getters: asOf() is 12:00 UT, which is
+     already the next day east of UTC+12 and stays the same day west of it only by luck. */
+  function asOfYMD() {
+    const v = $("asofDate") ? $("asofDate").value : "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [y, m, d] = v.split("-").map(Number); return { y, m, d }; }
+    const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+  }
   function asOfLabel() { const v = $("asofDate") ? $("asofDate").value : ""; return v ? "as of " + v : "today"; }
 
   /* ---------- shared time math ---------- */
@@ -108,9 +125,8 @@
   }
   function chineseTime(p) { return p.solartime ? trueSolarLocal(p) : standardLocal(p); }
   function fmtLon(L) {
-    const s = Math.floor(L / 30), deg = L - s * 30;
-    const min = Math.round((deg % 1) * 60);
-    return `${Math.floor(deg)}°${String(min).padStart(2, "0")}′ ${SIGNS[s]}`;
+    const [s, deg, min] = signDegMin(L);
+    return `${deg}°${String(min).padStart(2, "0")}′ ${SIGNS[s]}`;
   }
 
   /* ---------- Western ---------- */
@@ -293,7 +309,12 @@
       for (const [ang, name] of ASPS) {
         const o = Math.abs(s - ang); if (o > allow) continue;
         let motion = "";
-        if (!a.angle && !b.angle) motion = Math.abs(sepOf(a.lon2, b.lon2) - ang) < o ? "applying" : "separating";
+        /* direction of the orb's change right now, from each body's speed (same rule as chart.js) */
+        if (!a.angle && !b.angle) {
+          const w = (x) => ((x + 540) % 360) - 180, rel = w(a.lon - b.lon);
+          const dOrb = Math.sign(rel) * (w(a.lon2 - a.lon) - w(b.lon2 - b.lon)) * Math.sign(s - ang);
+          motion = dOrb < 0 ? "applying" : "separating";
+        }
         const signGap = (Math.floor(b.lon / 30) - Math.floor(a.lon / 30) + 12) % 12;
         const inSign = [ang / 30, 12 - ang / 30].includes(signGap) || (ang === 0 && signGap === 0);
         res.push({ a: a.body, b: b.body, name, orb: o, allow, motion, outOfSign: !inSign });
@@ -328,13 +349,15 @@
     /* planetary day and hour */
     try {
       const obs = new A.Observer(o.lat, o.lon, 0), DAY = 864e5, t = o.ut.getTime();
-      const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, new Date(t - DAY), 2).date;
+      const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;   /* last sunrise at or before birth (same rule as chart.js) */
       const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
       let idx, len;
       if (t < set.getTime()) { len = (set - rise) / 12; idx = Math.floor((t - rise) / len); }
       else { const next = A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date; len = (next - set) / 12; idx = 12 + Math.floor((t - set) / len); }
+      if (!(len > 0) || !(idx >= 0 && idx < 24)) throw new Error("no sunrise/sunset bracketing the birth");
       const wd = new Date(rise.getTime() + o.clockoff * 3600e3).getUTCDay();
       const DAYR = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"], CH = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"];
+      if (!(idx >= 0 && idx < 24)) throw new Error("no sunrise before birth within a day");
       const hourR = CH[(CH.indexOf(DAYR[wd]) + idx) % 7];
       L.push(`Planetary day: ${DAYR[wd]} \u00B7 planetary hour: ${hourR} (${idx < 12 ? "day" : "night"} hour ${(idx % 12) + 1} of 12, each ${Math.round(len / 60000)} min; day counted from sunrise)`);
     } catch (e) { L.push("Planetary hour: unavailable at this latitude/date (no sunrise or sunset)"); }
@@ -355,11 +378,12 @@
     const sunOff = ((sun - w.asc) + 360) % 360, isDay = sunOff >= 180;
     const fortune = ((isDay ? w.asc + moon - sun : w.asc + sun - moon) % 360 + 360) % 360;
     const spirit = ((isDay ? w.asc + sun - moon : w.asc + moon - sun) % 360 + 360) % 360;
-    const bd = new Date(birthDateStr), now = asOf();
-    let age = now.getFullYear() - bd.getFullYear();
-    const anniv = new Date(now.getFullYear(), bd.getMonth(), bd.getDate());
-    if (now < anniv) age--;
-    const profSign = (Math.floor(w.asc / 30) + (age % 12)) % 12;
+    /* birthday from the date string, not new Date("YYYY-MM-DD") (that is UTC midnight, the
+       previous local day west of Greenwich, which made the age tick a day early) */
+    const [by, bm, bdd] = birthDateStr.split("-").map(Number), A = asOfYMD();
+    let age = A.y - by;
+    if (A.m < bm || (A.m === bm && A.d < bdd)) age--;
+    const profSign = ((Math.floor(w.asc / 30) + age) % 12 + 12) % 12;
     return { fortune, spirit, age, profSign, lord: DOMICILE[profSign] };
   }
 
@@ -388,7 +412,7 @@
     else {
       html += `<table><thead><tr><th>Transit</th><th>Aspect</th><th>Natal</th><th class="num">Orb</th></tr></thead><tbody>`;
       for (const h of tr.hits) {
-        const om = Math.floor(h.orb), os = Math.round((h.orb % 1) * 60);
+        const tm = Math.round(h.orb * 60), om = Math.floor(tm / 60), os = tm % 60;
         html += `<tr><td>${h.t} ${fmtLon(tr.rows.find(r=>r.body===h.t).lon)}</td><td>${h.name}</td><td>${h.n}</td><td class="num">${om}°${String(os).padStart(2,"0")}′</td></tr>`;
       }
       html += "</tbody></table>";
@@ -472,7 +496,7 @@
       $("timingExtra").textContent = [
         ...E.zodiacalReleasing({ fortune: lp.fortune, spirit: lp.spirit, ut: bd, asof: as }), "",
         ...E.profections({ asc: w.asc, birth: p.date, asof: as }), "",
-        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: as.getUTCFullYear(), lat: p.lat, lon: p.lon }),
+        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: as.getUTCFullYear(), lat: p.lat, lon: p.lon, birth: p.date }),
       ].join("\n");
     } catch (err) { $("timingExtra").textContent = ""; }
   }
@@ -487,7 +511,7 @@
       const t = (180 - (L - w.asc)) * D2R;
       return [C + r * Math.cos(t), C + r * Math.sin(t)];
     };
-    let s = `<svg viewBox="-26 -26 452 452" role="img" aria-label="Natal chart wheel">`;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -26 452 452" role="img" aria-label="Natal chart wheel">`;
     s += `<circle cx="200" cy="200" r="190" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
     s += `<circle cx="200" cy="200" r="164" fill="none" stroke="var(--ink)" stroke-width="1"/>`;
     s += `<circle cx="200" cy="200" r="70" fill="none" stroke="var(--rule)" stroke-width="1"/>`;
@@ -582,12 +606,13 @@
 
   function calcBazi(p) {
     const t = chineseTime(p);
-    const solar = window.Solar.fromYmdHms(t.y, t.m, t.d, t.hh, t.mm, 0);
-    const lunar = solar.getLunar();
+    /* year/month from the birth instant, day/hour from the chart clock: 節 compared in one clock (extras.js baziLunar) */
+    const utMs = utDate(p).getTime();
+    const lunar = window.SeidanExtras.baziLunar({ Solar: window.Solar }, t, utMs);
     const ec = lunar.getEightChar();
     const yun = ec.getYun(p.gender === "male" ? 1 : 0);
     const dm = ec.getDay()[0];
-    const nowY = asOf().getFullYear();
+    const nowY = asOfYMD().y;
     const luckArr = yun.getDaYun().filter(x => x.getGanZhi()).slice(0, 9).map(x => ({
       gz: x.getGanZhi(), age: x.getStartAge(), year: x.getStartYear(),
       god: window.LunarUtil.SHI_SHEN[dm + x.getGanZhi()[0]] || "",
@@ -600,7 +625,7 @@
     const voidLuck = luckArr.filter(l => xk.includes(l.gz[1])).map(l => `${l.gz}@${l.age}`);
     let extras = [];
     try { extras = window.SeidanExtras.baziExtras({ Solar: window.Solar, Lunar: window.Lunar, LunarUtil: window.LunarUtil },
-      { ct: t, gender: p.gender, asof: asOf(), rel: window.SeidanSynastry }); } catch (err) { /* optional layer */ }
+      { ct: t, utMs, gender: p.gender, asof: asOf(), rel: window.SeidanSynastry }); } catch (err) { /* optional layer */ }
     return {
       extras, luckArr, stars, xk, voidLuck,
       luckDir: yun.isForward() ? "forward" : "backward",
@@ -611,8 +636,8 @@
         { role: "Day 日", gz: ec.getDay(), hide: ec.getDayHideGan(), dm: true, god: "日主", zgods: ec.getDayShiShenZhi() },
         { role: "Hour 時", gz: ec.getTime(), hide: ec.getTimeHideGan(), god: ec.getTimeShiShenGan(), zgods: ec.getTimeShiShenZhi() },
       ],
-      today: (function(){ const n = window.Lunar.fromDate(asOf());
-        return `${n.getYearInGanZhi()} ${n.getMonthInGanZhi()} ${n.getDayInGanZhi()}`; })(),
+      today: (function(){ const A = asOfYMD(), n = window.Solar.fromYmdHms(A.y, A.m, A.d, 12, 0, 0).getLunar();
+        return `${n.getYearInGanZhiByLiChun()} ${n.getMonthInGanZhi()} ${n.getDayInGanZhi()}`; })(),   /* year turns at 立春, like the month */
       lunarStr: lunar.toString(),
     };
   }
@@ -674,7 +699,7 @@
       cell.style.gridRow = pos[1];
       const majors = pal.majorStars.map(s =>
         g(s.name) + (s.brightness ? `(${g(s.brightness)})` : "") + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");
-      const minors = pal.minorStars.map(s => g(s.name)).join(" ");
+      const minors = pal.minorStars.map(s => g(s.name) + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
       cell.innerHTML = `<div class="pname">${g(pal.name)}</div>` +
         `<div class="major">${majors || "—"}</div>` +
         `<div class="minor">${minors}</div>` +
@@ -685,16 +710,18 @@
     }
     /* flying transformations for the as-of date (same layers as the CLI's --fly) */
     try {
-      const d = asOf(), ds = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, h = chart.horoscope(ds);
+      const A = asOfYMD(), ds = `${A.y}-${A.m}-${A.d}`, h = chart.horoscope(ds);
       let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${g("\u7984")} \u00B7 ${g("\u6743")} \u00B7 ${g("\u79D1")} \u00B7 ${g("\u5FCC")}); the Life palace of each layer falls on the natal palace shown.</p>` +
         `<table><thead><tr><th>Layer</th><th>Stem-branch</th><th>Four transformations</th><th>Life palace on natal</th></tr></thead><tbody>`;
       for (const [label, sc] of [["Decade \u5927\u9650", h.decadal], ["Year \u6D41\u5E74", h.yearly], ["Month \u6D41\u6708", h.monthly], ["Day \u6D41\u65E5", h.daily]])
-        fh += `<tr><td>${label}</td><td>${sc.heavenlyStem}${sc.earthlyBranch}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`;
+        fh += (sc && sc.index >= 0 && chart.palaces[sc.index] && Array.isArray(sc.mutagen))
+          ? `<tr><td>${label}</td><td>${sc.heavenlyStem}${sc.earthlyBranch}</td><td>${sc.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(chart.palaces[sc.index].name)}</td></tr>`
+          : `<tr><td>${label}</td><td colspan="3">none in effect on this date</td></tr>`;   /* before birth, or past the last 大限 */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
     } catch (err) { $("zwFlyOut").innerHTML = ""; }
     const center = document.createElement("div");
     center.className = "zwcenter";
-    center.innerHTML = `<div class="who">${p.name || "—"}</div>` +
+    center.innerHTML = `<div class="who">${esc(p.name || "—")}</div>` +
       `<div class="bureau">${g(chart.fiveElementsClass)}</div>` +
       `<div class="meta">${chart.lunarDate}<br>${chart.chineseDate}</div>`;
     out.appendChild(center);
@@ -710,16 +737,19 @@
   const GRAHA_AB = { Lagna:"As", Sun:"Su", Moon:"Mo", Mars:"Ma", Mercury:"Me",
                      Jupiter:"Ju", Venus:"Ve", Saturn:"Sa", Rahu:"Ra", Ketu:"Ke" };
   function lahiri(date) {
+    return lahiriMean(date) + window.Astronomy.e_tilt(window.Astronomy.MakeTime(date)).dpsi / 3600;   /* true Lahiri (mean + nutation), as Swiss Ephemeris */
+  }
+  function lahiriMean(date) {
     const t = (date.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-    return 23.85306 + (5028.796195 * t + 1.1054348 * t * t) / 3600;
+    return 23.8570924 + (5028.796195 * t + 1.1054348 * t * t) / 3600;
   }
   function meanNode(date) {
     const t = (date.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
     return ((125.04452 - 1934.136261 * t + 0.0020708 * t * t) % 360 + 360) % 360;
   }
   function fmtSid(L) {
-    const s = Math.floor(L / 30), deg = L - s * 30, min = Math.round((deg % 1) * 60);
-    return `${Math.floor(deg)}°${String(min).padStart(2, "0")}′ ${RASI[s]}`;
+    const s = Math.floor(L / 30), tm = Math.min(Math.round((L - s * 30) * 60), 1799);   /* whole minutes; never 60′, never 30° */
+    return `${Math.floor(tm / 60)}°${String(tm % 60).padStart(2, "0")}′ ${RASI[s]}`;
   }
   function nakOf(L) {
     const w = 360 / 27, i = Math.floor(L / w);
@@ -731,7 +761,7 @@
     const date = utDate(p), ayan = lahiri(date);
     const sid = (L) => ((L - ayan) % 360 + 360) % 360;
     const lagna = sid(w.asc);
-    const rahu = sid(meanNode(date)), ketu = (rahu + 180) % 360;
+    const rahu = ((meanNode(date) - lahiriMean(date)) % 360 + 360) % 360, ketu = (rahu + 180) % 360;   /* mean node: mean ayanamsa */
     const grahas = [{ body: "Lagna", lon: lagna }];
     for (const b of ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"]) {
       const r = w.rows.find(x => x.body === b);
@@ -895,7 +925,7 @@
     const lordName = (b) => `${b} (L${lordsOf[b].join(",L")})`;
     const seen = new Set();
     const pairYoga = (a, b, nm, bad) => {
-      if (a === b) return; const key = [a, b].sort().join();
+      if (a === b) return; const key = (/Dhana/.test(nm) ? "dhana:" : "raja:") + [a, b].sort().join();   /* dedupe within a family only: a pair that forms a Raja yoga can also form a Dhana yoga */
       if (seen.has(key)) return;
       const s = samb(a, b);
       if (s) { seen.add(key);
@@ -1097,7 +1127,7 @@
     dOut.appendChild(row2);
     $("drishtiOut").innerHTML = `<p class="bazimeta">Graha d\u1E5B\u1E63\u1E6Di (sign-based): ` +
       j.asp.map(a => `${GRAHA_AB[a.body]} H${a.house}\u2192${a.hits.join(",")}`).join(" \u2002") + `</p>`;
-    const am = Math.floor(j.ayan), amin = Math.round((j.ayan % 1) * 60);
+    const atm = Math.round(j.ayan * 60), am = Math.floor(atm / 60), amin = atm % 60;
     $("jyMeta").textContent =
       `Lahiri ayan\u0101\u1E43\u015Ba ${am}\u00B0${String(amin).padStart(2,"0")}\u2032 at birth. ` +
       `Sidereal = tropical \u2212 ayan\u0101\u1E43\u015Ba (\u00B11\u2032); whole-sign bh\u0101vas from Lagna; mean-node R\u0101hu; ` +
@@ -1114,6 +1144,20 @@
     const e = $("errbox");
     e.textContent = msg; e.style.display = msg ? "block" : "none";
   }
+  /* range checks shared by the form and by imported files; returns a message or "" */
+  function validateChart(p) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || "")) return "Date must be YYYY-MM-DD.";
+    const [y, m, d] = p.date.split("-").map(Number), dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCFullYear(y);
+    if (dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return `${p.date} is not a calendar date.`;
+    const tm = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(p.time || "");
+    if (!tm || +tm[1] > 23 || +tm[2] > 59) return "Time must be HH:MM (00:00 to 23:59).";
+    if (!Number.isFinite(p.clockoff) || Math.abs(p.clockoff) > 14) return "Clock UTC offset must be a number from -14 to +14.";
+    if (!Number.isFinite(p.stdoff) || Math.abs(p.stdoff) > 14) return "Standard offset must be a number from -14 to +14.";
+    if (!Number.isFinite(p.lat) || Math.abs(p.lat) > 90) return "Latitude must be between -90 and 90.";
+    if (!Number.isFinite(p.lon) || Math.abs(p.lon) > 180) return "Longitude must be between -180 and 180 (east positive).";
+    return "";
+  }
   function calculate() {
     showError("");
     const p = readForm();
@@ -1121,6 +1165,8 @@
       showError("Need date, time, latitude, and longitude to calculate.");
       return;
     }
+    const bad = validateChart(p);
+    if (bad) { showError(bad); return; }
     try {
       const wRes = calcWestern(p);
       renderWestern(wRes);
@@ -1129,7 +1175,7 @@
       renderBazi(calcBazi(p));
       renderZwds(calcZwds(p), p);
     } catch (err) {
-      showError("Calculation failed: " + err.message);
+      showError("Calculation failed: " + ((err && err.message) || String(err)));
     }
   }
   function applyGloss() {
@@ -1176,18 +1222,23 @@
     const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
     try {
       let data = JSON.parse(await f.text());
-      if (Array.isArray(data)) data = Object.fromEntries(data.map(p => [p.name, p]));
+      if (Array.isArray(data)) data = Object.fromEntries(data.filter(p => p && typeof p === "object" && p.name).map(p => [p.name, p]));
+      if (!data || typeof data !== "object") { showError("No valid charts found in that file."); return; }
       const all = getProfiles(), incoming = {};
+      let skipped = 0;
       for (const [name, p] of Object.entries(data)) {
-        if (!p || !name || !/^\d{4}-\d{2}-\d{2}$/.test(p.date || "") || Number.isNaN(parseFloat(p.lat)) || Number.isNaN(parseFloat(p.lon))) continue;
-        incoming[name] = { name, date: p.date, time: p.time || "12:00", clockoff: parseFloat(p.clockoff), stdoff: parseFloat(p.stdoff),
-                           lat: parseFloat(p.lat), lon: parseFloat(p.lon), gender: p.gender === "male" ? "male" : "female", solartime: p.solartime !== false };
+        if (!p || typeof p !== "object" || !name || name === "__proto__") { skipped++; continue; }
+        const co = parseFloat(p.clockoff), so = p.stdoff === undefined || p.stdoff === null || p.stdoff === "" ? co : parseFloat(p.stdoff);
+        const c = { name, date: String(p.date || ""), time: p.time ? String(p.time) : "12:00", clockoff: co, stdoff: so,
+                    lat: parseFloat(p.lat), lon: parseFloat(p.lon), gender: p.gender === "male" ? "male" : "female", solartime: p.solartime !== false };
+        if (validateChart(c)) { skipped++; continue; }
+        incoming[name] = c;
       }
       const names = Object.keys(incoming), clash = names.filter(n => all[n]);
       if (!names.length) { showError("No valid charts found in that file."); return; }
       if (clash.length && !confirm(`Overwrite ${clash.length} saved chart(s) with the same name? (${clash.join(", ")})`)) for (const n of clash) delete incoming[n];
       setProfiles(Object.assign(all, incoming)); refreshProfileList(); renderBlindPick(); renderSynPick();
-      showError(""); $("errbox").textContent = `Imported ${Object.keys(incoming).length} chart(s).`; $("errbox").style.display = "block";
+      showError(""); $("errbox").textContent = `Imported ${Object.keys(incoming).length} chart(s).` + (skipped ? ` Skipped ${skipped} invalid entr${skipped === 1 ? "y" : "ies"}.` : ""); $("errbox").style.display = "block";
     } catch (err) { showError("Import failed: " + err.message); }
   });
   $("asofClear").addEventListener("click", () => { $("asofDate").value = ""; calculate(); renderMansion(); });
@@ -1238,7 +1289,9 @@
     for (const v of ["ink","ink-faded","seal","thread","rule","paper"]) {
       raw = raw.split(`var(--${v})`).join(cs.getPropertyValue("--" + v).trim());
     }
+    if (!/^<svg[^>]*xmlns=/.test(raw)) raw = raw.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
     const img = new Image();
+    img.onerror = () => showError("Could not render the wheel to PNG in this browser.");
     img.onload = () => {
       const cv = document.createElement("canvas");
       cv.width = cv.height = 1200;
@@ -1315,7 +1368,8 @@
     for (const l of st.labels) {
       const row = document.createElement("div"); row.className = "blindrow";
       const sel = document.createElement("select"); sel.dataset.label = l;
-      sel.innerHTML = `<option value="">—</option>` + names.map(n => `<option>${n.replace(/</g, "&lt;")}</option>`).join("");
+      const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "\u2014"; sel.appendChild(o0);
+      for (const n of names) { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); }
       if (st.guess && st.guess[l]) sel.value = st.guess[l];
       row.appendChild(document.createTextNode(`Chart ${l} is`)); row.appendChild(sel); out.appendChild(row);
     }

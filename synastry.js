@@ -488,26 +488,35 @@ if (IS_NODE) module.exports = API; else window.SeidanSynastry = API;
 
 if (IS_NODE && require.main === module) {
   const argv = process.argv.slice(2);
-  const VAL = ["--name", "--self", "--selfname", "--only"];
-  const flag = (f) => { const i = argv.indexOf(f); return i > -1 ? argv[i + 1] : null; };
   const parse = (x, name) => ({ name, date: x[0], time: x[1], clockoff: parseFloat(x[2]), stdoff: parseFloat(x[3]),
                                 lat: parseFloat(x[4]), lon: parseFloat(x[5]), gender: x[6] });
-  if (argv.includes("--selftest")) { selftest(parse); process.exit(0); }
+  const USAGE = 'Usage: node synastry.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female [--name NAME] [--self "DATE TIME CLOCK STD LAT LON GENDER"] [--selfname NAME] [--only west,bazi,zwds,jyotish] [--selftest]';
+  const die = (msg) => { console.error(msg); process.exit(1); };
+  /* every bad input: one line on stderr, exit 1, before any output (rules in cliargs.js) */
+  const CA = require("./cliargs.js");
+  const P = CA.parseArgv(argv, { valued: { "--name": "--name needs a name, e.g. --name B", "--selfname": "--selfname needs a name, e.g. --selfname A",
+    "--self": '--self needs the seven fields in one quoted argument, e.g. --self "1990-01-31 08:15 +1 +1 48.85 2.35 female"',
+    "--only": "--only needs a list, e.g. --only bazi,zwds" }, bool: ["--selftest"] }, "synastry.js");
+  if (P.error) die(P.error);
+  if (P.opt["--selftest"]) { selftest(parse); process.exit(0); }
   const ALIAS = { western: "west", vedic: "jyotish" }, KNOWN = ["west", "bazi", "zwds", "jyotish"];
   let only = null;
-  if (argv.includes("--only")) {
-    only = new Set((flag("--only") || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean).map(s => ALIAS[s] || s));
-    for (const k of only) if (!KNOWN.includes(k)) { console.error(`Unknown --only section "${k}". Known: ${KNOWN.join(", ")}`); process.exit(1); }
-    if (!only.size) { console.error("--only needs a list, e.g. --only bazi,zwds"); process.exit(1); }
+  if ("--only" in P.opt) {
+    only = new Set(P.opt["--only"].split(",").map(s => s.trim().toLowerCase()).filter(Boolean).map(s => ALIAS[s] || s));
+    for (const k of only) if (!KNOWN.includes(k)) die(`Unknown --only section "${k}". Known: ${KNOWN.join(", ")}`);
+    if (!only.size) die("--only needs a list, e.g. --only bazi,zwds");
   }
-  const pos = argv.filter((x, i) => !VAL.includes(x) && !VAL.includes(argv[i - 1]) && x !== "--selftest");
-  if (pos.length < 7 || !/^\d{4}-\d{2}-\d{2}$/.test(pos[0])) {
-    console.error('Usage: node synastry.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female [--name NAME] [--self "DATE TIME CLOCK STD LAT LON GENDER"] [--selfname NAME] [--only west,bazi,zwds,jyotish] [--selftest]');
-    process.exit(1);
-  }
-  const selfArg = flag("--self");
-  const a = build(selfArg ? parse(selfArg.trim().split(/\s+/), flag("--selfname") || "A") : DEFAULT_SELF);
-  run(a, build(parse(pos, flag("--name") || "B")), (k) => !only || only.has(k));
+  if (P.pos.length < 7) die(USAGE);
+  if (P.pos.length > 7) die(`Unexpected extra argument "${P.pos[7]}". ${USAGE}`);
+  const pb = CA.parsePerson(P.pos, { allowNoTime: true });
+  if (pb.error) die(pb.error);
+  let pa = null;
+  if ("--self" in P.opt) { pa = CA.parsePerson(P.opt["--self"].trim().split(/\s+/), { allowNoTime: true, label: "--self" }); if (pa.error) die(pa.error); }
+  else if ("--selfname" in P.opt) die("--selfname only applies with --self");
+  const nameB = "--name" in P.opt ? P.opt["--name"] : "B", nameA = pa ? (P.opt["--selfname"] || "A") : DEFAULT_SELF.name;
+  if (nameA === nameB) die(`The two charts need different names (both are "${nameA}"); use --name / --selfname`);
+  const a = build(pa ? Object.assign({ name: nameA }, pa.person) : DEFAULT_SELF);
+  run(a, build(Object.assign({ name: nameB }, pb.person)), (k) => !only || only.has(k));
 }
 
 function selftest(parse) {

@@ -174,6 +174,7 @@ const starPalace = (z, star) => z.palaces.find(p => [...p.majorStars, ...p.minor
 const palaceStars = (p) => [...p.majorStars, ...p.minorStars].map(s => s.name);
 const g = (map, k) => map[k] || k;
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+const ordP = (h) => h == null ? "n/a" : ord(h);          /* Placidus house; none inside the polar circles */
 
 /* ---------- the screen ---------- */
 function screen(self, them) {
@@ -242,7 +243,7 @@ function screen(self, them) {
   for (const b of ["Moon", "Mars", "Saturn"]) { if (them.pos[b] === undefined) continue; const x = aspect(them.pos[b], J, 5);
     if (x && (["square", "opposite"].includes(x[0]) || (x[0] === "conjunct" && b !== "Moon")))
       add("west", "-", `Their ${b} ${x[0]} ${self.name}'s Jupiter (${x[1].toFixed(1)}°)${b === "Moon" ? ": their security needs pull against her growth (the control's signature)" : ""}`); }
-  const hs = (L) => `${ord(placHouse(self, L))} Placidus / ${ord(wsHouse(self, L))} whole-sign`;
+  const hs = (L) => `${ordP(placHouse(self, L))} Placidus / ${ord(wsHouse(self, L))} whole-sign`;
   const sh = placHouse(self, them.pos.Saturn);
   add("west", sh === 12 ? "-" : [10, 11].includes(sh) ? "+" : sh === 2 ? "-" : ".",
       `Their Saturn falls in ${self.name}'s ${hs(them.pos.Saturn)} house${sh === 12 ? " (hidden labor / invisibility — control pattern)" : [10, 11].includes(sh) ? " (structure for her career / patron house)" : sh === 2 ? " (constraint on her money)" : ""}`);
@@ -257,7 +258,7 @@ function screen(self, them) {
     for (const [pt, L] of [["Sun", self.pos.Sun], ["Mercury", self.pos.Mercury]]) {
       const [w, pl] = where(pt, L);
       const t = (w === 10 || pl === 10) ? "-" : (w === 7 || pl === 7) ? "+" : ".";
-      add("west", t, `${self.name}'s ${pt} falls in their ${ord(w)} whole-sign / ${ord(pl)} Placidus${t === "-" ? " (she is their public reputation — control pattern)" : t === "+" ? " (she lands as partner)" : ""}`);
+      add("west", t, `${self.name}'s ${pt} falls in their ${ord(w)} whole-sign / ${ordP(pl)} Placidus${t === "-" ? " (she is their public reputation — control pattern)" : t === "+" ? " (she lands as partner)" : ""}`);
     }
     for (const [pt, L] of [["MC", self.mc], ["Saturn", self.pos.Saturn]]) { const [w, pl] = where(pt, L);
       if (w === 2 || pl === 2) add("west", "-", `${self.name}'s ${pt} falls in their 2nd (her career lives in their wallet — control pattern)`); }
@@ -295,14 +296,34 @@ function report(self, them, line) {
 }
 
 /* ---------- CLI ---------- */
-const argv = process.argv.slice(2);
-const flag = (f) => { const i = argv.indexOf(f); return i > -1 ? argv[i + 1] : null; };
+/* every bad input: one line on stderr, exit 1, before any output (rules in cliargs.js) */
+const USAGE = 'Usage: node tree.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female [--name NAME] [--line] [--self "DATE TIME CLOCK STD LAT LON GENDER"] [--selftest]';
+const die = (msg) => { console.error(msg); process.exit(1); };
+const CA = require("./cliargs.js");
+const P = CA.parseArgv(process.argv.slice(2), { valued: { "--name": "--name needs a name, e.g. --name B",
+  "--self": '--self needs the seven fields in one quoted argument, e.g. --self "1990-01-31 08:15 +1 +1 48.85 2.35 female"' },
+  bool: ["--line", "--selftest"] }, "tree.js");
+if (P.error) die(P.error);
 const parse = (a, name) => ({ name, date: a[0], time: a[1], clockoff: parseFloat(a[2]), stdoff: parseFloat(a[3]),
                               lat: parseFloat(a[4]), lon: parseFloat(a[5]), gender: a[6] });
-const selfArg = flag("--self");
-const self = build(selfArg ? parse(selfArg.trim().split(/\s+/), "Subject") : DEFAULT_SELF);
+let selfP = DEFAULT_SELF;
+if (!P.opt["--selftest"] && "--self" in P.opt) {
+  /* the subject's board, Ascendant and houses are the frame of the whole screen: a birth time is required */
+  const r = CA.parsePerson(P.opt["--self"].trim().split(/\s+/), { label: "--self" });
+  if (r.error) die(r.error);
+  selfP = Object.assign({ name: "Subject" }, r.person);
+}
+let themP = null;
+if (!P.opt["--selftest"]) {
+  if (P.pos.length < 7) die(USAGE);
+  if (P.pos.length > 7) die(`Unexpected extra argument "${P.pos[7]}". ${USAGE}`);
+  const r = CA.parsePerson(P.pos, { allowNoTime: true });
+  if (r.error) die(r.error);
+  themP = Object.assign({ name: "--name" in P.opt ? P.opt["--name"] : "They" }, r.person);
+}
+const self = build(selfP);
 
-if (argv.includes("--selftest")) {
+if (P.opt["--selftest"]) {
   const assert = require("assert");
   const ctl = build(parse(["1963-04-12", "19:31", "-5", "-5", "40.7282", "-73.7949", "male"], "Control"));
   const res = screen(build(DEFAULT_SELF), ctl), all = [...res.bazi, ...res.zwds, ...res.west].map(x => x.join(" "));
@@ -323,9 +344,4 @@ if (argv.includes("--selftest")) {
   console.log(`\n${checks.length} checks passed`);
   process.exit(0);
 }
-const pos = argv.filter((a, i) => !a.startsWith("--") && !["--name", "--self"].includes(argv[i - 1]));
-if (pos.length < 7) {
-  console.error('Usage: node tree.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female [--name NAME] [--line] [--self "..."] [--selftest]');
-  process.exit(1);
-}
-report(self, build(parse(pos, flag("--name") || "They")), argv.includes("--line"));
+report(self, build(themP), !!P.opt["--line"]);

@@ -49,15 +49,15 @@ function zrLevel2(l1) {
 function zodiacalReleasing(o) {     /* o: { fortune, spirit, ut:Date, asof:Date } */
   const L = [], now = o.asof.getTime(), fSign = Math.floor(o.fortune / 30);
   const ang = (s) => { const h = ((s - fSign + 12) % 12) + 1; return [1, 4, 7, 10].includes(h) ? ` [${ord(h)} from Fortune${h === 10 ? ", peak" : ""}]` : ""; };
-  L.push(`Zodiacal releasing (as of ${ymd(now)}; 360-day years; LB = loosing of the bond):`);
+  L.push(`Zodiacal releasing (as of ${ymd(now)}${now < o.ut.getTime() ? ", not born yet: listed from birth" : ""}; 360-day years; LB = loosing of the bond):`);
   for (const [name, lot] of [["Spirit", o.spirit], ["Fortune", o.fortune]]) {
     const l1s = zrLevel1(Math.floor(lot / 30), o.ut.getTime(), Math.max(now, o.ut.getTime()) + 40 * 360 * DAY);
-    const cur = l1s.find(p => now >= p.start && now < p.end) || l1s[0];
+    const found = l1s.find(p => now >= p.start && now < p.end), cur = found || l1s[0];   /* none found = not born yet: list from birth, no "now" marks */
     L.push(`  From ${name} (${fmt(lot)}):`);
-    L.push("    L1: " + l1s.map(p => `${SIGNS[p.sign]} ${ym(p.start)}${p === cur ? " ◀" : ""}`).join("  "));
-    const l2s = zrLevel2(cur), i = Math.max(0, l2s.findIndex(p => now >= p.start && now < p.end));
+    L.push("    L1: " + l1s.map(p => `${SIGNS[p.sign]} ${ym(p.start)}${p === found ? " ◀" : ""}`).join("  "));
+    const l2s = zrLevel2(cur), j = l2s.findIndex(p => now >= p.start && now < p.end), i = Math.max(0, j);
     for (const p of l2s.slice(i, i + 5))
-      L.push(`    L2: ${SIGNS[cur.sign]} / ${SIGNS[p.sign].padEnd(11)} ${ymd(p.start)} → ${ymd(p.end)}${p === l2s[i] ? "  ◀ now" : ""}${p.lb ? "  LB" : ""}${ang(p.sign)}`);
+      L.push(`    L2: ${SIGNS[cur.sign]} / ${SIGNS[p.sign].padEnd(11)} ${ymd(p.start)} → ${ymd(p.end)}${found && j >= 0 && p === l2s[i] ? "  ◀ now" : ""}${p.lb ? "  LB" : ""}${ang(p.sign)}`);
   }
   return L;
 }
@@ -67,22 +67,28 @@ function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, 
   const [y, m, d] = o.birth.split("-").map(Number), a = o.asof;
   let age = a.getUTCFullYear() - y;
   if (a.getUTCMonth() + 1 < m || (a.getUTCMonth() + 1 === m && a.getUTCDate() < d)) age--;
-  const L = ["Annual profections (whole-sign from the Ascendant, changing at each birthday):"], ascS = Math.floor(o.asc / 30);
+  const unborn = age < 0, ascS = Math.floor(o.asc / 30);   /* born after the as-of date: list from birth, no current mark */
+  const L = [`Annual profections (whole-sign from the Ascendant, changing at each birthday${unborn ? `; not born yet as of ${ymd(a.getTime())}, listed from birth` : ""}):`];
+  if (unborn) age = 0;
   for (let k = 0; k < (o.years || 6); k++) { const ag = age + k, s = (ascS + (ag % 12)) % 12;
-    L.push(`  age ${String(ag).padStart(2)} (from ${y + ag}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}): ${ord((ag % 12) + 1)} house, ${SIGNS[s]} — lord of the year ${DOMICILE[s]}${k === 0 ? "  ◀" : ""}`); }
+    L.push(`  age ${String(ag).padStart(2)} (from ${y + ag}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}): ${ord((ag % 12) + 1)} house, ${SIGNS[s]} — lord of the year ${DOMICILE[s]}${k === 0 && !unborn ? "  ◀" : ""}`); }
   return L;
 }
 
 /* ---------------- solar return ---------------- */
-function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon } */
+function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date } */
   const bodyLon = (name, t) => name === "Sun" ? A.SunPosition(t).elon : name === "Moon" ? A.EclipticGeoMoon(t).lon : A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
   const natalSun = o.rows.find(r => r.body === "Sun").lon;
-  const start = new Date(Date.UTC(o.year, o.ut.getUTCMonth(), o.ut.getUTCDate()) - 3 * DAY);
+  /* search around the civil birthday in YEAR when given: the UT date is a day off for births near
+     local midnight, which picked the next year's return for a 1 January birth east of Greenwich */
+  const [bm, bd] = o.birth ? o.birth.split("-").slice(1).map(Number) : [o.ut.getUTCMonth() + 1, o.ut.getUTCDate()];
+  const start = new Date(Date.UTC(o.year, bm - 1, bd) - 3 * DAY);
   const hit = A.SearchSunLongitude(natalSun, start, 8);
   if (!hit) return [`Solar return ${o.year}: not found`];
   const t = hit.date, gast = A.SiderealTime(t), ramc = n360((gast + o.lon / 15) * 15);
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
-  const asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(o.lat * D2R) * Math.sin(EPS))) * R2D);
+  let asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(EPS) + Math.tan(o.lat * D2R) * Math.sin(EPS))) * R2D);
+  if (n360(asc - mc) > 180) asc = n360(asc + 180);   /* polar circle: take the rising point, not the setting one */
   const hs = (ref, L) => ((Math.floor(L / 30) - Math.floor(ref / 30) + 12) % 12) + 1;
   const L = [`Solar return ${o.year}: ${t.toISOString().slice(0, 16).replace("T", " ")} UT, cast for ${o.lat.toFixed(2)}, ${o.lon.toFixed(2)}`];
   L.push(`  Return Asc ${fmt(asc)} (natal ${ord(hs(o.asc, asc))} house) · MC ${fmt(mc)} · ruler of the return Asc: ${DOMICILE[Math.floor(asc / 30)]}`);
@@ -95,8 +101,37 @@ function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year,
 /* ---------------- BaZi extras ---------------- */
 const STAGE = { "长生":"Birth","長生":"Birth","沐浴":"Bath","冠带":"Capping","冠帶":"Capping","临官":"Office","臨官":"Office","帝旺":"Peak",
                 "衰":"Decline","病":"Sickness","死":"Death","墓":"Tomb","绝":"Extinction","絕":"Extinction","胎":"Embryo","养":"Nurture","養":"Nurture" };
-function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, gender, asof:Date, rel:{stemRel,branchRel} } */
-  const lunar = lib.Solar.fromYmdHms(o.ct.y, o.ct.m, o.ct.d, o.ct.hh, o.ct.mm, 0).getLunar(), ec = lunar.getEightChar();
+/* ---------------- BaZi lunar object with solar terms in the chart's own clock ----------------
+   lunar-javascript works out the solar terms (節) in Beijing time (UTC+8) and compares them with
+   whatever clock time it is handed. The chart hands it true solar (or standard) local time, so
+   away from 120°E the year and month pillars switched at the wrong instant (New York: 13 hours
+   late) and the luck-pillar start age was measured across two clocks. Given the birth instant
+   (utMs), this returns a lunar object whose day and hour still come from the local clock but
+   whose exact year/month pillars come from the same instant in Beijing time, and whose previous/
+   next 節 are moved into the local clock, so getEightChar() and getYun() are consistent.
+   Without utMs it returns the plain lunar object (old behaviour). */
+function baziLunar(lib, ct, utMs) {
+  const lunar = lib.Solar.fromYmdHms(ct.y, ct.m, ct.d, ct.hh, ct.mm, 0).getLunar();
+  if (utMs == null || !lunar._p) return lunar;
+  const H8 = 8 * 3600e3, b = new Date(utMs + H8);
+  const lb = lib.Solar.fromYmdHms(b.getUTCFullYear(), b.getUTCMonth() + 1, b.getUTCDate(), b.getUTCHours(), b.getUTCMinutes(), b.getUTCSeconds()).getLunar();
+  const shift = Date.UTC(ct.y, ct.m - 1, ct.d, ct.hh, ct.mm) - (utMs + H8);   /* Beijing clock -> chart clock */
+  const moveJie = (jq) => {
+    const s = jq.getSolar(), t = new Date(Date.UTC(s.getYear(), s.getMonth() - 1, s.getDay(), s.getHour(), s.getMinute(), s.getSecond()) + shift);
+    const solar = lib.Solar.fromYmdHms(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds());
+    return { getName: () => jq.getName(), getSolar: () => solar, isJie: () => true, isQi: () => false, toString: () => jq.getName() };
+  };
+  const out = Object.create(lunar);
+  out._p = Object.assign({}, lunar._p, {
+    yearGanIndexExact: lb._p.yearGanIndexExact, yearZhiIndexExact: lb._p.yearZhiIndexExact,
+    monthGanIndexExact: lb._p.monthGanIndexExact, monthZhiIndexExact: lb._p.monthZhiIndexExact, eightChar: null });
+  out.getPrevJie = function (wholeDay) { return wholeDay ? lunar.getPrevJie(true) : moveJie(lb.getPrevJie()); };
+  out.getNextJie = function (wholeDay) { return wholeDay ? lunar.getNextJie(true) : moveJie(lb.getNextJie()); };
+  return out;
+}
+
+function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, utMs (birth instant, optional), gender, asof:Date, rel:{stemRel,branchRel} } */
+  const lunar = baziLunar(lib, o.ct, o.utMs), ec = lunar.getEightChar();
   const P = [["year", ec.getYear()], ["month", ec.getMonth()], ["day", ec.getDay()], ["hour", ec.getTime()]], L = [];
   L.push(`Na yin 納音: year ${ec.getYearNaYin()} · month ${ec.getMonthNaYin()} · day ${ec.getDayNaYin()} · hour ${ec.getTimeNaYin()}`);
   const st = [ec.getYearDiShi(), ec.getMonthDiShi(), ec.getDayDiShi(), ec.getTimeDiShi()];
@@ -112,7 +147,8 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
     /* current luck pillar and current year, against the natal pillars */
     const yun = ec.getYun(o.gender === "male" ? 1 : 0), asY = o.asof.getUTCFullYear(), dm = ec.getDay()[0];
     const luck = yun.getDaYun().filter(p => p.getGanZhi()).find(p => asY >= p.getStartYear() && asY < p.getStartYear() + 10);
-    const yearGz = lib.Lunar.fromDate(o.asof).getYearInGanZhiByLiChun();
+    /* the as-of UT calendar date, not Lunar.fromDate(asof): that reads local getters, so 12:00 UT is already the next day east of UTC+12 */
+    const yearGz = lib.Solar.fromYmdHms(asY, o.asof.getUTCMonth() + 1, o.asof.getUTCDate(), 12, 0, 0).getLunar().getYearInGanZhiByLiChun();
     for (const [label, gz] of [[luck ? `Luck pillar ${luck.getGanZhi()} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${yearGz} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
       if (!label) continue;
       const god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
@@ -264,6 +300,6 @@ function charaKarakas(grahas) {     /* grahas: [{ body, lon (sidereal) }] */
   return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
 }
 
-const API = { ashtakavarga, ashtakavargaTable, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

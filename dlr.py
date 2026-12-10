@@ -21,7 +21,10 @@ USAGE
     LON        = east-positive degrees (LIC ≈ -73.95, Thousand Oaks ≈ -118.84)
 
 OPTIONS
-    --birth YYYY        birth year → benming (本命, birth-year branch)
+    --birth YYYY        birth year → benming (本命, birth-year branch);
+    --birth YYYY-MM-DD  a full date is moved to the previous year if it falls
+                        before 立春 (taken as midday at the cast's clock
+                        offset; dates within ~1.5 days of 立春 are flagged)
     --gender f|m        with --birth, computes xingnian (行年):
                         m: starts 寅 at xu-age 1, counts forward
                         f: starts 申 at xu-age 1, counts backward
@@ -41,12 +44,18 @@ OPTIONS
     --question "..."    echo the question onto the printout
     --selftest          validate the engine against the Oct 18, 2026
                         inaugural board and exit
+    --help              print this text
+    Bad arguments → one-line "dlr.py: error: ..." on stderr, exit 2.
 
 CONVENTIONS / SCHOOLS (documented so future instances don't re-litigate)
     · Yue jiang by solar longitude (zhongqi boundaries): sun-in-Libra → 辰, etc.
     · Day/night for the noble man: hour branch 卯–申 = day, 酉–寅 = night.
     · Guiren rotation: seat on earth plate 亥..辰 → forward, 巳..戌 → reverse.
-    · Duplicate lessons are deduped before strike-counting (不备 counts once).
+    · Duplicate lessons are deduped before strike-counting (不备 counts once);
+      striking lessons that share a top branch count as one candidate.
+    · No-strike cascade counts lessons by palace (the day stem sits in its
+      lodging branch): stem & branch share a palace → 八专; 干上神 = 支 or
+      支上神 = 干寄宫 → 不备 → 别责; otherwise 昴星.
     · She-hai depth: from the candidate's earth-plate seat, step FORWARD to
       its home branch (both ends inclusive), counting branch qi + lodged
       stems (寄宫干) that strike it (for zei) / that it strikes (for ke).
@@ -285,7 +294,8 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
         if len(m) == 1:
             bd.notes.append("she-hai tie → meng seat (见机)")
             return m[0], "涉害 Shehai · 见机 (meng-seat tiebreak)"
-        z = [l for l in top if seat(l[0]) in ZHONG]
+        # several meng seats tie → meng still outranks zhong: go to 复等
+        z = [l for l in top if seat(l[0]) in ZHONG] if not m else []
         if len(z) == 1:
             bd.notes.append("she-hai tie → zhong seat (察微)")
             return z[0], "涉害 Shehai · 察微 (zhong-seat tiebreak)"
@@ -296,6 +306,13 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
         return pick, "涉害 Shehai · 复等 (fallback)"
 
     def pick_from(cands, received, single_name):
+        # two striking lessons with the same top branch are one candidate
+        # (otherwise a depth winner appearing twice looks like a tie)
+        byt = []
+        for l in cands:
+            if l[0] not in [c[0] for c in byt]:
+                byt.append(l)
+        cands = byt
         if len(cands) == 1:
             return cands[0], single_name
         filt = parity_filter(cands)
@@ -371,7 +388,15 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
                 initial = filt[0][0]
                 course = "遥克 Yaoke (Distant Strike) · " + kind
             else:
-                distinct = len(seen)
+                # lesson count by palace: the day stem sits in its lodging
+                # branch, so K1 == K3 on 八专 days and K1 == K4 when the
+                # branch-top is the stem's lodging (不备, like K2 == K3)
+                if jg == bd.dbranch:
+                    distinct = 2
+                elif k1[0] == bd.dbranch or k3[0] == jg:
+                    distinct = 3
+                else:
+                    distinct = 4
                 if distinct == 4:
                     course = "昴星 Maoxing (Pleiades — four full lessons, no strike)"
                     if bd.yang_day:
@@ -445,7 +470,8 @@ def pattern_notes(bd):
         out.append("all three transmissions are %s" % ELEMS[elems.pop()])
     return out
 
-def render(bd, question=None, benming=None, xingnian=None, xingnian_note=""):
+def render(bd, question=None, benming=None, xingnian=None, xingnian_note="",
+           benming_note=""):
     o = []
     A = o.append
     A("=" * 64)
@@ -499,8 +525,8 @@ def render(bd, question=None, benming=None, xingnian=None, xingnian_note=""):
         A("-" * 64)
         A("YEAR-FATE OVERLAYS 年命")
         if benming is not None:
-            A("  benming 本命 %s → topped by %s · %s" % (
-                Bs(benming), Bs(bd.heaven(benming)), fmt_general(bd.gen_at_earth[benming])))
+            A("  benming 本命 %s%s → topped by %s · %s" % (
+                Bs(benming), benming_note, Bs(bd.heaven(benming)), fmt_general(bd.gen_at_earth[benming])))
         if xingnian is not None:
             A("  xingnian 行年 %s%s → topped by %s · %s" % (
                 Bs(xingnian), xingnian_note, Bs(bd.heaven(xingnian)),
@@ -555,42 +581,164 @@ def selftest():
 
 # ------------------------------------------------------------------ main ---
 
+USAGE = """usage: python3 dlr.py YYYY-MM-DD HH:MM UTC_OFFSET LAT LON [options]
+       options: --birth YYYY|YYYY-MM-DD  --gender f|m  --no-solar  --guiren a|b
+                --day-boundary midnight|zishi  --question "..."
+       python3 dlr.py --selftest | --help"""
+
+VALUE_OPTS = ("birth", "gender", "guiren", "day-boundary", "question")
+FLAG_OPTS  = ("no-solar",)
+
+class ArgError(Exception):
+    pass
+
+def _num(s, what, lo, hi):
+    try:
+        v = float(s)
+    except ValueError:
+        raise ArgError("%s must be a number, got %r" % (what, s))
+    if not (lo <= v <= hi):          # also rejects nan / inf
+        raise ArgError("%s must be between %g and %g, got %r" % (what, lo, hi, s))
+    return v
+
+def _date(s, what):
+    parts = s.split("-")
+    try:
+        if len(parts) != 3 or not all(p.isdigit() for p in parts):
+            raise ValueError
+        return datetime.date(*map(int, parts))
+    except ValueError:
+        raise ArgError("%s must be a valid YYYY-MM-DD date, got %r" % (what, s))
+
+def lichun_utc(year):
+    """UTC moment of 立春 (sun at 315°) in the given year, by bisection."""
+    lo = jd_from_utc(datetime.datetime(year, 1, 25))
+    hi = jd_from_utc(datetime.datetime(year, 2, 15))
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if (sun_longitude(mid) - 315.0 + 180.0) % 360.0 - 180.0 < 0:
+            lo = mid
+        else:
+            hi = mid
+    base = datetime.datetime(2000, 1, 1, 12)          # JD 2451545.0
+    return base + datetime.timedelta(days=lo - 2451545.0)
+
+def birth_year(s, utc_off):
+    """--birth value → (solar birth year, note).  A bare YYYY is used as the
+    birth year as given (pre-audit behaviour).  A YYYY-MM-DD date is moved
+    to the previous year when it falls before 立春 (the year branch turns at
+    立春, as for the BaZi year pillar); with no birth time, the date is
+    taken as midday at the cast's clock offset, and a date within a day and
+    a half of the 立春 moment is flagged so the reader can force the year."""
+    if s.isdigit() and len(s) <= 4:
+        y = int(s)
+        if y < 1:
+            raise ArgError("--birth year must be 1-9999, got %r" % s)
+        return y, ""
+    if "-" not in s:
+        raise ArgError("--birth must be YYYY or YYYY-MM-DD, got %r" % s)
+    d = _date(s, "--birth")
+    if d.year < 2 or d.year > 9998:
+        raise ArgError("--birth date out of supported range, got %r" % s)
+    noon = datetime.datetime(d.year, d.month, d.day, 12) - datetime.timedelta(hours=utc_off)
+    lc = lichun_utc(d.year)
+    y = d.year if noon >= lc else d.year - 1
+    note = ""
+    if y != d.year:
+        note = " (born before 立春 lichun → solar year %d)" % y
+    if abs((noon - lc).total_seconds()) < 36 * 3600:
+        note += (" (立春 lichun %s UTC is within a day of this date; assumed a"
+                 " midday birth → %d — pass --birth YYYY to force)"
+                 % (lc.strftime("%Y-%m-%d %H:%M"), y))
+    return y, note
+
+def _safe_stream(stream):
+    enc = getattr(stream, "encoding", None) or "ascii"
+    try:
+        "大六壬—".encode(enc)
+    except (LookupError, UnicodeEncodeError):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
 def main(argv):
+    _safe_stream(sys.stdout); _safe_stream(sys.stderr)
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        return _main(argv)
+    except ArgError as e:
+        print("dlr.py: error: %s" % e, file=sys.stderr)
+        return 2
+
+def _main(argv):
     pos, opts = [], {}
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--selftest":
             return selftest()
+        if a in ("--help", "-h"):
+            print(__doc__); return 0
         if a.startswith("--"):
-            key = a[2:]
-            if key in ("no-solar",):
+            key, eq, val = a[2:].partition("=")
+            if key in FLAG_OPTS and not eq:
                 opts[key] = True; i += 1
+            elif key in VALUE_OPTS:
+                if not eq:
+                    if i + 1 >= len(argv):
+                        raise ArgError("option --%s needs a value" % key)
+                    val = argv[i+1]; i += 1
+                opts[key] = val; i += 1
             else:
-                opts[key] = argv[i+1]; i += 2
+                raise ArgError("unknown option %r (see --help)" % a)
         else:
             pos.append(a); i += 1
-    if len(pos) < 5:
-        print(__doc__); return 1
+    if len(pos) != 5:
+        raise ArgError("expected 5 positional arguments (YYYY-MM-DD HH:MM "
+                       "UTC_OFFSET LAT LON), got %d" % len(pos))
 
-    date = datetime.date(*map(int, pos[0].split("-")))
-    hh, mm = map(int, pos[1].split(":"))
-    utc_off = float(pos[2])
-    lon = float(pos[4])     # pos[3] = lat, unused
+    date = _date(pos[0], "date")
+    tparts = pos[1].split(":")
+    if len(tparts) != 2 or not all(p.isdigit() for p in tparts) or \
+            not (0 <= int(tparts[0]) <= 23 and 0 <= int(tparts[1]) <= 59):
+        raise ArgError("time must be HH:MM (00:00-23:59), got %r" % pos[1])
+    hh, mm = map(int, tparts)
+    utc_off = _num(pos[2], "UTC_OFFSET", -14, 14)
+    _num(pos[3], "LAT", -90, 90)                       # unused, but must parse
+    lon = _num(pos[4], "LON", -180, 180)
 
-    bd = cast(date, (hh, mm), utc_off, lon,
-              use_solar=not opts.get("no-solar", False),
-              guiren_scheme=opts.get("guiren", "b").lower(),
-              day_boundary=opts.get("day-boundary", "midnight"))
+    scheme = opts.get("guiren", "b").lower()
+    if scheme not in GUIREN:
+        raise ArgError("--guiren must be a or b, got %r" % opts["guiren"])
+    boundary = opts.get("day-boundary", "midnight")
+    if boundary not in ("midnight", "zishi"):
+        raise ArgError("--day-boundary must be midnight or zishi, got %r" % boundary)
+    g = opts.get("gender", "").lower()
+    if "gender" in opts:
+        if g not in ("f", "m"):
+            raise ArgError("--gender must be f or m, got %r" % opts["gender"])
+        if "birth" not in opts:
+            raise ArgError("--gender needs --birth")
+
+    try:
+        bd = cast(date, (hh, mm), utc_off, lon,
+                  use_solar=not opts.get("no-solar", False),
+                  guiren_scheme=scheme, day_boundary=boundary)
+    except OverflowError:
+        raise ArgError("date/time out of supported range: %s %s" % (pos[0], pos[1]))
 
     benming = xingnian = None
-    xn_note = ""
+    xn_note = bm_note = ""
     if "birth" in opts:
-        by = int(opts["birth"])
+        by, bm_note = birth_year(opts["birth"], utc_off)
         benming = (by - 4) % 12
-        g = opts.get("gender", "").lower()
         if g in ("f", "m"):
             xu = date.year - by + 1
+            if xu < 1:
+                raise ArgError("--birth year %d is after the cast year %d" % (by, date.year))
             if g == "m":
                 xingnian = (2 + (xu - 1)) % 12
                 xn_note = " (male, forward from 寅, xu-age %d)" % xu
@@ -599,7 +747,8 @@ def main(argv):
                 xn_note = " (female, backward from 申, xu-age %d)" % xu
 
     print(render(bd, question=opts.get("question"),
-                 benming=benming, xingnian=xingnian, xingnian_note=xn_note))
+                 benming=benming, xingnian=xingnian, xingnian_note=xn_note,
+                 benming_note=bm_note))
     return 0
 
 if __name__ == "__main__":

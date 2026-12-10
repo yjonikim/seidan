@@ -181,7 +181,10 @@ function compute(A, o, opts) {
   let tri = null, horaLord = null, varaLord = null, sunNote = "";
   try {
     const obs = new A.Observer(o.lat, o.lon, 0);
-    const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, new Date(t - DAY), 2).date;
+    /* the last sunrise at or before the birth (backward search). Searching forward from t - 1 day picked the
+       wrong sunrise whenever consecutive sunrises differ in clock time and the birth falls between the two
+       (minutes after dawn while days lengthen, or before dawn while they shorten). */
+    const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;
     const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
     const isDay = t < set.getTime();
     const next = isDay ? null : A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date;
@@ -306,7 +309,7 @@ function inputsFor(A, ut, lat, lon, clockoff) {
   const ramc = n360((A.SiderealTime(ut) + lon / 15) * 15), eps = 23.4393 * D2R;
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D);
   const asc = n360(Math.atan2(Math.cos(ramc * D2R), -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D);
-  const jt = (ut.getTime() / DAY + 2440587.5 - 2451545) / 36525, ayan = 23.85306 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600;
+  const jt = (ut.getTime() / DAY + 2440587.5 - 2451545) / 36525, ayan = 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600 + A.e_tilt(A.MakeTime(ut)).dpsi / 3600;
   const trop = {}; for (const p of P) trop[p] = bodyLon(p);
   return { ut, lat, lon, clockoff, ayan, trop, asc, mc };
 }

@@ -2,11 +2,13 @@
 /* seidan chart.js — CLI twin of the deployed site. Same engines, same math.
    Usage:
      npm install lunar-javascript iztro astronomy-engine
-     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--fly YYYY-MM-DD] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]]
+     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]]
    Example (Joni):
      node chart.js 1988-08-18 20:44 +10 +9 37.566 126.978 female
    Notes: CLOCK offset includes DST if in effect; STD is the zone's normal
-   offset. BaZi/ZWDS hour uses true solar time unless --std-time is passed.
+   offset (decimal hours or H:MM, e.g. +5.5 or +5:30). Arguments are checked by
+   cliargs.js: dates 1583-2999, unknown or repeated options and bad values stop
+   with a one-line error. A bare --fly means the --asof date, else today. BaZi/ZWDS hour uses true solar time unless --std-time is passed.
    Jyotish (Lahiri sidereal) prints by default; --full also expands all
    vimshottari antardashas (not just the current mahadasha's).
    --only west,bazi,zwds,jyotish,timing — print only the listed disciplines
@@ -38,54 +40,75 @@ const A = require("astronomy-engine");
 const { Solar } = require("lunar-javascript");
 const { astro } = require("iztro");
 
-const [date, time, clockoffS, stdoffS, latS, lonS, gender] = process.argv.slice(2);
-if (!gender) {
-  console.error("Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--fly YYYY-MM-DD] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--av jhora|alt] [--sb double,raman-values,...]");
-  process.exit(1);
-}
-const useSolar = !process.argv.includes("--std-time");
-const full = process.argv.includes("--full");
-const flyIdx = process.argv.indexOf("--fly");
-const flyDate = flyIdx > -1 ? process.argv[flyIdx + 1] : null;
-const srIdx = process.argv.indexOf("--return");
-const returnYear = srIdx > -1 ? parseInt(process.argv[srIdx + 1], 10) : null;
-if (srIdx > -1 && !(returnYear > 1000)) { console.error("--return needs a year, e.g. --return 2027"); process.exit(1); }
-const mnIdx = process.argv.indexOf("--mansion");
-const mansionN = mnIdx > -1 ? parseInt(process.argv[mnIdx + 1], 10) : null;
-if (mnIdx > -1 && !(mansionN >= 1 && mansionN <= 28)) { console.error("--mansion needs a number 1-28, e.g. --mansion 3"); process.exit(1); }
-const optNum = (f, dflt) => { const i = process.argv.indexOf(f); return i > -1 ? parseFloat(process.argv[i + 1]) : dflt; };
-const trIdx = process.argv.indexOf("--transit");
-const transitDate = trIdx > -1 ? process.argv[trIdx + 1] : null;
+/* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
+const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...]";
+const die = (msg) => { console.error(msg); process.exit(1); };
+const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
+                   "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
+const NEEDS = {                       /* option -> message when its value is missing or bad */
+  "--fly": "--fly takes an optional date, e.g. --fly 2026-12-25 (bare --fly = today, or the --asof date)",
+  "--return": "--return needs a year, e.g. --return 2027",
+  "--mansion": "--mansion needs a number 1-28, e.g. --mansion 3",
+  "--days": "--days needs a number of days from 1 to 3660, e.g. --days 90",
+  "--tz": "--tz needs a UTC offset in hours from -12 to +14, e.g. --tz -5 or --tz +5:30",
+  "--transit": "--transit needs a date, e.g. --transit 2026-12-25",
+  "--asof": "--asof needs a date, e.g. --asof 2020-12-21",
+  "--only": "--only needs a comma-separated list, e.g. --only bazi,zwds",
+  "--av": "--av takes jhora (default) or alt",
+  "--sb": `--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`,
+};
+const CA = require("./cliargs.js"), { YEAR_MIN, YEAR_MAX, NUM_RE, parseYmd, dateErr, parseOffset } = CA;
+const P = CA.parseArgv(process.argv.slice(2), { valued: NEEDS, bool: ["--std-time", "--full"], optional: ["--fly"] }, "chart.js");
+if (P.error) die(P.error);
+const opt = P.opt, posArgs = P.pos;
+if (posArgs.length < 7) die(USAGE);
+if (posArgs.length > 7) die(`Unexpected extra argument "${posArgs[7]}". ${USAGE}`);
+const PP = CA.parsePerson(posArgs);
+if (PP.error) die(PP.error);
+const { date, time, clockoff, stdoff, lat, lon, gender } = PP.person;
+
+const useSolar = !opt["--std-time"];
+const full = !!opt["--full"];
+const returnYear = "--return" in opt ? parseInt(opt["--return"], 10) : null;
+if ("--return" in opt && !(/^\d{4}$/.test(opt["--return"]) && returnYear >= YEAR_MIN && returnYear <= YEAR_MAX)) die(NEEDS["--return"] + ` (${YEAR_MIN}-${YEAR_MAX})`);
+const mansionN = "--mansion" in opt ? parseInt(opt["--mansion"], 10) : null;
+if ("--mansion" in opt && !(/^\d{1,2}$/.test(opt["--mansion"]) && mansionN >= 1 && mansionN <= 28)) die(NEEDS["--mansion"]);
+if (("--days" in opt || "--tz" in opt) && !("--mansion" in opt)) die("--days and --tz only apply to --mansion N");
+const mansionDays = "--days" in opt ? (NUM_RE.test(opt["--days"]) ? parseFloat(opt["--days"]) : NaN) : 60;
+if (!(mansionDays >= 1 && mansionDays <= 3660)) die(NEEDS["--days"]);
+const mansionTz = "--tz" in opt ? parseOffset(opt["--tz"]) : 0;
+if (!(mansionTz >= -12 && mansionTz <= 14)) die(NEEDS["--tz"]);
+const transitDate = "--transit" in opt ? opt["--transit"] : null;
+if (transitDate !== null && !parseYmd(transitDate)) die(dateErr(transitDate, "--transit"));
+const avVariant = "--av" in opt ? opt["--av"] : "jhora";
+if (!["jhora", "alt"].includes(avVariant)) die(NEEDS["--av"]);
+const sbOpts = {};
+if ("--sb" in opt) for (const k of opt["--sb"].split(",")) { if (!KNOWN_SB[k]) die(NEEDS["--sb"]); sbOpts[KNOWN_SB[k][0]] = KNOWN_SB[k][1]; }
 
 /* ---- as-of date (--asof) ---- */
-const asofIdx = process.argv.indexOf("--asof");
-const asofDate = asofIdx > -1 ? process.argv[asofIdx + 1] : null;
-if (asofIdx > -1 && !/^\d{4}-\d{2}-\d{2}$/.test(asofDate || "")) {
-  console.error("--asof needs a date, e.g. --asof 2020-12-21");
-  process.exit(1);
-}
+const asofDate = "--asof" in opt ? opt["--asof"] : null;
+if (asofDate !== null && !parseYmd(asofDate)) die(dateErr(asofDate, "--asof"));
 const asofD = asofDate ? new Date(asofDate + "T12:00:00Z") : new Date();
 const asofMs = asofD.getTime();
 const asofTag = asofDate ? `as of ${asofDate}` : "today";
 
+/* ---- flying 四化 date (--fly [DATE]); bare --fly = the as-of date, else today (local calendar day) ---- */
+const localYmd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+const flyDate = !("--fly" in opt) ? null : opt["--fly"] !== true ? opt["--fly"] : (asofDate || localYmd(new Date()));
+if (flyDate !== null && !parseYmd(flyDate)) die(dateErr(flyDate, "--fly"));
+
 /* ---- discipline selection (--only) ---- */
 const ALIAS = { western: "west", vedic: "jyotish" };
 const KNOWN = ["west", "bazi", "zwds", "jyotish", "timing"];
-const onlyIdx = process.argv.indexOf("--only");
 let only = null;
-if (onlyIdx > -1) {
-  const raw = (process.argv[onlyIdx + 1] || "");
+if ("--only" in opt) {
+  const raw = opt["--only"];
   only = new Set(raw.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).map(s => ALIAS[s] || s));
-  for (const k of only) if (!KNOWN.includes(k)) {
-    console.error(`Unknown --only section "${k}". Known: ${KNOWN.join(", ")} (aliases: western, vedic)`);
-    process.exit(1);
-  }
-  if (!only.size) { console.error("--only needs a comma-separated list, e.g. --only bazi,zwds"); process.exit(1); }
+  for (const k of only) if (!KNOWN.includes(k)) die(`Unknown --only section "${k}". Known: ${KNOWN.join(", ")} (aliases: western, vedic)`);
+  if (!only.size) die(NEEDS["--only"]);
   if (flyDate) only.add("zwds");
 }
 const want = (k) => !only || only.has(k);
-const clockoff = parseFloat(clockoffS), stdoff = parseFloat(stdoffS);
-const lat = parseFloat(latS), lon = parseFloat(lonS);
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -94,9 +117,14 @@ const [y, m, d] = date.split("-").map(Number);
 const [hh, mm] = time.split(":").map(Number);
 const ut = new Date(Date.UTC(y, m - 1, d, hh, mm) - clockoff * 3600e3);
 
+/* degrees and minutes, minutes rounded; a minute that rounds up to 60 carries into the degree (and sign) */
+const degMin = (x) => { let dg = Math.floor(x), mn = Math.round((x % 1) * 60); if (mn === 60) { mn = 0; dg++; } return [dg, mn]; };
+const signDegMin = (L) => { let s = Math.floor(L / 30), [dg, mn] = degMin(L - s * 30); if (dg === 30) { dg = 0; s = (s + 1) % 12; } return [s, dg, mn]; };
 const fmt = (L) => {
-  const s = Math.floor(L / 30), deg = L - s * 30;
-  return `${String(Math.floor(deg)).padStart(2)}°${String(Math.round((deg % 1) * 60)).padStart(2, "0")}′ ${SIGNS[s]}`;
+  /* round to the arcminute, carrying into the degree (no "15°60′"); never carry past 29°59′,
+     so the printed sign is always the body's real sign */
+  const s = Math.floor(L / 30), m = Math.min(1799, Math.round((L - s * 30) * 60));
+  return `${String(Math.floor(m / 60)).padStart(2)}°${String(m % 60).padStart(2, "0")}′ ${SIGNS[s]}`;
 };
 
 /* ---- Western ---- */
@@ -109,13 +137,20 @@ const gast = A.SiderealTime(ut);
 const ramc = (((gast + lon / 15) * 15) % 360 + 360) % 360;
 const eps = 23.4393 * D2R;
 const mc = ((Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
-const asc = ((Math.atan2(Math.cos(ramc * D2R),
+let asc = ((Math.atan2(Math.cos(ramc * D2R),
   -(Math.sin(ramc * D2R) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) * R2D) + 360) % 360;
+/* Inside the polar circles the formula above returns the setting (western) point for part of
+   the day; the Ascendant is the rising one, which always lies 0-180 deg ahead of the MC (the
+   Swiss Ephemeris rule). Never triggers below the polar circle. */
+if ((asc - mc + 360) % 360 > 180) asc = (asc + 180) % 360;
 const ascSign = Math.floor(asc / 30);
 
 
 /* ---- Placidus cusps (iterative semi-arc) ---- */
 function placidusCusps() {
+  /* inside the polar circle the semi-arc iteration does not converge (and some degrees never
+     rise), so Placidus is undefined there, as in the Swiss Ephemeris */
+  if (Math.abs(lat) >= 90 - eps * R2D) return null;
   const raToEcl = (ra) => ((Math.atan2(Math.sin(ra * D2R), Math.cos(ra * D2R) * Math.cos(eps)) * R2D) + 360) % 360;
   function iter(offset, diurnal, frac) {
     let ra = ramc + offset;
@@ -189,7 +224,13 @@ function natalAspects(rows, asc, mc) {
     for (const [ang, name] of ASPS) {
       const o = Math.abs(s - ang); if (o > allow) continue;
       let motion = "";
-      if (!a.angle && !b.angle) motion = Math.abs(sepOf(a.lon2, b.lon2) - ang) < o ? "applying" : "separating";
+      /* direction of the orb's change right now, from each body's speed (an hour's motion). Comparing
+         the orb an hour later called a Moon aspect "separating" when it perfects within the hour. */
+      if (!a.angle && !b.angle) {
+        const w = (x) => ((x + 540) % 360) - 180, rel = w(a.lon - b.lon);
+        const dOrb = Math.sign(rel) * (w(a.lon2 - a.lon) - w(b.lon2 - b.lon)) * Math.sign(s - ang);
+        motion = dOrb < 0 ? "applying" : "separating";
+      }
       const signGap = (Math.floor(b.lon / 30) - Math.floor(a.lon / 30) + 12) % 12;
       const inSign = [ang / 30, 12 - ang / 30].includes(signGap) || (ang === 0 && signGap === 0);
       res.push({ a: a.body, b: b.body, name, orb: o, allow, motion, outOfSign: !inSign });
@@ -224,12 +265,17 @@ function tradExtras(A, o) {
   L.push("Hermetic lots (Paulus): " + lots.map(([n, x]) => `${n} ${o.fmt(x)}`).join(" \u00B7 "));
   /* planetary day and hour */
   try {
-    const obs = new A.Observer(o.lat, o.lon, 0), DAY = 864e5, t = o.ut.getTime();
-    const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, new Date(t - DAY), 2).date;
+    const obs = new A.Observer(o.lat, o.lon, 0), t = o.ut.getTime();
+    /* the last sunrise at or before birth (searching backward). Searching forward from t - 24h
+       missed it when sunrise drifts earlier day to day (birth in the first minute or two after
+       sunrise got the previous day's ruler) and near the polar day/night (sunrise after birth). */
+    const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;
     const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
     let idx, len;
     if (t < set.getTime()) { len = (set - rise) / 12; idx = Math.floor((t - rise) / len); }
     else { const next = A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date; len = (next - set) / 12; idx = 12 + Math.floor((t - set) / len); }
+    /* near the polar circles the "last sunrise" can fall after the birth or the day can be zero-length: no hour to give */
+    if (!(len > 0) || !(idx >= 0 && idx < 24)) throw new Error("no sunrise/sunset bracketing the birth");
     const wd = new Date(rise.getTime() + o.clockoff * 3600e3).getUTCDay();
     const DAYR = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"], CH = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"];
     const hourR = CH[(CH.indexOf(DAYR[wd]) + idx) % 7];
@@ -273,17 +319,24 @@ const boundLord = (L) => { const s = Math.floor(L/30), dg = L - s*30;
   for (const [pl, end] of BOUNDS[s]) if (dg < end) return pl; return BOUNDS[s][4][0]; };
 const faceLord = (L) => CHALDEAN[(Math.floor(L/30)*3 + Math.floor((L%30)/10)) % 7];
 const sunLon = rows[0].lon, moonLon = rows[1].lon;
-const isDay = ((sunLon - asc + 360) % 360) >= 180;
+/* Sect: is the Sun's ecliptic point above the horizon? (Same answer as "Sun in the half from the
+   Descendant through the MC to the Ascendant" everywhere below the polar circles, but that
+   half-circle test breaks inside them, where the ecliptic's rising point can move backwards.) */
+const isDay = (() => { const l = sunLon * D2R, ra = Math.atan2(Math.sin(l) * Math.cos(eps), Math.cos(l)) * R2D,
+  dec = Math.asin(Math.sin(eps) * Math.sin(l)), H = (ramc - ra) * D2R;
+  return Math.sin(lat * D2R) * Math.sin(dec) + Math.cos(lat * D2R) * Math.cos(dec) * Math.cos(H) > 0; })();
 if (want("west")) {
 console.log(`\n${isDay ? "Diurnal" : "Nocturnal"} chart.`);
 const fortune = ((isDay ? asc + moonLon - sunLon : asc + sunLon - moonLon) % 360 + 360) % 360;
 const spirit = ((isDay ? asc + sunLon - moonLon : asc + moonLon - sunLon) % 360 + 360) % 360;
 console.log(`Fortune ${fmt(fortune)}   Spirit ${fmt(spirit)}`);
 const nowD = asofD;
-let age = nowD.getFullYear() - y;
-if (nowD < new Date(nowD.getFullYear(), m - 1, d)) age--;
+/* UTC calendar fields, as in X.profections — local getters made the age depend on the host's time zone */
+let age = nowD.getUTCFullYear() - y;
+if (nowD.getUTCMonth() + 1 < m || (nowD.getUTCMonth() + 1 === m && nowD.getUTCDate() < d)) age--;
 const profSign = (Math.floor(asc/30) + (age % 12)) % 12;
-console.log(`Profection age ${age}: ${SIGNS[profSign]} (${DOMICILE[profSign]} lord of the year)`);
+if (age < 0) console.log(`Profection age 0 from birth (not born yet ${asofDate ? asofTag : "as of today"}): ${SIGNS[ascSign]} (${DOMICILE[ascSign]} lord of the year)`);
+else console.log(`Profection age ${age}: ${SIGNS[profSign]} (${DOMICILE[profSign]} lord of the year)`);
 console.log("Dignities:");
 for (const r of rows) {
   if (!(r.body in EXALT) && DOMICILE.indexOf(r.body) < 0) continue;
@@ -335,7 +388,7 @@ const tstr = `${ct.hh}:${String(ct.mm).padStart(2, "0")} ${useSolar ? "true sola
 
 /* ---- BaZi ---- */
 if (want("bazi")) {
-const lunar = Solar.fromYmdHms(ct.y, ct.m, ct.d, ct.hh, ct.mm, 0).getLunar();
+const lunar = X.baziLunar({ Solar }, ct, ut.getTime());   /* 節 compared in the chart's own clock (extras.js) */
 const ec = lunar.getEightChar();
 console.log(`\n=== BAZI (hour from ${tstr} time) ===`);
 console.log(`Year ${ec.getYear()}  Month ${ec.getMonth()}  Day ${ec.getDay()}  Hour ${ec.getTime()}`);
@@ -351,8 +404,11 @@ const dmStem = ec.getDay()[0];
 console.log(dy.slice(0, 9).map(p =>
   `${p.getGanZhi()}\u00B7${LunarUtil.SHI_SHEN[dmStem + p.getGanZhi()[0]] || "?"}@${p.getStartAge()}(${p.getStartYear()})`).join("  "));
 const { Lunar } = require("lunar-javascript");
-const nowL = Lunar.fromDate(asofD);
-console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL.getYearInGanZhi()} ${nowL.getMonthInGanZhi()} ${nowL.getDayInGanZhi()}`);
+/* --asof is a calendar date: take its noon directly (Lunar.fromDate would read the machine's time
+   zone, which moves 12:00Z to the next day east of UTC+12). Year from 立春 so it matches the month
+   pillar (by 節) and the "Year ... (as of)" line; getYearInGanZhi() turns at lunar new year. */
+const nowL = asofDate ? Solar.fromYmdHms(+asofDate.slice(0, 4), +asofDate.slice(5, 7), +asofDate.slice(8, 10), 12, 0, 0).getLunar() : Lunar.fromDate(asofD);
+console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL.getYearInGanZhiByLiChun()} ${nowL.getMonthInGanZhi()} ${nowL.getDayInGanZhi()}`);
 {
   const GROUP = { "申":"a","子":"a","辰":"a","寅":"b","午":"b","戌":"b","巳":"c","酉":"c","丑":"c","亥":"d","卯":"d","未":"d" };
   const T = { taohua:{a:"酉",b:"卯",c:"午",d:"子"}, yima:{a:"寅",b:"申",c:"亥",d:"巳"},
@@ -380,7 +436,7 @@ console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${nowL
     `\n空亡 (day ${xk})` + " — 天乙 convention: 甲戊庚→丑未; group stars from year & day branch");
 }
 { const S = require("./synastry.js");
-  for (const line of X.baziExtras({ Solar, Lunar, LunarUtil }, { ct, gender, asof: asofD, rel: { stemRel: S.stemRel, branchRel: S.branchRel } })) console.log(line); }
+  for (const line of X.baziExtras({ Solar, Lunar, LunarUtil }, { ct, utMs: ut.getTime(), gender, asof: asofD, rel: { stemRel: S.stemRel, branchRel: S.branchRel } })) console.log(line); }
 }
 
 /* ---- ZWDS ---- */
@@ -391,7 +447,7 @@ console.log(`\n=== ZWDS (${chart.fiveElementsClass}, lunar ${chart.lunarDate}) =
 for (const p of chart.palaces) {
   const majors = p.majorStars.map(s =>
     s.name + (s.brightness ? "(" + s.brightness + ")" : "") + (s.mutagen ? "·" + s.mutagen : "")).join(" ") || "—";
-  const minors = p.minorStars.map(s => s.name).join(" ");
+  const minors = p.minorStars.map(s => s.name + (s.mutagen ? "\u00B7" + s.mutagen : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
   const tag = p.name === "命宫" ? " ◀◀" : "";
   console.log(`${p.heavenlyStem}${p.earthlyBranch} ${p.name.padEnd(4)} ${majors}${minors ? "  (" + minors + ")" : ""}${tag}`);
   if (full) {
@@ -400,11 +456,17 @@ for (const p of chart.palaces) {
   }
 }
 if (flyDate) {
-  const h = chart.horoscope(flyDate);
   console.log(`\n=== FLYING 四化 for ${flyDate} (order: 祿 權 科 忌) ===`);
-  for (const [label, sc] of [["Decadal 大限", h.decadal], ["Yearly 流年", h.yearly],
+  let h = null;
+  try { h = chart.horoscope(flyDate); } catch (e) { console.log(`Flying 四化 unavailable for ${flyDate} (iztro: ${e.message})`); }
+  /* outside the chart's lifetime (before birth, or past the last 大限) iztro returns index -1: no period is in effect */
+  const beforeBirth = flyDate < date;
+  if (h) for (const [label, sc] of [["Decadal 大限", h.decadal], ["Yearly 流年", h.yearly],
                              ["Monthly 流月", h.monthly], ["Daily 流日", h.daily]]) {
-    console.log(`${label} ${sc.heavenlyStem}${sc.earthlyBranch}: ${sc.mutagen.join(" ")}  (命宮→natal ${chart.palaces[sc.index].name})`);
+    const pal = sc && sc.index >= 0 ? chart.palaces[sc.index] : null;
+    if (!pal || !Array.isArray(sc.mutagen) || (beforeBirth && label.startsWith("Decadal")))
+      console.log(`${label}: none in effect (${beforeBirth ? `${flyDate} is before birth` : `${flyDate} is past the last 大限`})`);
+    else console.log(`${label} ${sc.heavenlyStem}${sc.earthlyBranch}: ${sc.mutagen.join(" ")}  (命宮→natal ${pal.name})`);
   }
 }
 }
@@ -420,11 +482,15 @@ if (want("jyotish")) {
   const AB = { Lagna:"As", Sun:"Su", Moon:"Mo", Mars:"Ma", Mercury:"Me",
                Jupiter:"Ju", Venus:"Ve", Saturn:"Sa", Rahu:"Ra", Ketu:"Ke" };
   const jt = (ut.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-  const ayan = 23.85306 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600;
+  /* Lahiri: mean ayanamsa (Swiss Ephemeris SIDM_LAHIRI, 23.8570924 at J2000) plus nutation in longitude, so it
+     can be taken off true-of-date tropical longitudes. The mean node is a mean-equinox point: mean ayanamsa only. */
+  const ayanMean = 23.8570924 + (5028.796195 * jt + 1.1054348 * jt * jt) / 3600;
+  const ayan = ayanMean + A.e_tilt(A.MakeTime(ut)).dpsi / 3600;
   const mnode = ((125.04452 - 1934.136261 * jt + 0.0020708 * jt * jt) % 360 + 360) % 360;
   const sid = (L) => ((L - ayan) % 360 + 360) % 360;
-  const fmtS = (L) => { const s = Math.floor(L / 30), deg = L - s * 30;
-    return `${String(Math.floor(deg)).padStart(2)}\u00B0${String(Math.round((deg % 1) * 60)).padStart(2, "0")}\u2032 ${RASI[s]}`; };
+  const rahuL = ((mnode - ayanMean) % 360 + 360) % 360;
+  const fmtS = (L) => { const s = Math.floor(L / 30), tm = Math.min(Math.round((L - s * 30) * 60), 1799);  /* whole minutes; never 60′, never 30° */
+    return `${String(Math.floor(tm / 60)).padStart(2)}\u00B0${String(tm % 60).padStart(2, "0")}\u2032 ${RASI[s]}`; };
   const nakOf = (L) => { const w = 360 / 27, i = Math.floor(L / w);
     return { i, name: NAKS[i], pada: Math.floor((L % w) / (w / 4)) + 1,
              lord: DASHA[i % 9][0], frac: (L % w) / w }; };
@@ -435,9 +501,9 @@ if (want("jyotish")) {
     const r = rows.find(x => x.body === b);
     gs.push({ body: b, lon: sid(r.lon), rx: r.rx });
   }
-  gs.push({ body: "Rahu", lon: sid(mnode), rx: true },
-          { body: "Ketu", lon: (sid(mnode) + 180) % 360, rx: true });
-  const am = Math.floor(ayan), amin = Math.round((ayan % 1) * 60);
+  gs.push({ body: "Rahu", lon: rahuL, rx: true },
+          { body: "Ketu", lon: (rahuL + 180) % 360, rx: true });
+  const atm = Math.round(ayan * 60), am = Math.floor(atm / 60), amin = atm % 60;
   console.log(`\n=== JYOTISH (Lahiri ayanamsa ${am}\u00B0${String(amin).padStart(2,"0")}\u2032, mean-node Rahu, whole-sign) ===`);
   for (const g of gs) {
     const s = Math.floor(g.lon / 30), h = ((s - lagnaS + 12) % 12) + 1;
@@ -468,15 +534,9 @@ if (want("jyotish")) {
       console.log(`  ${g.body.padEnd(18)} ${VARGA_ORDER.map(k => RASI3[v[k]].padEnd(4)).join(" ")}${v.D1 === v.D9 ? " vargottama" : ""}`); }
   }
   for (const line of X.charaKarakas(gs)) console.log(line);
-  { const avI = process.argv.indexOf("--av"), avV = avI > -1 ? process.argv[avI + 1] : "jhora";
-    if (!["jhora", "alt"].includes(avV)) { console.error("--av takes jhora (default) or alt"); process.exit(1); }
-    for (const line of X.ashtakavarga(gs, avV)) console.log(line); }
+  for (const line of X.ashtakavarga(gs, avVariant)) console.log(line);   /* --av, validated with the other options */
   { /* shadbala (shadbala.js). --sb takes a comma list of convention switches; --full adds the sub-parts */
-    const SB = require("./shadbala.js"), sbI = process.argv.indexOf("--sb"), sw = sbI > -1 ? (process.argv[sbI + 1] || "").split(",") : [];
-    const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
-                       "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
-    const sbOpts = {};
-    for (const k of sw) { if (!KNOWN_SB[k]) { console.error(`--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`); process.exit(1); } sbOpts[KNOWN_SB[k][0]] = KNOWN_SB[k][1]; }
+    const SB = require("./shadbala.js");   /* sbOpts parsed and validated with the other options */
     const trop = {}; for (const b of SB.PLANETS) trop[b] = rows.find(x => x.body === b).lon;
     for (const line of SB.report(A, { ut, lat, lon, clockoff, ayan, trop, asc, mc }, sbOpts, full)) console.log(line); }
   /* panchanga + sadhe sati */
@@ -493,7 +553,7 @@ if (want("jyotish")) {
     console.log(`Panchanga: ${VARA[new Date(date + "T12:00:00Z").getUTCDay()]} \u00B7 ${ti < 15 ? "Shukla" : "Krishna"} ${tname} \u00B7 ${NITYA[Math.floor(((sunL + moonL) % 360) / (360 / 27))]} yoga \u00B7 ${kar} karana  [vara from civil date; Vedic day is sunrise\u2192sunrise]`);
     const nowD2 = asofD;
     const jt2 = (nowD2.getTime() / 864e5 + 2440587.5 - 2451545) / 36525;
-    const ayanNow = 23.85306 + (5028.796195 * jt2 + 1.1054348 * jt2 * jt2) / 3600;
+    const ayanNow = 23.8570924 + (5028.796195 * jt2 + 1.1054348 * jt2 * jt2) / 3600 + A.e_tilt(A.MakeTime(nowD2)).dpsi / 3600;
     const satNow = ((bodyLon("Saturn", nowD2) - ayanNow) % 360 + 360) % 360;
     const moonSg = Math.floor(moonL / 30);
     const sh = ((Math.floor(satNow / 30) - moonSg + 12) % 12) + 1;
@@ -626,7 +686,7 @@ if (want("jyotish")) {
     const lordName = (b) => `${b} (L${lordsOf[b].join(",L")})`;
     const seen = new Set();
     const pairYoga = (a, b, nm, bad) => {
-      if (a === b) return; const key = [a, b].sort().join();
+      if (a === b) return; const key = (/Dhana/.test(nm) ? "dhana:" : "raja:") + [a, b].sort().join();   /* dedupe within a family only: a pair that forms a Raja yoga can also form a Dhana yoga */
       if (seen.has(key)) return;
       const s = samb(a, b);
       if (s) { seen.add(key);
@@ -708,7 +768,7 @@ if (transitDate) {
   }
   hits.sort((a, b) => a.orb - b.orb);
   console.log("Hits (3\u00B0 orb, tightest first):");
-  for (const h of hits) console.log(`  t${h.t} ${h.nm} n${h.n}  orb ${Math.floor(h.orb)}\u00B0${String(Math.round((h.orb%1)*60)).padStart(2,"0")}\u2032`);
+  for (const h of hits) console.log(`  t${h.t} ${h.nm} n${h.n}  orb ${degMin(h.orb)[0]}\u00B0${String(degMin(h.orb)[1]).padStart(2,"0")}\u2032`);
 }
 
 /* ---- timing: firdaria / progressions / solar arc (today) ---- */
@@ -718,6 +778,10 @@ if (want("timing")) {
   const nowD = asofD;
   const ageY = (nowD - ut) / (365.2422 * 864e5);
   const seq = isDay ? FD : FN, seven = seq.filter(x => !x[0].includes("Node"));
+  if (ageY < 0) {      /* born after the as-of date: nothing to direct yet; releasing and profections list from birth */
+    console.log(`\n=== TIMING (${asofTag}, not born yet) ===`);
+    console.log("Firdaria, progressions, solar arc: not born yet \u2014 nothing in effect");
+  } else {
   const a2 = ageY % 75;
   let acc = 0, major = null, mStart = 0;
   for (const [pl, yrs] of seq) { if (a2 < acc + yrs) { major = [pl, yrs]; mStart = acc; break; } acc += yrs; }
@@ -749,6 +813,7 @@ if (want("timing")) {
   th.sort((x, y) => x.o - y.o);
   console.log("Directed hits (1\u00B0 orb):");
   for (const x of th) console.log(`  ${x.tag} ${x.t} ${x.nm} n${x.n}  ${x.o.toFixed(2)}\u00B0`);
+  }
   const lotF = ((isDay ? asc + moonLon - sunLon : asc + sunLon - moonLon) % 360 + 360) % 360;
   const lotS = ((isDay ? asc + sunLon - moonLon : asc + moonLon - sunLon) % 360 + 360) % 360;
   for (const line of X.zodiacalReleasing({ fortune: lotF, spirit: lotS, ut, asof: asofD })) console.log(line);
@@ -758,11 +823,11 @@ if (want("timing")) {
 /* ---- Arabic lunar mansion finder (--mansion N [--days D] [--tz OFFSET]) ---- */
 if (mansionN) {
   console.log("");
-  for (const line of X.mansionReport(A, { n: mansionN, from: asofDate ? new Date(asofDate + "T00:00:00Z") : new Date(), days: optNum("--days", 60), tzHours: optNum("--tz", 0) })) console.log(line);
+  for (const line of X.mansionReport(A, { n: mansionN, from: asofDate ? new Date(asofDate + "T00:00:00Z") : new Date(), days: mansionDays, tzHours: mansionTz })) console.log(line);
 }
 
 /* ---- solar return (--return YEAR) ---- */
 if (returnYear) {
   console.log("");
-  for (const line of X.solarReturn(A, { rows, asc, ut, year: returnYear, lat, lon })) console.log(line);
+  for (const line of X.solarReturn(A, { rows, asc, ut, year: returnYear, lat, lon, birth: date })) console.log(line);
 }

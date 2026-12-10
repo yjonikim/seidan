@@ -51,15 +51,28 @@ function odds(n) {
   const atLeast = exact.map((_, k) => exact.slice(k).reduce((a, b) => a + b, 0));
   return { exact, atLeast };
 }
+/* a key is labels A, B, C… (consecutive, one letter each) mapped to non-empty names */
+function checkKey(key) {
+  const labels = key && typeof key === "object" && !Array.isArray(key) ? Object.keys(key) : null;
+  if (!labels || !labels.length) throw new Error("The key names no charts");
+  if (labels.length > 26 || labels.some((l, i) => l !== String.fromCharCode(65 + i))) throw new Error("Key labels must be A, B, C… in order, one letter each");
+  if (labels.some(l => typeof key[l] !== "string" || !key[l].trim())) throw new Error("Every label in the key needs a name");
+  return key;
+}
 function parseReveal(line) {
+  if (typeof line !== "string") throw new Error("Not a seidan-blind reveal line");
   const parts = line.trim().split("|");
   if (parts[0] !== "seidan-blind" || !/^salt=/.test(parts[parts.length - 1])) throw new Error("Not a seidan-blind reveal line");
   const key = {};
-  for (const kv of parts.slice(1, -1)) { const i = kv.indexOf("="); key[kv.slice(0, i)] = kv.slice(i + 1); }
-  return { key, reveal: line.trim() };
+  for (const kv of parts.slice(1, -1)) { const i = kv.indexOf("="); if (i < 1 || kv.slice(0, i) in key) throw new Error("Not a seidan-blind reveal line (bad or repeated LABEL=Name entry)"); key[kv.slice(0, i)] = kv.slice(i + 1); }
+  return { key: checkKey(key), reveal: line.trim() };
 }
 function loadKey(arg) {
-  if (fs.existsSync(arg)) { const j = JSON.parse(fs.readFileSync(arg, "utf8")); return { key: j.key, reveal: j.reveal, commit: j.commit }; }
+  if (typeof arg === "string" && fs.existsSync(arg) && fs.statSync(arg).isFile()) {
+    let j; try { j = JSON.parse(fs.readFileSync(arg, "utf8")); } catch (e) { throw new Error(`${arg} is not valid JSON`); }
+    if (!j || typeof j !== "object") throw new Error(`${arg} is not a blind-key.json`);
+    return { key: checkKey(j.key), reveal: typeof j.reveal === "string" ? j.reveal : null, commit: typeof j.commit === "string" ? j.commit : null };
+  }
   return parseReveal(arg);
 }
 function parseGuesses(s) {
@@ -90,20 +103,37 @@ function stripChart(text) {
 }
 function pack(rosterPath, outDir) {
   const { execFileSync } = require("child_process");
-  let roster = JSON.parse(fs.readFileSync(rosterPath, "utf8"));
+  if (!fs.existsSync(rosterPath) || !fs.statSync(rosterPath).isFile()) throw new Error(`roster file not found: ${rosterPath}`);
+  let roster; try { roster = JSON.parse(fs.readFileSync(rosterPath, "utf8")); } catch (e) { throw new Error(`${rosterPath} is not valid JSON`); }
+  if (!Array.isArray(roster) && (!roster || typeof roster !== "object")) throw new Error("roster must be a JSON array of charts, or an object keyed by name");
   if (!Array.isArray(roster)) roster = Object.entries(roster).map(([name, p]) => Object.assign({ name }, p));
   if (roster.length < 3) throw new Error("Need at least three charts (with two, a coin flip is right half the time)");
   if (roster.length > 26) throw new Error("26 charts at most");
+  /* validate every entry here, so a bad one gives one clear line instead of a chart.js failure mid-pack */
+  const CA = require("./cliargs.js"), seen = new Set();
+  const str = (v) => typeof v === "number" && isFinite(v) ? String(v) : typeof v === "string" ? v.trim() : "";
+  const sgn = (v) => { const t = str(v); return /^\d/.test(t) ? "+" + t : t; };   /* offsets as chart.js takes them: 9 -> "+9" */
+  roster = roster.map((p, i) => {
+    if (!p || typeof p !== "object") throw new Error(`roster entry ${i + 1} is not an object`);
+    const nm = cleanName(p.name || "");
+    if (!nm) throw new Error(`roster entry ${i + 1} has no name`);
+    if (seen.has(nm.toLowerCase())) throw new Error(`roster has "${nm}" twice`);
+    seen.add(nm.toLowerCase());
+    const r = CA.parsePerson([str(p.date), str(p.time), sgn(p.clockoff), sgn(p.stdoff), str(p.lat), str(p.lon), str(p.gender)], { label: `roster entry "${nm}"` });
+    if (r.error) throw new Error(r.error);
+    return { name: nm, args: [str(p.date), str(p.time), sgn(p.clockoff), sgn(p.stdoff), str(p.lat), str(p.lon), r.person.gender], gender: r.person.gender, solartime: p.solartime };
+  });
   const order = roster.slice();
   for (let i = order.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
   const labels = order.map((_, i) => String.fromCharCode(65 + i)), key = {}, blocks = [];
-  const off = (x) => (x >= 0 ? "+" : "") + x;
   order.forEach((p, i) => {
-    key[labels[i]] = cleanName(p.name);
-    const args = [path.join(__dirname, "chart.js"), p.date, p.time, off(p.clockoff), off(p.stdoff), String(p.lat), String(p.lon), p.gender,
-                  "--only", "west,bazi,zwds,jyotish"];
+    key[labels[i]] = p.name;
+    const args = [path.join(__dirname, "chart.js"), ...p.args, "--only", "west,bazi,zwds,jyotish"];
     if (p.solartime === false) args.push("--std-time");
-    blocks.push(`--- CHART ${labels[i]} ---\nSex: ${p.gender}\n${stripChart(execFileSync("node", args, { encoding: "utf8" }))}`);
+    let txt;
+    try { txt = execFileSync("node", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); }
+    catch (e) { throw new Error(`chart.js failed for "${p.name}": ${String(e.stderr || e.message).trim().split("\n")[0]}`); }
+    blocks.push(`--- CHART ${labels[i]} ---\nSex: ${p.gender}\n${stripChart(txt)}`);
   });
   const salt = crypto.randomBytes(8).toString("hex");
   const reveal = "seidan-blind|" + labels.map(l => `${l}=${key[l]}`).join("|") + `|salt=${salt}`, commit = sha(reveal), od = odds(labels.length);
@@ -122,25 +152,38 @@ module.exports = { odds, score, parseReveal, parseGuesses, stripChart, sha };
 
 if (require.main === module) {
   const argv = process.argv.slice(2), cmd = argv[0];
-  const flag = (f) => { const i = argv.indexOf(f); return i > -1 ? argv[i + 1] : null; };
+  const USAGE = 'Usage: node blind.js odds N | score "REVEAL|key.json" "A=Name,B=Name" [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR] | --selftest';
+  /* per command: allowed options and positional count; anything else is one line on stderr and exit 1 */
+  const SPEC = { odds: [{}, 1, 1], score: [{ "--commit": "--commit needs the packet's commitment (64 hex characters)" }, 1, 2],
+                 verify: [{}, 2, 2], pack: [{ "--out": "--out needs a directory" }, 1, 1], "--selftest": [{}, 0, 0] };
+  if (!(cmd in SPEC)) { console.error(USAGE); process.exit(1); }
+  const P = require("./cliargs.js").parseArgv(argv.slice(1), { valued: SPEC[cmd][0] }, "blind.js");
+  if (P.error) { console.error("blind.js: " + P.error); process.exit(1); }
+  if (P.pos.length < SPEC[cmd][1] || P.pos.length > SPEC[cmd][2]) { console.error(`blind.js: wrong number of arguments for ${cmd}. ${USAGE}`); process.exit(1); }
+  argv.splice(1, argv.length - 1, ...P.pos);
+  const flag = (f) => (f in P.opt ? P.opt[f] : null);
+  const HEX64 = /^[0-9a-f]{64}$/i;
   const pct = (x) => (x * 100).toFixed(x < 0.001 ? 4 : 2).padStart(8) + "%";
   try {
     if (cmd === "odds") {
-      const n = parseInt(argv[1], 10); if (!(n >= 1 && n <= 26)) throw new Error("odds needs N between 1 and 26");
+      const n = /^\d{1,2}$/.test(argv[1]) ? parseInt(argv[1], 10) : NaN; if (!(n >= 1 && n <= 26)) throw new Error("odds needs N between 1 and 26");
       const od = odds(n);
       console.log(`Matching ${n} charts to ${n} names at random (each name once). Expected hits: 1.`);
       console.log("  right   exactly    at least");
       for (let k = 0; k <= n; k++) if (k !== n - 1) console.log(`  ${String(k).padStart(5)} ${pct(od.exact[k])}   ${pct(od.atLeast[k])}`);
       console.log(`  (exactly ${n - 1} right is impossible: the last one is then forced)`);
     } else if (cmd === "score") {
-      const k = loadKey(argv[1]), res = score(k.key, parseGuesses(argv[2] || "")), commit = flag("--commit") || k.commit;
+      if (flag("--commit") !== null && !HEX64.test(flag("--commit").trim())) throw new Error("--commit needs the packet's commitment (64 hex characters)");
+      const k = loadKey(argv[1]), res = score(k.key, parseGuesses(argv[2] || "")), commit = (flag("--commit") || k.commit || "").trim().toLowerCase();
       for (const r of res.rows) console.log(`  ${r.label} = ${r.truth}${r.hit ? "  ✓" : `  (answered ${r.guess || "nothing"})`}`);
       console.log(`${res.k} of ${res.n} correct. Chance of ${res.k} or more by luck: ${pct(res.pAtLeast).trim()}`);
       if (res.missing) console.log(`Note: ${res.missing} chart(s) had no answer and count as misses.`);
       if (res.reused) console.log("Note: a name was used twice, so the chance figure (one name per chart) is approximate.");
       if (commit && k.reveal) console.log(sha(k.reveal) === commit ? "Commitment verified: the key is the one sealed in the packet." : "COMMITMENT MISMATCH: this key is not the one sealed in the packet.");
     } else if (cmd === "verify") {
-      const ok = sha(argv[1].trim()) === (argv[2] || "").trim();
+      if (!HEX64.test(argv[2].trim())) throw new Error("verify needs HASH as 64 hex characters (the packet's commitment)");
+      parseReveal(argv[1]);
+      const ok = sha(argv[1].trim()) === argv[2].trim().toLowerCase();
       console.log(ok ? "Verified: the key is the one sealed in the packet." : "MISMATCH: this key does not hash to that commitment.");
       process.exit(ok ? 0 : 1);
     } else if (cmd === "pack") {
@@ -164,9 +207,6 @@ if (require.main === module) {
       ok("pack strips dated lines (lunar date, luck-pillar years, dashas)", !/Lunar date|19\d\d|20\d\d|一九八八|Vimshottari/.test(stripped) && /Drishti/.test(stripped) && /@6 /.test(stripped));
       for (const [l, c] of checks) { assert(c, "FAIL: " + l); console.log("ok —", l); }
       console.log(`\n${checks.length} checks passed`);
-    } else {
-      console.error('Usage: node blind.js odds N | score "REVEAL|key.json" "A=Name,B=Name" [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR] | --selftest');
-      process.exit(1);
     }
-  } catch (err) { console.error("blind.js: " + err.message); process.exit(1); }
+  } catch (err) { console.error("blind.js: " + String(err.message).split("\n")[0]); process.exit(1); }
 }
