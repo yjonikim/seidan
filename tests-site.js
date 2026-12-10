@@ -254,8 +254,7 @@ for (const c of CHARTS) parity(c);
   ok("polar 1980-01-15 78.22N: nocturnal (Sun below the horizon)", decode($("dignityOut").innerHTML).includes("Nocturnal chart."));
   site.calc(POLAR[3]);
   ok("polar 1992-06-21 23:30 78.22N: diurnal (midnight sun)", decode($("dignityOut").innerHTML).includes("Diurnal chart."));
-  const bl = site.win.blindChartText;
-  if (typeof bl === "function") ok("blind packet uses the same sect", /\| diurnal$/m.test(bl({ date: "1992-06-21", time: "23:30", clockoff: 2, stdoff: 2, lat: 78.22, lon: 15.65, gender: "female" })));
+  /* the blind packet's sect for these two polar charts is checked through the Blind test tab, in the async block at the end */
 }
 
 /* polar latitude: planetary hour must not print "undefined" */
@@ -295,6 +294,24 @@ for (const c of CHARTS) parity(c);
 
 /* import: malformed files and bad entries are refused cleanly; names are stored as data */
 (async () => {
+  /* blind packet at polar latitudes, through the Blind test tab: three saved charts ticked, "Build blind packet" pressed.
+     The midnight-sun chart (1992-06-21 23:30, 78.22N) must read diurnal and the polar-night chart (1980-01-15, 78.22N)
+     nocturnal with the rising point as Ascendant, as on the chart page above. */
+  {
+    const PKEY = "calculador.profiles.v1", BKEY = "calculador.blind.v1", keep = site.store.get(PKEY);
+    const mk = (date, time, co) => ({ date, time, clockoff: co, stdoff: co, lat: 78.22, lon: 15.65, gender: "female", solartime: true });
+    site.store.set(PKEY, JSON.stringify({ Sun: Object.assign({ name: "Sun" }, mk("1992-06-21", "23:30", 2)), Dark1: Object.assign({ name: "Dark1" }, mk("1980-01-15", "09:00", 2)), Dark2: Object.assign({ name: "Dark2" }, mk("1980-01-15", "09:00", 2)) }));
+    site.store.delete(BKEY);
+    $("blindPick").querySelectorAll = () => ["Sun", "Dark1", "Dark2"].map(value => ({ value }));
+    await $("blindBuild").click();
+    const st = JSON.parse(site.store.get(BKEY) || "null"), packet = st ? st.packet : "";
+    const blocks = packet.split(/^--- CHART [A-C] ---$/m).slice(1), sun = blocks.filter((b, i) => st.key["ABC"[i]] === "Sun"), dark = blocks.filter((b, i) => st.key["ABC"[i]] !== "Sun");
+    ok("blind packet (Blind test tab) uses the same sect at polar latitudes: midnight sun diurnal, polar night nocturnal",
+      blocks.length === 3 && sun.length === 1 && /^  Asc .* \| diurnal$/m.test(sun[0]) && dark.length === 2 && dark.every(b => /^  Asc 26°34′ Aries \| MC .* \| nocturnal$/m.test(b)),
+      { msg: $("blindMsg").textContent, asc: blocks.map(b => (b.match(/^  Asc .*$/m) || [""])[0]) });
+    if (keep === undefined) site.store.delete(PKEY); else site.store.set(PKEY, keep);
+    site.store.delete(BKEY); delete $("blindPick").querySelectorAll;
+  }
   const imp = async (text) => { const f = $("importFile"); f.files = [{ text: async () => text }]; await f.dispatch("change", { target: f }); return $("errbox").textContent; };
   const profiles = () => JSON.parse(site.win.localStorage.getItem("calculador.profiles.v1"));
   ok("import: malformed JSON reports, does not throw", /Import failed/.test(await imp("{ nope")));
