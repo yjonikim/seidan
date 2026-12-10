@@ -258,7 +258,7 @@
         const [nx, ny] = pt(mid, 82);
         s += `<text x="${nx}" y="${ny}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink-faded)">${h}</text>`;
       }
-      const [ax, ay] = pt(w.asc, 197);
+      const [ax, ay] = pt(w.asc, 204);
       s += `<text x="${ax}" y="${ay}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">Asc</text>`;
     } else {
       /* Placidus undefined (polar circle): whole-sign fallback. The sign boundaries on the outer ring
@@ -268,7 +268,7 @@
         const [nx, ny] = pt(a0 + (h - 1) * 30 + 15, 82);
         s += `<text x="${nx}" y="${ny}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink-faded)">${h}</text>`;
       }
-      const [ax, ay] = pt(w.asc, 197);
+      const [ax, ay] = pt(w.asc, 204);
       s += `<text x="${ax}" y="${ay}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">Asc</text>`;
     }
     // aspect lines (to exact positions on inner circle)
