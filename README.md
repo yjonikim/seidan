@@ -253,3 +253,27 @@ Two limits, both in the blind.js header: one test is one data point (3 of 3
 happens by luck one time in six), and a chart's positions encode its birth
 date, so the packet only blinds a reader who holds no birth data for the
 people in it.
+
+## megacal.js — a ranked calendar of loud transit days
+
+`node megacal.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female --from YYYY-MM-DD --to YYYY-MM-DD [--csv FILE] [--ics FILE]`
+
+Scores every day in the span by how many hard transits (Mars through Pluto, by
+conjunction, square and opposition within 2.5°) stack on the natal chart,
+weighted by tightness, and lists: the peak days of each calendar year, every
+pass of each retrograde loop, single exact contacts from Jupiter outward,
+stations on natal points (Venus included) and eclipses on natal points.
+A row means "loud here"; the score does not know good from bad. The rules are
+frozen as v1 in the file header.
+
+Options: `--orb`, `--top` (percent of each year that can be a peak),
+`--station-orb`, `--eclipse-orb`, `--dial A/B` (45° dial to a natal midpoint
+joins the score), `--watch Moon,Jupiter` (tag rows touching those points),
+`--layers profection,zr,firdaria` (context rows from other techniques, never
+scored). `--csv` writes a sheet with blank "what happened" and "hit" columns;
+`--ics` writes all-day events for a phone calendar. TIME `-` runs without
+Moon, Asc and MC.
+
+```
+node megacal.js --selftest   # 13 checks, replaying the dates the rules were frozen on
+```
