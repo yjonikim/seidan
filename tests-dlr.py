@@ -178,7 +178,7 @@ def ref_board(di, shift, hour, scheme="b"):
                 if t not in tops: tops.append(t)
             sin = [t for t in tops if strikes(BR_E[t], STEM_E[s])]
             sout = [t for t in tops if strikes(STEM_E[s], BR_E[t])]
-            if sin or sout:
+            if (sin or sout) and jg != d:   # 八专 days never take 遥克
                 method = "yaoke"
                 c = sin or sout
                 b = [t for t in c if t % 2 == s % 2] or c
@@ -465,6 +465,14 @@ def test_hand():
     bd = engine_board(56, 0, 1)
     check("G 庚申 八专 亥酉酉", (bd.initial, bd.middle, bd.final) == (11, 9, 9)
           and "八专" in bd.course, bd.course)
+    # (G2) 庚申 day (di 56), shift 3 (亥 over the stem; the Dec 12, 2026
+    #   9:06 PM board). K1 亥/庚, K2 寅/亥, K3 亥/申, K4 寅/亥 — no direct
+    #   strike. 庚 metal strikes 寅 wood from afar, but 八专 days do not take
+    #   遥克: yang day, count forward three from 干上 亥: 亥,子,丑 → initial 丑;
+    #   middle = final = 干上 亥. (The engine used to give 遥克 寅巳申 here.)
+    bd = engine_board(56, 0, 3)
+    check("G2 庚申 八专 丑亥亥 (not 遥克)", (bd.initial, bd.middle, bd.final) == (1, 11, 11)
+          and "八专" in bd.course and "遥克" not in bd.course, bd.course)
     # (L) 别责 via 支上神 = 干寄宫 (the K1 == K4 form of 不备): 戊辰 (di 4),
     #   shift 1. 戊 lodges 巳. K1 = 午 over 戊 (fire gen earth), K2 = 未 over 午,
     #   K3 = 巳 over 辰, K4 = 午 over 巳 — K4 is K1 again (午 over the 巳 palace)

@@ -56,6 +56,9 @@ CONVENTIONS / SCHOOLS (documented so future instances don't re-litigate)
     · No-strike cascade counts lessons by palace (the day stem sits in its
       lodging branch): stem & branch share a palace → 八专; 干上神 = 支 or
       支上神 = 干寄宫 → 不备 → 别责; otherwise 昴星.
+    · 八专 days skip 遥克: on 甲寅 丁未 己未 庚申 癸丑 a board with no direct
+      strike is 八专 even if a distant strike exists (fixed Dec 12, 2026;
+      before that the engine wrongly tried 遥克 first on those days).
     · She-hai depth: from the candidate's earth-plate seat, step FORWARD to
       its home branch (both ends inclusive), counting branch qi + lodged
       stems (寄宫干) that strike it (for zei) / that it strikes (for ke).
@@ -375,7 +378,12 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
                     tops.append(l)
             shoot_in  = [l for l in tops if kes(BRANCH_ELEM[l[0]], STEM_ELEM[bd.dstem])]
             shoot_out = [l for l in tops if kes(STEM_ELEM[bd.dstem], BRANCH_ELEM[l[0]])]
-            if shoot_in or shoot_out:
+            # 八专 days (甲寅 丁未 己未 庚申 癸丑: the stem lodges in the day
+            # branch) never take 遥克: with no direct strike they go straight
+            # to 八专, even when a top strikes or is struck by the stem from
+            # afar. (Teaching texts + the 720-board manual, which files
+            # 庚申 day / 亥 over the stem as 八专 丑亥亥, not 遥克 寅巳申.)
+            if (shoot_in or shoot_out) and jg != bd.dbranch:
                 cands = shoot_in if shoot_in else shoot_out
                 kind = ("蒿矢 Haoshi (Arrow — top strikes the stem from afar)"
                         if shoot_in else
