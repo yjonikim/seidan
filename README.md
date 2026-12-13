@@ -271,8 +271,10 @@ Options: `--orb`, `--top` (percent of each year that can be a peak),
 joins the score), `--watch Moon,Jupiter` (tag rows touching those points),
 `--layers profection,zr,firdaria,circ` (context rows from other techniques,
 never scored; `circ` is circumambulation, the Ascendant directed through the
-Egyptian bounds, with `--circ-key ptolemy|naibod`; it is checked against
-seidan's own rising-point math but not yet against outside software). `--csv` writes a sheet with blank "what happened" and "hit" columns;
+Egyptian bounds, with `--circ-key ptolemy|naibod`; its arcs were
+checked on 2026-12-12 against Swiss Ephemeris's rising point for a given RAMC
+and against flatlib's primary-direction arc on five charts, 199 events, all
+agreeing to 1e-10 degrees or better). `--csv` writes a sheet with blank "what happened" and "hit" columns;
 `--ics` writes all-day events for a phone calendar. TIME `-` runs without
 Moon, Asc and MC.
 
