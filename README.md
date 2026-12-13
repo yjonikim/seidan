@@ -269,11 +269,13 @@ frozen as v1 in the file header.
 Options: `--orb`, `--top` (percent of each year that can be a peak),
 `--station-orb`, `--eclipse-orb`, `--dial A/B` (45° dial to a natal midpoint
 joins the score), `--watch Moon,Jupiter` (tag rows touching those points),
-`--layers profection,zr,firdaria` (context rows from other techniques, never
-scored). `--csv` writes a sheet with blank "what happened" and "hit" columns;
+`--layers profection,zr,firdaria,circ` (context rows from other techniques,
+never scored; `circ` is circumambulation, the Ascendant directed through the
+Egyptian bounds, with `--circ-key ptolemy|naibod`; it is checked against
+seidan's own rising-point math but not yet against outside software). `--csv` writes a sheet with blank "what happened" and "hit" columns;
 `--ics` writes all-day events for a phone calendar. TIME `-` runs without
 Moon, Asc and MC.
 
 ```
-node megacal.js --selftest   # 13 checks, replaying the dates the rules were frozen on
+node megacal.js --selftest   # 18 checks, replaying the dates the rules were frozen on
 ```

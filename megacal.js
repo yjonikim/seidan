@@ -4,8 +4,8 @@
 
    node megacal.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female --from YYYY-MM-DD --to YYYY-MM-DD
         [--orb 2.5] [--top 10] [--station-orb 1] [--eclipse-orb 3]
-        [--dial Jupiter/Uranus] [--watch Moon,Jupiter] [--layers profection,zr,firdaria]
-        [--csv FILE] [--ics FILE]
+        [--dial Jupiter/Uranus] [--watch Moon,Jupiter] [--layers profection,zr,firdaria,circ]
+        [--circ-key ptolemy|naibod] [--csv FILE] [--ics FILE]
    node megacal.js --selftest
 
    What a row means: "loud here". The score cannot tell good from bad, or events from grind,
@@ -31,7 +31,13 @@
    --dial A/B  optional: the 45° dial to the natal A/B midpoint at 1° joins the day score.
    --layers    optional rows from other timing techniques, as context, never scored:
                profection (annual, whole-sign from the Asc), zr (zodiacal releasing from Spirit and
-               Fortune, levels 1 and 2), firdaria (majors and subs, seidan's default convention).
+               Fortune, levels 1 and 2), firdaria (majors and subs, seidan's default convention),
+               circ (circumambulation: the Ascendant directed through the Egyptian bounds by its
+               oblique ascension at the birth latitude; the bound lord is the distributor, and each
+               natal planet or aspect ray it meets is the partner. Zodiacal, no latitude, seven planets,
+               conjunction/sextile/square/trine/opposition. Key: --circ-key ptolemy, 1° = 1 year
+               (default), or naibod, 0°59'08" = 1 year. Four minutes of birth time move every date by
+               about a year. Not available inside the polar circles.)
    TIME "-"    unknown birth time: Moon, Asc and MC are dropped and the layers are unavailable. */
 "use strict";
 const fs = require("fs");
@@ -50,6 +56,27 @@ const iso = (t) => new Date(t).toISOString().slice(0, 10);
 const noon = (s) => Date.parse(s + "T12:00:00Z");
 const fmt = (L) => `${Math.floor(L % 30)}° ${SG[Math.floor(n360(L) / 30)]}`;
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+
+/* ---------- circumambulation: the Ascendant directed through the bounds ---------- */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+/* oblique ascension of ecliptic longitude L (no latitude) at geographic latitude lat; eps in degrees. NaN where the point never rises */
+function obliqueAscension(L, lat, eps) {
+  const l = L * D2R, e = eps * D2R, dec = Math.asin(Math.sin(e) * Math.sin(l));
+  return n360((Math.atan2(Math.sin(l) * Math.cos(e), Math.cos(l)) - Math.asin(Math.tan(dec) * Math.tan(lat * D2R))) * R2D);
+}
+const PARTNER_ASPECTS = [[0, "body"], [60, "sextile"], [90, "square"], [120, "trine"], [180, "opposition"]];
+/* o: { asc, lat, eps (degrees), planets: [{ body, lon }], maxArc } -> events in arc order, or null inside the polar circles.
+   event: { arc, kind: "bound"|"partner", lon, lord (bound) | body + aspect (partner) } */
+function circumambulation(o) {
+  const oa0 = obliqueAscension(o.asc, o.lat, o.eps); if (!isFinite(oa0)) return null;
+  const arcTo = (L) => n360(obliqueAscension(L, o.lat, o.eps) - oa0), ev = [];
+  const push = (L, e) => { const arc = arcTo(L); if (!isFinite(arc)) return false; if (arc > 1e-9 && arc <= o.maxArc && n360(L - o.asc) < 180) ev.push({ arc, lon: n360(L), ...e }); return true; };
+  for (let s = 0; s < 12; s++) { let start = 0;
+    for (const [lord, end] of CW.BOUNDS[s]) { if (!push(s * 30 + start, { kind: "bound", lord })) return null; start = end; } }
+  for (const p of o.planets) for (const [ang, name] of PARTNER_ASPECTS) for (const sgn of ang === 0 || ang === 180 ? [1] : [1, -1])
+    if (!push(p.lon + sgn * ang, { kind: "partner", body: p.body, aspect: name })) return null;
+  return ev.sort((a, b) => a.arc - b.arc);
+}
 
 function build(person, o) {
   const noTime = person.time === "-";
@@ -187,7 +214,23 @@ function build(person, o) {
       for (const s of p.subs) { const ts = birth + (75 * c + s.start) * YEAR; if (inRange(ts) && s.start !== p.start) rows.push({ t: ts, type: "firdaria", summary: `firdaria ${p.lord} / ${s.lord}`, detail: `until ${iso(birth + (75 * c + s.end) * YEAR)}`, flags: [] }); }
     }
   }
-  const order = ["profection", "firdaria", "zr", "eclipse", "station", "peak", "loop", "exact"];
+  if (o.layers.includes("circ")) {
+    const key = o.circKey === "naibod" ? X.NAIBOD : 1, when = (arc) => birth + (arc / key) * YEAR;
+    const ev = circumambulation({ asc: nat.asc, lat: person.lat, eps: nat.eps * R2D, planets: nat.rows.filter((r) => CW.PLANETS7.includes(r.body)), maxArc: Math.min(179, ((tTo - birth) / YEAR + 40) * key) });
+    if (!ev) rows.push({ t: tFrom, type: "circ", summary: "circumambulation unavailable at this latitude (part of the zodiac never rises)", detail: "", flags: [] });
+    else {
+      const bounds = ev.filter((e) => e.kind === "bound"), partners = ev.filter((e) => e.kind === "partner");
+      const pName = (e) => e.aspect === "body" ? `natal ${e.body}` : `the ${e.aspect} of ${e.body}`;
+      const tag = `key: ${o.circKey === "naibod" ? "Naibod" : "Ptolemy, 1° = 1 year"}; birth-time sensitive`;
+      let cur = { lord: CW.boundLord(nat.asc), t: birth, lon: nat.asc };
+      const segs = []; for (const b of bounds) { segs.push({ ...cur, end: when(b.arc) }); cur = { lord: b.lord, t: when(b.arc), lon: b.lon }; }
+      const at = segs.find((g) => tFrom >= g.t && tFrom < g.end), lastP = [...partners].reverse().find((e) => when(e.arc) <= tFrom);
+      if (at) rows.push({ t: tFrom, type: "circ", summary: `distributor at start: ${at.lord} (bound from ${fmt(at.lon)}), ${iso(at.t)} to ${iso(at.end)}${lastP ? `; partner ${pName(lastP)} since ${iso(when(lastP.arc))}` : ""}`, detail: tag, flags: [] });
+      for (const g of segs) if (g.t > tFrom + DAY / 2 && inRange(g.t)) rows.push({ t: g.t, type: "circ", summary: `directed Asc enters the bound of ${g.lord} at ${fmt(g.lon)}: distributor ${g.lord}`, detail: `until ${iso(g.end)}; ${tag}`, flags: [] });
+      for (const e of partners) { const t = when(e.arc); if (inRange(t)) rows.push({ t, type: "circ", summary: `directed Asc meets ${pName(e)} at ${fmt(e.lon)} (partner)`, detail: tag, flags: flagWatch([e.body]) }); }
+    }
+  }
+  const order = ["profection", "firdaria", "zr", "circ", "eclipse", "station", "peak", "loop", "exact"];
   rows.sort((a, b) => iso(a.t).localeCompare(iso(b.t)) || order.indexOf(a.type) - order.indexOf(b.type) || a.summary.localeCompare(b.summary));
   return { rows, days, noTime, targets: targets.map((t) => t.body) };
 }
@@ -242,6 +285,19 @@ function selftest() {
   ];
   const nt = build({ ...person, time: "-" }, { ...base, from: "2027-01-01", to: "2027-12-31", dial: null });
   checks.push(["unknown birth time drops Moon, Asc and MC", !nt.targets.some((t) => ["Moon", "Asc", "MC"].includes(t)) && nt.rows.length > 0]);
+  /* circumambulation: closed-form oblique ascension against seidan's own rising-point function, found by bisection */
+  {
+    const ut = CW.utDate({ date: person.date, time: person.time, clockoff: person.clockoff }), nat = CW.natal(A, { ut, lat: person.lat, lon: person.lon }), eps = nat.eps * R2D;
+    const ev = circumambulation({ asc: nat.asc, lat: person.lat, eps, planets: nat.rows.filter((r) => CW.PLANETS7.includes(r.body)), maxArc: 90 });
+    let worst = 0;
+    for (const e of ev) { let lo = 0, hi = 179; for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (signed(X.ascOfRamc(nat.ramc + mid, person.lat, eps), e.lon) < 0) lo = mid; else hi = mid; } worst = Math.max(worst, Math.abs(lo - e.arc)); }
+    checks.push([`circ: ${ev.length} arcs agree with the rising-point bisection to 1e-6°`, ev.length > 30 && worst < 1e-6]);
+    checks.push(["circ: the oblique ascension of the natal Asc is RAMC + 90°", Math.abs(signed(obliqueAscension(nat.asc, person.lat, eps), nat.ramc + 90)) < 1e-6]);
+    checks.push(["circ: at the equator with no obliquity one degree of zodiac is one degree of arc", Math.abs(circumambulation({ asc: 0, lat: 0, eps: 0, planets: [], maxArc: 90 }).find((e) => e.lon === 6).arc - 6) < 1e-9]);
+    checks.push(["circ: unavailable inside the polar circle", circumambulation({ asc: 10, lat: 75, eps: 23.44, planets: [], maxArc: 90 }) === null]);
+    const c = build(person, { ...base, from: "2027-01-01", to: "2030-12-31", dial: null, layers: ["circ"], circKey: "ptolemy" });
+    checks.push(["circ rows appear only when asked, starting with the distributor in effect", c.rows.some((r) => r.type === "circ" && /^distributor at start/.test(r.summary)) && !a.rows.some((r) => r.type === "circ")]);
+  }
   let bad = 0;
   for (const [name, ok] of checks) { console.log(`${ok ? "ok  " : "FAIL"} ${name}`); if (!ok) bad++; }
   console.log(`${checks.length - bad}/${checks.length} checks pass`);
@@ -252,11 +308,11 @@ function selftest() {
 function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--selftest")) return selftest();
-  const usage = "usage: node megacal.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female --from YYYY-MM-DD --to YYYY-MM-DD\n       [--orb 2.5] [--top 10] [--station-orb 1] [--eclipse-orb 3] [--dial Jupiter/Uranus] [--watch Moon,Jupiter]\n       [--layers profection,zr,firdaria] [--csv FILE] [--ics FILE]   |   node megacal.js --selftest";
+  const usage = "usage: node megacal.js DATE TIME|- CLOCK_OFF STD_OFF LAT LON male|female --from YYYY-MM-DD --to YYYY-MM-DD\n       [--orb 2.5] [--top 10] [--station-orb 1] [--eclipse-orb 3] [--dial Jupiter/Uranus] [--watch Moon,Jupiter]\n       [--layers profection,zr,firdaria,circ] [--circ-key ptolemy|naibod] [--csv FILE] [--ics FILE]   |   node megacal.js --selftest";
   if (!argv.length) { console.log(usage); return; }
   const fail = (m) => { console.error(m); process.exit(1); };
   const need = (n) => `${n} needs a value`;
-  const pa = CA.parseArgv(argv, { valued: Object.fromEntries(["--from", "--to", "--orb", "--top", "--station-orb", "--eclipse-orb", "--dial", "--watch", "--layers", "--csv", "--ics"].map((k) => [k, need(k)])) }, "megacal.js");
+  const pa = CA.parseArgv(argv, { valued: Object.fromEntries(["--from", "--to", "--orb", "--top", "--station-orb", "--eclipse-orb", "--dial", "--watch", "--layers", "--circ-key", "--csv", "--ics"].map((k) => [k, need(k)])) }, "megacal.js");
   if (pa.error) fail(pa.error);
   const pp = CA.parsePerson(pa.pos, { allowNoTime: true }); if (pp.error) fail(pp.error);
   const person = pp.person, opt = pa.opt, noTime = person.time === "-";
@@ -266,15 +322,16 @@ function main() {
   const numOpt = (k, def, lo, hi) => { if (!(k in opt)) return def; const v = CA.num(opt[k]); if (!(v >= lo && v <= hi)) fail(`${k}: "${opt[k]}" must be a number from ${lo} to ${hi}`); return v; };
   const names = CW.BODIES.concat(noTime ? [] : ["Asc", "MC"]).filter((n) => !(noTime && n === "Moon"));
   const list = (k, allowed, what) => !(k in opt) ? [] : opt[k].split(",").map((s) => { const hit = allowed.find((a) => a.toLowerCase() === s.trim().toLowerCase()); if (!hit) fail(`${k}: "${s}" is not ${what} (${allowed.join(", ")})`); return hit; });
-  const layers = list("--layers", ["profection", "zr", "firdaria"], "a layer");
+  const layers = list("--layers", ["profection", "zr", "firdaria", "circ"], "a layer");
+  const circKey = (opt["--circ-key"] || "ptolemy").toLowerCase(); if (!["ptolemy", "naibod"].includes(circKey)) fail(`--circ-key: "${opt["--circ-key"]}" must be ptolemy or naibod`);
   if (noTime && layers.length) fail("--layers need a birth time");
   let dial = null;
   if ("--dial" in opt) { const parts = opt["--dial"].split("/"); if (parts.length !== 2) fail('--dial takes two natal bodies as A/B, e.g. Jupiter/Uranus'); dial = parts.map((s) => { const hit = names.find((a) => a.toLowerCase() === s.trim().toLowerCase()); if (!hit) fail(`--dial: "${s}" is not a natal point (${names.join(", ")})`); return hit; }); }
-  const o = { from: opt["--from"], to: opt["--to"], orb: numOpt("--orb", 2.5, 0.1, 10), top: numOpt("--top", 10, 1, 100), stationOrb: numOpt("--station-orb", 1, 0.1, 10), eclipseOrb: numOpt("--eclipse-orb", 3, 0.1, 10), dial, watch: list("--watch", names, "a natal point"), layers };
+  const o = { from: opt["--from"], to: opt["--to"], orb: numOpt("--orb", 2.5, 0.1, 10), top: numOpt("--top", 10, 1, 100), stationOrb: numOpt("--station-orb", 1, 0.1, 10), eclipseOrb: numOpt("--eclipse-orb", 3, 0.1, 10), dial, watch: list("--watch", names, "a natal point"), layers, circKey };
   const res = build(person, o);
   console.log(toText(res, o));
   if (opt["--csv"]) { fs.writeFileSync(opt["--csv"], toCsv(res.rows)); console.log(`csv written: ${opt["--csv"]}`); }
   if (opt["--ics"]) { fs.writeFileSync(opt["--ics"], toIcs(res.rows)); console.log(`ics written: ${opt["--ics"]}`); }
 }
 if (require.main === module) main();
-module.exports = { build, toCsv, toIcs, toText };
+module.exports = { build, toCsv, toIcs, toText, circumambulation, obliqueAscension };
