@@ -235,16 +235,17 @@ const FIX = ["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female"]
 
 /* ================= 4. default output: fixture byte-identical apart from the listed additions ================= */
 {
-  const NEW = ["  pMC       23°22′ Capricorn  solar arc in longitude (natal MC + arc)",
-               "  pAsc       9°07′ Taurus  rising under that MC at the birth latitude",
-               "  pMC alt   21°03′ Capricorn  Naibod in right ascension (RAMC + 0°59′08″ a year)",
-               "  pAsc alt   5°37′ Taurus  rising under the Naibod MC"];
+  const NEW = ["  pMC       23°21′ Capricorn  solar arc in longitude (natal MC + arc)",
+               "  pAsc       9°06′ Taurus  rising under that MC at the birth latitude",
+               "  pMC alt   21°02′ Capricorn  Naibod in right ascension (RAMC + 0°59′08″ a year)",
+               "  pAsc alt   5°36′ Taurus  rising under the Naibod MC"];
   const out = cli([...FIX, "--only", "timing", "--asof", "2026-12-09"]), L = out.split("\n"), i = L.indexOf(NEW[0]);
   ok(i > 0 && L[i - 1].startsWith("  pSaturn") && NEW.every((x, k) => L[i + k] === x), "fixture: the four progressed-angle lines, exactly, after pSaturn");
   ok(!L.some(l => /^  SA (Asc|MC) /.test(l)), "fixture: no directed-angle hit inside 1° on 2026-12-09 (so no further new lines)");
-  /* the true-obliquity change moved one directed-hit orb by 0.01°; put it back before hashing */
+  /* the true-obliquity change moved one directed-hit orb by 0.01°; put it back before hashing. Hash re-pinned Dec 2026
+     when printed minutes went from rounded to truncated (pSun/pMoon/pMercury/pVenus/pJupiter each -1′) */
   const stripped = L.filter(l => !NEW.includes(l)).join("\n").replace("  prog Jupiter square nAsc  0.18°", "  prog Jupiter square nAsc  0.17°");
-  ok(crypto.createHash("sha256").update(stripped).digest("hex") === "56b3cbf801b84c30b65d293fbcaaaa0abdced96f56b569a308518f2dd12bc363", "fixture --only timing --asof 2026-12-09: byte-identical to the build before this change once those four lines are removed");
+  ok(crypto.createHash("sha256").update(stripped).digest("hex") === "0a129e5c24bbc5e448df41b7f20ea31c7ee36b72a8995acafd733e25c1993fe2", "fixture --only timing --asof 2026-12-09: byte-identical to the build before this change once those four lines are removed");
   for (const extra of [["--firdaria", "proportional"], ["--firdaria-nodes", "middle"], ["--firdaria", "proportional", "--firdaria-nodes", "middle"]])
     ok(cli([...FIX, "--only", "timing", "--asof", "2026-12-09", ...extra]) === out, `explicit defaults (${extra.join(" ")}) print the same bytes`);
 }

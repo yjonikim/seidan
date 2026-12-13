@@ -150,13 +150,14 @@ const OUT = REF.map(e => cli(e.c, ["--full", "--karakas", "8"]));
 {
   const FX = ["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female"];
   const d0 = run(FX), j0 = run(FX.concat(["--only", "jyotish"]));
-  /* hashes taken from the commit before this change (audit-dec9 merge) */
+  /* hashes taken from the commit before this change (audit-dec9 merge); re-pinned Dec 2026 when printed minutes
+     went from rounded to truncated (only Jupiter/Venus/Saturn/Rahu/Ketu minutes moved, each by -1′) */
   /* pinned on the Jyotish section: the Western, timing and ZWDS sections changed for other reasons in the same release */
-  ok("fixture, --asof 2026-12-09 --only jyotish: default output byte-identical to the previous build", sha(run(FX.concat(["--asof", "2026-12-09", "--only", "jyotish"]))) === "c3fb65b8eebd201d027e0026074160c73c9679d060d457cf4a5a091912cf2dd7");
-  ok("fixture, --only jyotish --asof 2026-12-09: byte-identical to the previous build", sha(run(FX.concat(["--only", "jyotish", "--asof", "2026-12-09"]))) === "c3fb65b8eebd201d027e0026074160c73c9679d060d457cf4a5a091912cf2dd7");
+  ok("fixture, --asof 2026-12-09 --only jyotish: default output byte-identical to the previous build", sha(run(FX.concat(["--asof", "2026-12-09", "--only", "jyotish"]))) === "f51a2b961571286cf6fa56e31c228a97670db5d434c7444a1c54336e9cde88f9");
+  ok("fixture, --only jyotish --asof 2026-12-09: byte-identical to the previous build", sha(run(FX.concat(["--only", "jyotish", "--asof", "2026-12-09"]))) === "f51a2b961571286cf6fa56e31c228a97670db5d434c7444a1c54336e9cde88f9");
   const natal = (o) => { const L = o.split("\n"), a = L.findIndex(l => l.startsWith("=== JYOTISH")), b = L.findIndex(l => l.startsWith("Panchanga")); return L.slice(a, b + 1).join("\n") + "\n"; };
   ok("fixture without --asof: the natal Jyotish block (header to panchanga) is byte-identical to the previous build, in the full run and with --only jyotish",
-     sha(natal(j0)) === "ba47280dea9595a3f330c5699ac83741e9f8ca11379cea643bcd7aca43d894bc" && natal(d0) === natal(j0));
+     sha(natal(j0)) === "17e4e751d8c2344f904c751046482afbdaefeec7823dff575c87ae0cd751df75" && natal(d0) === natal(j0));
   ok("default output has no D16-D60 block, no Vimsopaka line, the 7-karaka line and no sunrise vara for the fixture",
      !/Vargas D16-D60|Vimsopaka|8-karaka|Pitrikaraka|sunrise-based/.test(d0) && /Chara karakas \(7-karaka scheme/.test(d0) && j0.split("\n").length === 63);
   ok("--karakas 7 is the default, byte for byte", run(FX.concat(["--only", "jyotish", "--asof", "2026-12-09", "--karakas", "7"])) === run(FX.concat(["--only", "jyotish", "--asof", "2026-12-09"])));

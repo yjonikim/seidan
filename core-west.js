@@ -255,7 +255,7 @@ function wheelAspects(rows) {
 }
 
 /* an orb as degrees and whole minutes, minutes truncated: 2.999 -> 2°59′ */
-const orbDegMin = (x) => `${Math.floor(x)}°${String(Math.floor((x % 1) * 60 + 1e-9)).padStart(2, "0")}′`;
+const orbDegMin = (x) => XB().fmtDegMin(x);   /* the shared truncating formatter in extras.js */
 
 /* ---- traditional extras: solar phase, Hermetic lots, planetary day/hour, prenatal syzygy, Behenian stars ----
    Solar phase: cazimi within 17′ of the Sun, combust within 8°30′, under the beams within 15°;

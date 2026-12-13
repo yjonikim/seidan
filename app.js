@@ -20,13 +20,9 @@
   const $ = (id) => document.getElementById(id);
   /* user-supplied strings (chart names, imported files) go through this before any innerHTML */
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  /* [sign, deg, min] rounded to the nearest arcminute with carry, so 29°59.7′ shows as 0°00′ of the next sign, never 29°60′ */
-  function signDegMin(L) {
-    let t = Math.round((((L % 360) + 360) % 360) * 60);
-    if (t >= 21600) t -= 21600;
-    const s = Math.floor(t / 1800), r = t - s * 1800;
-    return [s, Math.floor(r / 60), r % 60];
-  }
+  /* [sign, deg, min] truncated to the arcminute: the one rule shared with the CLI (extras.js signDegMin),
+     so 29°59.7′ shows as 29°59′ of its own sign, never 0°00′ of the next */
+  function signDegMin(L) { return window.SeidanExtras.signDegMin(L); }
   const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                  "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
   const D2R = Math.PI / 180, R2D = 180 / Math.PI;

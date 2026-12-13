@@ -51,7 +51,16 @@ const obliquity = (A, t) => A.e_tilt(A.MakeTime(t)).tobl * D2R;
 const n360 = (x) => ((x % 360) + 360) % 360;
 const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
 const ym = (ms) => new Date(ms).toISOString().slice(0, 7);
-const fmt = (L) => { const s = Math.floor(L / 30), d = L - s * 30; return `${Math.floor(d)}°${String(Math.floor((d % 1) * 60 + 1e-9)).padStart(2, "0")}′ ${SIGNS[s]}`; };
+/* THE display rule for printed degrees and minutes, shared by the CLI and the site: TRUNCATE to the
+   arcminute (floor of the absolute value; the traditional convention). 29°59′59″ prints 29°59′, never 30°00′
+   or 0°00′ of the next sign, so a printed sign is always the body's real sign. The 1e-9 only absorbs float
+   noise (0.25*60 = 14.999999…); it is far below an arcsecond. Display only: no computed value goes through these. */
+const degMin = (x) => { const t = Math.floor(Math.abs(x) * 60 + 1e-9); return [Math.floor(t / 60), t % 60]; };
+const fmtDegMin = (x) => { const [d, m] = degMin(x); return `${d}°${String(m).padStart(2, "0")}′`; };
+/* [sign 0..11, degree 0..29, minute 0..59] of an ecliptic longitude, truncated */
+const signDegMin = (L) => { const x = n360(L), s = Math.min(11, Math.floor(x / 30)), t = Math.min(1799, Math.floor((x - s * 30) * 60 + 1e-9));
+  return [s, Math.floor(t / 60), t % 60]; };
+const fmt = (L) => { const [s, d, m] = signDegMin(L); return `${d}°${String(m).padStart(2, "0")}′ ${SIGNS[s]}`; };
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
 
 /* ---------------- zodiacal releasing ---------------- */
@@ -426,7 +435,7 @@ function starLongitudes(A, t) {     /* -> [[name, tropical longitude of date]] *
 }
 function behenian(A, o) {           /* o: { ut, pts: [[label, lon]], orb } */
   const hits = [], sepOf = (a, b) => Math.abs(((a - b + 540) % 360) - 180), orb = o.orb || 1;
-  const dmo = (x) => `${Math.floor(x)}°${String(Math.floor((x % 1) * 60 + 1e-9)).padStart(2, "0")}′`;
+  const dmo = fmtDegMin;
   for (const [star, sl] of starLongitudes(A, o.ut))
     for (const [b, bl] of o.pts) { const d = sepOf(sl, bl); if (d <= orb) hits.push(`${b} with ${star} (${fmt(sl)}, orb ${dmo(d)})`); }
   return [`Behenian stars within ${orb}° (positions computed for the birth date): ` + (hits.length ? hits.join("; ") : "none")];
@@ -607,6 +616,6 @@ function sunriseWeekday(A, ut, lat, lon, clockoff) {
   } catch (e) { return null; }
 }
 
-const API = { charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

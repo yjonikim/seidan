@@ -49,9 +49,9 @@ function meanNode(date) { return n360(meanNodeRaw(date)); }
 const sidereal = (L, ayan) => n360(L - ayan);
 
 /* ---------------- printing helpers (numbers only; the callers add padding and names) ---------------- */
-/* sign, whole degrees and whole minutes of a sidereal longitude; never 60′, never 30° */
-function sidDegMin(L) { const s = Math.floor(L / 30), tm = Math.min(Math.round((L - s * 30) * 60), 1799);
-  return { sign: s, deg: Math.floor(tm / 60), min: tm % 60 }; }
+/* sign, whole degrees and whole minutes of a sidereal longitude, truncated (the shared rule in extras.js);
+   never 60′, never 30° */
+function sidDegMin(L) { const [s, d, m] = X.signDegMin(L); return { sign: s, deg: d, min: m }; }
 /* the ayanamsa to the nearest arcminute: [degrees, minutes] */
 function ayanDegMin(ayan) { const atm = Math.round(ayan * 60); return [Math.floor(atm / 60), atm % 60]; }
 /* "YYYY.MM" (UT) for a dasha boundary */

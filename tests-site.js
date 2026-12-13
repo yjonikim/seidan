@@ -35,10 +35,10 @@ function extract(name) {
   const src = extract("signDegMin");
   if (!src) SKIP("signDegMin carry", "helper not found in app.js");
   else {
-    const f = vm.runInNewContext(`(${src})`);
-    ok("signDegMin: 29°59.7′ Aries carries to 0°00′ Taurus", JSON.stringify(f(29 + 59.7 / 60)) === "[1,0,0]", f(29 + 59.7 / 60));
-    ok("signDegMin: 359.999° carries to 0°00′ Aries", JSON.stringify(f(359.999)) === "[0,0,0]", f(359.999));
-    ok("signDegMin: 14.9951° is 15°00′, not 14°60′", JSON.stringify(f(14.9951)) === "[0,15,0]", f(14.9951));
+    const f = vm.runInNewContext(`(${src})`, { window: { SeidanExtras: X } });   /* app.js delegates to the shared extras.js rule */
+    ok("signDegMin: 29°59.7′ Aries truncates to 29°59′ Aries (no carry into Taurus)", JSON.stringify(f(29 + 59.7 / 60)) === "[0,29,59]", f(29 + 59.7 / 60));
+    ok("signDegMin: 359.999° truncates to 29°59′ Pisces", JSON.stringify(f(359.999)) === "[11,29,59]", f(359.999));
+    ok("signDegMin: 14.9951° is 14°59′ (truncated), never 14°60′", JSON.stringify(f(14.9951)) === "[0,14,59]", f(14.9951));
     ok("signDegMin: ordinary rounding 100.25° = 10°15′ Cancer", JSON.stringify(f(100.25)) === "[3,10,15]", f(100.25));
   }
 }
@@ -250,7 +250,7 @@ for (const c of CHARTS) parity(c);
     if (inside) ok(`${c[0]} ${c[4]}: wheel falls back to whole-sign house numbers 1-12`, Array.from({ length: 12 }, (_, i) => i + 1).every(h => new RegExp(`fill="var\\(--ink-faded\\)">${h}</text>`).test(wheel)));
   }
   site.calc(POLAR[1]);
-  ok("polar 1980-01-15 78.22N: Asc 26°34′ Aries (the rising point, not 26°34′ Libra)", decode($("anglesOut").innerHTML).includes("Asc 26°34′ Aries"), decode($("anglesOut").innerHTML));
+  ok("polar 1980-01-15 78.22N: Asc 26°33′ Aries (the rising point, not Libra; truncated print of the true 26°33.x′)", decode($("anglesOut").innerHTML).includes("Asc 26°33′ Aries"), decode($("anglesOut").innerHTML));
   ok("polar 1980-01-15 78.22N: nocturnal (Sun below the horizon)", decode($("dignityOut").innerHTML).includes("Nocturnal chart."));
   site.calc(POLAR[3]);
   ok("polar 1992-06-21 23:30 78.22N: diurnal (midnight sun)", decode($("dignityOut").innerHTML).includes("Diurnal chart."));
@@ -307,7 +307,7 @@ for (const c of CHARTS) parity(c);
     const st = JSON.parse(site.store.get(BKEY) || "null"), packet = st ? st.packet : "";
     const blocks = packet.split(/^--- CHART [A-C] ---$/m).slice(1), sun = blocks.filter((b, i) => st.key["ABC"[i]] === "Sun"), dark = blocks.filter((b, i) => st.key["ABC"[i]] !== "Sun");
     ok("blind packet (Blind test tab) uses the same sect at polar latitudes: midnight sun diurnal, polar night nocturnal",
-      blocks.length === 3 && sun.length === 1 && /^  Asc .* \| diurnal$/m.test(sun[0]) && dark.length === 2 && dark.every(b => /^  Asc 26°34′ Aries \| MC .* \| nocturnal$/m.test(b)),
+      blocks.length === 3 && sun.length === 1 && /^  Asc .* \| diurnal$/m.test(sun[0]) && dark.length === 2 && dark.every(b => /^  Asc 26°33′ Aries \| MC .* \| nocturnal$/m.test(b)),
       { msg: $("blindMsg").textContent, asc: blocks.map(b => (b.match(/^  Asc .*$/m) || [""])[0]) });
     if (keep === undefined) site.store.delete(PKEY); else site.store.set(PKEY, keep);
     site.store.delete(BKEY); delete $("blindPick").querySelectorAll;

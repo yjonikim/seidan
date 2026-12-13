@@ -65,7 +65,7 @@ const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff
 
 const CW = require("./core-west.js");   /* positions, angles and Placidus cusps: the engine chart.js and the site run */
 const SIGNS = ["Ari","Tau","Gem","Cnc","Leo","Vir","Lib","Sco","Sag","Cap","Aqu","Pis"];
-const fmt = (L) => `${Math.floor(L % 30)}°${String(Math.floor(((L % 30) % 1) * 60)).padStart(2, "0")}′ ${SIGNS[Math.floor(L / 30)]}`;
+const fmt = (L) => { const [s, d, m] = require("./extras.js").signDegMin(L); return `${d}°${String(m).padStart(2, "0")}′ ${SIGNS[s]}`; };   /* shared truncating rule */
 const sep = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const BODIES = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn"];
 

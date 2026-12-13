@@ -56,8 +56,8 @@ const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff
 const CWB = () => IS_NODE ? require("./core-west.js") : window.SeidanWest;
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
 const norm = (x) => ((x % 360) + 360) % 360;
-const dm = (x) => { let d = Math.floor(x), m = Math.floor((x - d) * 60 + 1e-9); return `${d}°${String(m).padStart(2, "0")}′`; };
-const fmt = (L) => `${dm(L % 30)} ${SIGNS[Math.floor(L / 30)]}`;
+const dm = (x) => XSB().fmtDegMin(x);   /* the shared truncating formatter in extras.js */
+const fmt = (L) => { const [s, d, m] = XSB().signDegMin(L); return `${d}°${String(m).padStart(2, "0")}′ ${SIGNS[s]}`; };
 const sep = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
 const BODIES = ["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto"];

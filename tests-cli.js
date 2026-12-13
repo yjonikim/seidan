@@ -304,7 +304,7 @@ async function regressions() {
   ok("10 planetary hour: a real hour (backward sunrise search) or the unavailable note", /^Planetary hour: unavailable at this latitude\/date/m.test(r.out) || /planetary hour: \w+ \((day|night) hour ([1-9]|1[0-2]) of 12, each [1-9]\d* min/.test(r.out));
   r = await good("11 minutes never print as 60′ (was 'Nemesis 27°60′ Aquarius')", chart("2030-01-01", "12:00", "0", "0", "50.45", "0", "male", "--only", "west", "--asof", "2031-01-01"));
   /* latitude moved from 51.5 to 50.45 when the angles went to the true obliquity of date: the lot is 25°59.54′ here (was 27°59.6′ at 51.5 with the J2000 value) */
-  ok("11 a rounded-up minute carries into the degree", /Nemesis 26°00′ Aquarius/.test(r.out));
+  ok("11 25°59.54′ truncates to 25°59′ (never 25°60′, never carried to 26°00′)", /Nemesis 25°59′ Aquarius/.test(r.out));
 
   /* synastry.js */
   const syn = (...a) => run([path.join(DIR, "synastry.js"), ...a]);

@@ -124,9 +124,11 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
     if (Math.abs(r.ayan - (Math.floor(e.ayan) + Math.round((e.ayan % 1) * 60) / 60)) > 1 / 61) note("ayan", tag);
     ORDER.forEach((b, i) => {
       const g = r.g[b]; if (!g) { note("parse", tag + " " + b); return; }
-      const err = Math.abs(sdiff(g.lon, e.lon[i])) * 60, kind = b === "Lagna" ? "lagna" : "graha";
+      /* printed minutes are truncated: Swiss minus printed must sit in [0′, 1′) up to the same 0.1′ engine budget
+         the old rounded check (|err| <= 0.6′ = 0.5′ print rounding + 0.1′) allowed */
+      const se = sdiff(e.lon[i], g.lon) * 60, err = Math.abs(se), kind = b === "Lagna" ? "lagna" : "graha";
       worst[kind] = Math.max(worst[kind] || 0, err);
-      if (err > 0.6) note("lon", `${tag} ${b} ${g.lon.toFixed(3)} vs ${e.lon[i]}`);
+      if (se < -0.1 || se > 1.1) note("lon", `${tag} ${b} ${g.lon.toFixed(3)} vs ${e.lon[i]}`);
       const ni = Math.floor(e.nak[i] / 4), pada = e.nak[i] % 4 + 1;
       if (g.nak !== NAKS[ni] || g.pada !== pada || g.lord !== DASHA[ni % 9][0]) note("nak", `${tag} ${b} ${g.nak}(${g.pada}) vs ${NAKS[ni]}(${pada})`);
       const want = e.var[i].split("").map(h => parseInt(h, 16));
@@ -153,7 +155,7 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
   const N = REF.length, show = (k) => (bad[k] || []).slice(0, 4).join(" | ");
   ok(`${N} charts: ayanamsa header matches Swiss Lahiri to the printed minute`, !bad.ayan, show("ayan"));
   ok(`${N} charts: CLI parsed (10 grahas each)`, !bad.parse, show("parse"));
-  ok(`${N} charts: sidereal longitudes within 0.6' of Swiss (worst graha ${(worst.graha || 0).toFixed(2)}', incl. print rounding); Lagna within 0.6' (worst ${(worst.lagna || 0).toFixed(2)}')`, !bad.lon, show("lon"));
+  ok(`${N} charts: sidereal longitudes are Swiss truncated to the minute, within 0.1' (worst graha ${(worst.graha || 0).toFixed(2)}', incl. print truncation); Lagna likewise (worst ${(worst.lagna || 0).toFixed(2)}')`, !bad.lon, show("lon"));
   ok(`${N} charts x 10 grahas: nakshatra, pada and nakshatra lord match`, !bad.nak, show("nak"));
   ok(`${N} charts x 10 grahas: all nine varga signs match PyJHora`, !bad.varga, show("varga"));
   ok(`${N} charts: D9 column of the position table equals the varga table's D9; whole-sign houses match`, !bad.d9 && !bad.house, show("d9") + show("house"));
@@ -189,10 +191,10 @@ const OUT = REF.map(e => { const [d, t, off, lat, lon] = e.c; const raw = cli(d,
      l2.vara === "Mars" && l2.hora === "Venus" && l2.tribhaga === "Mars", JSON.stringify(l2));
   /* B3: 60 minutes */
   const s = parse(cli("2001-05-05", "02:30", 0, 51.5, 0));
-  ok("B3 formatting: 2001-05-05 02:30 UT Mercury prints 4°00′ Vrishabha (old code: 3°60′)", s.g.Mercury.deg === 4 && s.g.Mercury.min === 0);
+  ok("B3 formatting: 2001-05-05 02:30 UT Mercury (3°59.x′) prints 3°59′ Vrishabha, truncated (old code: 3°60′)", s.g.Mercury.deg === 3 && s.g.Mercury.min === 59);
   const fmtS = new Function("RASI", "J", "return " + CHART_SRC.match(/const fmtS = (\(L\) => \{[\s\S]*?\};)/)[1].replace(/;$/, ""))(RASI, J);
-  ok("B3 formatting: fmtS never prints 60′ or 30° (29°59.8′ Mesha -> 29°59′, 3°59.6′ -> 4°00′)",
-     fmtS(29 + 59.8 / 60) === "29°59′ Mesha" && fmtS(3 + 59.6 / 60) === " 4°00′ Mesha" && fmtS(36.5689) === " 6°34′ Vrishabha");
+  ok("B3 formatting: fmtS truncates, never prints 60′ or 30° (29°59.8′ Mesha -> 29°59′, 3°59.6′ -> 3°59′)",
+     fmtS(29 + 59.8 / 60) === "29°59′ Mesha" && fmtS(3 + 59.6 / 60) === " 3°59′ Mesha" && fmtS(36.5689) === " 6°34′ Vrishabha");
 }
 
 /* ========== 5. yogas on constructed charts (the shipped yoga block of chart.js, and app.js's calcYogas) ========== */

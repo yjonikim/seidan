@@ -141,15 +141,10 @@ const ut = CW.utDate({ date, time, clockoff });
 const unborn = asofMs < ut.getTime();                          /* born after the as-of date: no "current" layer applies */
 const unbornNote = `not born yet as of ${asofD.toISOString().slice(0, 10)}`;
 
-/* degrees and minutes, minutes rounded; a minute that rounds up to 60 carries into the degree (and sign) */
+/* transit orbs only (not positions): degrees and minutes, minutes rounded with carry; matches the site's transit table */
 const degMin = (x) => { let dg = Math.floor(x), mn = Math.round((x % 1) * 60); if (mn === 60) { mn = 0; dg++; } return [dg, mn]; };
-const signDegMin = (L) => { let s = Math.floor(L / 30), [dg, mn] = degMin(L - s * 30); if (dg === 30) { dg = 0; s = (s + 1) % 12; } return [s, dg, mn]; };
-const fmt = (L) => {
-  /* round to the arcminute, carrying into the degree (no "15°60′"); never carry past 29°59′,
-     so the printed sign is always the body's real sign */
-  const s = Math.floor(L / 30), m = Math.min(1799, Math.round((L - s * 30) * 60));
-  return `${String(Math.floor(m / 60)).padStart(2)}°${String(m % 60).padStart(2, "0")}′ ${SIGNS[s]}`;
-};
+/* positions: the shared truncating rule (extras.js signDegMin): 29°59′59″ prints 29°59′, never the next sign */
+const fmt = (L) => { const [s, d, m] = X.signDegMin(L); return `${String(d).padStart(2)}°${String(m).padStart(2, "0")}′ ${SIGNS[s]}`; };
 
 /* ---- Western ---- */
 /* positions, retrograde flags, Asc/MC/RAMC, true obliquity, Placidus (or Porphyry) cusps and sect all come

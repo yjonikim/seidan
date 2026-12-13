@@ -13,6 +13,8 @@ let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL — " + msg); } };
 const ad = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+/* printed p is the truncation of true x: p <= x < p + 1′ (the shared display rule) */
+const truncOk = (p, x) => { const d = ((x - p + 540) % 360) - 180; return d > -1e-9 && d < 1 / 60; };
 const parseLon = (s) => { const m = s.match(/(\d+)°\s*(\d+)′ (\w+)/); return SIGNS.indexOf(m[3]) * 30 + +m[1] + +m[2] / 60; };
 /* run chart.js inside a vm context so its top-level consts can be inspected afterwards */
 function run(argv, expr) {
@@ -190,9 +192,9 @@ for (const [n, from, days, exp] of REF.mansions) {
     const n = (x) => ((x % 360) + 360) % 360, lot = (p, m) => n(v.isDay ? v.asc + p - m : v.asc + m - p);
     const F = lot(L.Moon, L.Sun), S = lot(L.Sun, L.Moon);
     const fl = out.find(l => l.startsWith("Fortune")), m = fl.match(/Fortune (.+?)\s{2,}Spirit (.+)$/);
-    ok(ad(parseLon(m[1]), F) < 0.6 / 60 && ad(parseLon(m[2]), S) < 0.6 / 60, `${c[0]} Fortune/Spirit (${v.isDay ? "day" : "night"})`);
+    ok(truncOk(parseLon(m[1]), F) && truncOk(parseLon(m[2]), S), `${c[0]} Fortune/Spirit (${v.isDay ? "day" : "night"})`);
     const h = out.find(l => l.startsWith("Hermetic")), exp = { Eros: lot(L.Venus, S), Necessity: lot(F, L.Mercury), Courage: lot(F, L.Mars), Victory: lot(L.Jupiter, S), Nemesis: lot(F, L.Saturn) };
-    for (const [k, x] of Object.entries(exp)) { const mm = h.match(new RegExp(k + " (\\d+°\\d+′ \\w+)")); ok(mm && ad(parseLon(mm[1]), x) < 0.6 / 60, `${c[0]} lot of ${k}`); }
+    for (const [k, x] of Object.entries(exp)) { const mm = h.match(new RegExp(k + " (\\d+°\\d+′ \\w+)")); ok(mm && truncOk(parseLon(mm[1]), x), `${c[0]} lot of ${k}`); }
   }
 }
 { /* dignities tables: Egyptian bounds, Chaldean faces */
@@ -223,9 +225,9 @@ for (const [n, from, days, exp] of REF.mansions) {
   const p68 = run(["1979-06-21", "12:00", "+1", "+1", "68.3", "14.4", "female", "--only", "west"], "cusps").v;
   ok(p68 === null, "68.3°N: Placidus not printed (the iteration does not converge inside the polar circle)");
 }
-{ /* arcminute formatting never prints 60′ and never rounds into the next sign */
+{ /* arcminute formatting truncates: never prints 60′ and never rounds into the next sign */
   const v = run(["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female", "--only", "west"], "[fmt(29.9999), fmt(15.9999), fmt(359.9999), fmt(10.5)]").v;
-  ok(JSON.stringify(v) === JSON.stringify(["29°59′ Aries", "16°00′ Aries", "29°59′ Pisces", "10°30′ Aries"]), "fmt rounding: " + JSON.stringify(v));
+  ok(JSON.stringify(v) === JSON.stringify(["29°59′ Aries", "15°59′ Aries", "29°59′ Pisces", "10°30′ Aries"]), "fmt truncation: " + JSON.stringify(v));
 }
 { /* solar return YEAR follows the civil birthday, not the UT date */
   const sr = (args) => cli([...args, "female", "--only", "west"]).split("\n").find(l => l.startsWith("Solar return"));
@@ -239,12 +241,16 @@ for (const [n, from, days, exp] of REF.mansions) {
   /* wave 2: four progressed-angle lines were added after pSaturn and the solar return time is rounded to the minute
      (21:00:3x prints as 21:01, was 21:00). Take those out, put the three obliquity lines back, and the rest is still
      the pre-audit bytes. */
-  const MOVED = [["   2: 20°47′ Aries", "   2: 20°46′ Aries"], ["   8: 20°47′ Libra", "   8: 20°46′ Libra"], ["  prog Jupiter square nAsc  0.18°", "  prog Jupiter square nAsc  0.17°"]];
+  /* Dec 2026: positions now print TRUNCATED to the arcminute (one rule for CLI and site), so cusps 2/8 (true
+     20°46.x′) print 20°46′ again and the sha256 below was re-pinned to the truncated output; the lines that moved
+     were all position minutes dropping by exactly 1′ (cusps, Venus/Jupiter/Saturn/Uranus/Neptune, Asc, Fortune,
+     Hermetic lots, syzygy Moon, pSun/pMars/pJupiter/pMC/pAsc), no orb or other value changed. */
+  const MOVED = [["   2: 20°46′ Aries", "   2: 20°46′ Aries"], ["   8: 20°46′ Libra", "   8: 20°46′ Libra"], ["  prog Jupiter square nAsc  0.18°", "  prog Jupiter square nAsc  0.17°"]];
   const L0 = o.split("\n"), added = L0.filter(l => /^  p(MC|Asc)( alt)? /.test(l)), L = L0.filter(l => !added.includes(l));
-  ok(MOVED.every(([now]) => L.filter(l => l === now).length === 1), "fixture: cusps 2/8 print 20°47′ and the prog Jupiter square nAsc orb prints 0.18°");
+  ok(MOVED.every(([now]) => L.filter(l => l === now).length === 1), "fixture: cusps 2/8 print 20°46′ (truncated) and the prog Jupiter square nAsc orb prints 0.18°");
   ok(added.length === 4 && o.includes("Solar return 2027: 2027-08-18 21:01 UT,"), "fixture: four progressed-angle lines, solar return rounded to 21:01");
   const back = L.map(l => { const m = MOVED.find(([now]) => now === l); return m ? m[1] : l; }).join("\n").replace("Solar return 2027: 2027-08-18 21:01 UT,", "Solar return 2027: 2027-08-18 21:00 UT,");
-  ok(crypto.createHash("sha256").update(back).digest("hex") === "c952e681b160887d36cf58ff795149c3c192fc36a76ceab374bed2a26ae1f4a2", "fixture west/timing output otherwise byte-identical to the pre-audit build");
+  ok(crypto.createHash("sha256").update(back).digest("hex") === "87041e18bce434cdffa63f83097a2cc5a5185d58c95ef722784f561b8a6d6bd6", "fixture west/timing output byte-identical to the pinned truncated-print build");
 }
 
 console.log(fail ? `tests-west: ${fail} FAILED, ${pass} passed` : `tests-west passed (${pass} assertions).`);
