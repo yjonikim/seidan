@@ -1,0 +1,146 @@
+# seidan 星団: repo map
+
+This file is the map. Part 1 is for the owner, in plain words. Part 2 is for agents, terse and exact.
+
+## Part 1. The map, in plain words
+
+### How the pieces fit
+
+The math lives in a few "engine" files: one for Western astrology, one for the Chinese systems (BaZi and Zi Wei Dou Shu), one for Jyotish, plus a shared toolbox (extras.js) for second-tier techniques and for the one rule that turns a degree into printed text. Two front ends sit on top of the same engines: chart.js prints a chart as text in the terminal ("the command line"), and app.js draws it on the website. The side commands (synastry, partnership screen, blind test, megacalendar) reuse those same engines, so a fix in an engine shows up everywhere at once. The Da Liu Ren caster (dlr.py) is the exception: it is a separate Python program that shares nothing with the rest.
+
+### Every file, and what to call it
+
+| File | What it is for | Say this to point a Clood at it |
+|---|---|---|
+| **Engines (the math)** | | |
+| core-west.js | Western positions, Ascendant/MC, houses, sect, dignities, lots, aspects, transits, progressions, solar arc | "the Western engine" |
+| core-chinese.js | True solar time, BaZi pillars and luck pillars, 神煞, the ZWDS board and flying 四化 | "the Chinese engine" |
+| core-jyotish.js | Ayanamsa, sidereal positions, nakshatras, vargas, yogas, dashas, panchanga, Sadhe Sati | "the Jyotish engine" |
+| extras.js | Second-tier techniques (firdaria, releasing, profections, solar return, stars, mansions, higher vargas, ashtakavarga, karakas, BaZi extras), the English gloss dictionary, and the degree-printing rule | "extras" or "the gloss dictionary" or "the rounding helper" |
+| shadbala.js | Jyotish six-fold planetary strength | "the shadbala module" |
+| **Site (the website)** | | |
+| index.html | The page itself: layout, styles, and the list of scripts it loads | "the page HTML" |
+| app.js | Everything the website does: draws the tabs, wheel and boards, saves charts in the browser, import/export, blind-test tab | "the site code" |
+| **Command line** | | |
+| chart.js | Prints one full chart as text; the command-line twin of the site | "the CLI" or "chart.js" |
+| cliargs.js | Checks command-line input (dates, offsets, coordinates, flags) for chart.js, synastry.js, tree.js, blind.js, megacal.js | "the argument checker" |
+| **Side commands** | | |
+| synastry.js | Two charts read against each other, all four systems; also runs the site's Synastry tab | "synastry" |
+| tree.js | Scored partnership screen for one question (a hypothesis, not a validated score) | "the tree screen" |
+| blind.js | Blind chart-matching tests: build a packet, verify, score, odds | "the blind test" |
+| megacal.js | Ranked calendar of loud transit days over a date span, with CSV and phone-calendar export | "the multi-hit calendar" or "megacal" |
+| dlr.py | Da Liu Ren board caster, pure Python, standalone | "the DLR caster" |
+| **Tests and checks** | | |
+| run-tests.js | The original quick known-answer suite (87 checks) | "the quick tests" |
+| tests-west.js, tests-timing.js | Western positions and timing techniques against Swiss Ephemeris numbers | "the Western tests", "the timing tests" |
+| tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; gloss coverage | "the BaZi tests", "the gloss tests" |
+| tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
+| tests-site.js | Runs the real site code without a browser and compares it with chart.js | "the site tests" |
+| tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
+| tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
+| tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
+| review/ | The independent fresh-eyes harness (Python + pyswisseph); not part of the normal test run | "the review harness" |
+| **Records** | | |
+| README.md | What the tool does, flags, conventions | "the README" |
+| AUDIT-2026-12.md | December audit: what was fixed, test list, open items | "the audit" |
+| REVIEW-FRESH-EYES.md | Independent accuracy check; three items left for the owner | "the fresh-eyes review" |
+| SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
+| fixtures-pyjhora.json, fixtures-shadbala.json | Stored reference answers the tests compare against | "the fixtures" |
+| **Borrowed libraries (do not edit)** | | |
+| astronomy.browser.min.js | Planet positions (astronomy-engine), browser copy | "the vendored libraries" |
+| lunar.js | Chinese calendar and pillars (lunar-javascript), browser copy | |
+| iztro.min.js | ZWDS board (iztro), browser copy | |
+
+### Which piece is it?
+
+- A degree prints one minute apart in two places: the truncating helper `signDegMin` / `fmtDegMin` in extras.js.
+- The website looks wrong but the command line is right: app.js (or index.html for layout). If an engine change does not show on the site, check the `?v=` number on its script tag in index.html.
+- A planet, house, aspect, lot or dignity is off: core-west.js.
+- A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js.
+- A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
+- A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
+- Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
+- A Jyotish position, nakshatra, varga (D1-D30), dasha or yoga is off: core-jyotish.js. D16-D60, Vimsopaka, ashtakavarga, chara karakas: extras.js. Shadbala: shadbala.js.
+- A command accepts bad input or rejects good input: cliargs.js (and the option list at the top of the command).
+- Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
+- The loud-days calendar: megacal.js only.
+- Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
+- Saved charts, import/export, toggles that stick between visits: app.js.
+
+## Part 2. For agents
+
+### Setup and run
+
+```
+npm install --silent astronomy-engine iztro lunar-javascript   # node_modules and package*.json are gitignored
+node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [flags]
+node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
+```
+
+- DATE `YYYY-MM-DD` (1583-2999); TIME `HH:MM` (chart.js requires a time); offsets in hours, decimal or `+5:30`, -12..+14. CLOCK_OFF includes DST; STD_OFF does not (same number when no DST). LAT strictly between -90 and 90; LON -180..180, east positive.
+- `--only west,bazi,zwds,jyotish,timing` (aliases western, vedic): prints only those sections. Use it to keep output small; a full chart is long. `--fly` adds zwds; `--transit`, `--return`, `--mansion` always print.
+- Other flags: `--asof DATE`, `--transit DATE`, `--return YEAR`, `--fly [DATE]`, `--full`, `--gloss`, `--std-time`, `--mansion N [--days D] [--tz OFFSET]`, `--firdaria equal|proportional`, `--firdaria-nodes middle|end`, `--av jhora|alt`, `--sb double,raman-values,modern-mean,declination,raman-war,degree-moola,equal-hora`, `--karakas 7|8`. Unknown or repeated flags are a one-line error, exit 1.
+- `node synastry.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--self "..."] [--selfname N] [--only ...]`
+- `node tree.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--line] [--self "..."]`
+- `node blind.js odds N | score "REVEAL" "A=..,B=.." [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR]`
+- `node megacal.js DATE TIME|- CLOCK STD LAT LON GENDER --from DATE --to DATE [--csv FILE] [--ics FILE]` (more options in its header)
+- `python3 dlr.py YYYY-MM-DD HH:MM CLOCK_OFF LAT LON [--birth Y|Y-M-D --gender f|m] [--guiren a|b] [--question "..."]` (stdlib only; bad args exit 2)
+- Site locally: `python3 -m http.server` in the repo folder, open the page. No build step.
+
+### Tests
+
+All pass on main b4177cb. Each suite exits nonzero on failure. Full set takes about 2.5-3 minutes.
+
+```
+node run-tests.js            # 87, ~1 s
+node tests-west.js           # 3135, ~3 s
+node tests-bazi-zwds.js      # 518, ~25 s
+node tests-jyotish.js        # 56, ~7 s
+node tests-vargas.js         # 42, ~8 s
+node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
+node tests-site.js           # 522, ~6 s
+node tests-synastry-tree.js  # 19, ~1 s
+node tests-timing.js         # 6540, ~50 s
+node tests-gloss.js          # 121, ~55 s
+node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest
+python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
+```
+
+Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. review/ needs pyswisseph and is not part of the normal run.
+
+### Architecture rules
+
+- The math lives once: core-west.js, core-chinese.js, core-jyotish.js, extras.js, shadbala.js. chart.js only parses arguments and formats text; app.js only renders, stores and wires. A fix goes in the engine, never duplicated in chart.js or app.js.
+- Engines are pure: plain inputs in, plain data (or text lines) out; no DOM, no console, no `process`, no reading the clock ("today" is passed in). The astronomy library is passed in as `A`.
+- Every engine file works in both Node and the browser via the `IS_NODE` switch at its top: `module.exports` under Node, a `window.Seidan*` global in the browser (SeidanWest, SeidanChinese, SeidanJyotish, SeidanExtras, SeidanShadbala, SeidanSynastry). Keep that pattern in any new shared file.
+- index.html loads the vendored libraries, then synastry.js, extras.js, shadbala.js, the three core-*.js files, then app.js, each with a `?v=N` cache-buster. Bump the number of any script you change so browsers fetch the new copy.
+- Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
+- The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
+- tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names; keep them in chart.js.
+- megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
+- dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
+- Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js.
+- Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. Renaming a key loses users' saved data.
+
+### Workflow rules
+
+- Work on a side branch. Never commit or push to main directly. Main moves only by fast-forward, after the owner explicitly says go. GitHub Pages serves main, so main is the live site.
+- The repo is PUBLIC. Never commit real names, birth dates, times or places of real people. Use obviously invented test data.
+- Do not change what the owner's charts print (conventions, rounding, defaults) without asking; that is her call.
+- Keep reports back to the main thread short: what changed, which tests ran and passed, anything left open.
+
+### Known limits and gotchas
+
+- Dates are limited to 1583-2999 (the libraries disagree on the calendar before the Gregorian switch).
+- Planet longitudes are within about 18″ of Swiss Ephemeris for 1900-2050 (astronomy-engine precision). D20+ varga cells for a planet within ~20″ of a division edge are undecided.
+- After about 2100 the Moon, dashas and later the angles are indicative only (Delta-T guess); before 1800 the Moon drifts 15-45″.
+- BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
+- Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Open owner decision; do not change unasked.
+- Inside the polar circles Placidus is undefined; Porphyry cusps print instead (CLI, site, synastry, tree). megacal's `circ` layer is unavailable there.
+- `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.
+- index.html requests a web font from fonts.googleapis.com; chart data never leaves the browser.
+- extras.js solar return keeps its own position code (AUDIT open item).
+
+### Where to look first
+
+Read this file, then only the file(s) the task names, starting with that file's header comment (each documents its conventions). Do not read the vendored libraries, and do not read whole tests-*.js files (they are large reference tables); grep for the check you need.
