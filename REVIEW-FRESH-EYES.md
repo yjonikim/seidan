@@ -3,7 +3,7 @@
 Base: `main` at fd05676. Branch: `fresh-eyes`. Date: 2026-12-10.
 Status, 2026-12-13: brought onto `main` as a record. It describes fd05676; since then the display rule it flags (rounding in
 chart.js, truncation elsewhere) was settled as truncate-everywhere, and the Swiss comparison in tests-jyotish.js uses
-the measured engine budget. The luck-pillar start rule it raises is still open.
+the measured engine budget. The luck-pillar start rule it raises was settled on 2026-12-20: seidan keeps the library's day-count rule, and chart.js prints the minute-exact offset beside it whenever the two differ.
 Reviewer had not seen the audit, the feature work or the refactor. The repo's own tests and
 `AUDIT-2026-12.md` were treated as claims; nothing below rests on them.
 
