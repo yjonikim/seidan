@@ -104,7 +104,9 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
     /* hashed over the BaZi and ZWDS sections only (--only bazi,zwds): the Western, timing and Jyotish sections changed for other reasons in the same release */
     const out = cli([...args, "--only", "bazi,zwds"]), marked = out.split("\n").filter(l => l.includes("◀身"));
     ok(`(b) ${args.slice(0, 2).join(" ")} ${args.slice(7).join(" ")}: exactly one ◀身 line, at the end of a palace line`, marked.length === 1 && /^\S\S \S+\s.* ◀身$/.test(marked[0]), marked);
-    const restored = out.replace(" ◀身\n", "\n").replace(/^(  \d{4} \S+ \S+) \(luck [^)]*\):/gm, "$1:");
+    const restored = out.replace(" ◀身\n", "\n").replace(/^(  \d{4} \S+ \S+) \(luck [^)]*\):/gm, "$1:")
+      .replace(/^  \(start by the library's day-count rule; [^\n]*\n/m, "");   /* the luck-start note, added 2026-12-20 */
+    if (args[0] === FIX[0]) ok(`(b) ${args.slice(0, 2).join(" ")} ${args.slice(7).join(" ")}: the luck-start note gives the minute-exact offset`, /^  \(start by the library's day-count rule; the minute-exact rule gives \d+y \d+m \d+d\./m.test(out));
     ok(`(b) ${args.slice(0, 2).join(" ")} ${args.slice(7).join(" ")}: otherwise byte-identical to before`, crypto.createHash("sha256").update(restored).digest("hex") === sha);
   }
   const fx = cli([...FIX, "--only", "zwds"]).split("\n");

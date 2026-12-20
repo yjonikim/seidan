@@ -126,13 +126,16 @@ function pillarsOn(ymd) {
    o: { ct, utMs, gender, asofYmd ("YYYY-MM-DD", optional), unborn (optional: born after the as-of moment) }
    -> { pillars: [{ key, gz, god, hide: [stem], zgods: [ten god of each hidden stem] } x4 (year, month, day, hour; the day's god is "日主")],
         dayMaster, lunarStr, lunarEn, xunKong, stars (shenSha),
-        luck: { direction ("forward" | "backward"), startYears, startMonths, startDays (offset after birth),
+        luck: { direction ("forward" | "backward"), startYears, startMonths, startDays (offset after birth), exact ({years, months, days} by the minute-exact rule, or null),
                 pillars: [{ gz, god, age, year, start, end ("YYYY-MM-DD", end exclusive), isVoid, current }] (first nine) },
         asofPillars: [year, month, day] or null }
    current = the as-of date falls inside the pillar's real dates (never for an unborn chart, or without asofYmd). */
 function bazi(o) {
   const L = lib(), lunar = lunarOf(o.ct, o.utMs), ec = lunar.getEightChar();
   const yun = ec.getYun(o.gender === "male" ? 1 : 0);
+  /* the same start offset by the library's minute-exact rule (sect 2). seidan keeps the default day-count rule (owner's call, 2026-12-20);
+     this is carried only so the printout can show the gap, which matters when a date sits near a luck-pillar border. */
+  let yunExact = null; try { const y2 = ec.getYun(o.gender === "male" ? 1 : 0, 2); yunExact = { years: y2.getStartYear(), months: y2.getStartMonth(), days: y2.getStartDay() }; } catch (e) {}
   const dm = ec.getDay()[0], xk = lunar.getDayXunKong();
   const P = [
     { key: "year", gz: ec.getYear(), god: ec.getYearShiShenGan(), hide: ec.getYearHideGan(), zgods: ec.getYearShiShenZhi() },
@@ -151,7 +154,7 @@ function bazi(o) {
     pillars: P, dayMaster: dm, xunKong: xk,
     lunarStr: lunar.toString(), lunarEn: L.X.lunarDateGloss(lunar.getYear(), lunar.getMonth(), lunar.getDay(), lunar.getMonth() < 0),
     stars: shenSha(P.map(p => p.gz), xk),
-    luck: { direction: yun.isForward() ? "forward" : "backward", startYears: yun.getStartYear(), startMonths: yun.getStartMonth(), startDays: yun.getStartDay(), pillars: luckList },
+    luck: { direction: yun.isForward() ? "forward" : "backward", startYears: yun.getStartYear(), startMonths: yun.getStartMonth(), startDays: yun.getStartDay(), exact: yunExact, pillars: luckList },
     asofPillars: o.asofYmd ? pillarsOn(o.asofYmd) : null,
   };
 }

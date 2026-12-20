@@ -215,6 +215,8 @@ console.log(`Lunar date: ${bz.lunarStr}${gloss ? ` (${bz.lunarEn})` : ""}`);
 console.log(`Luck pillars (${bz.luck.direction}, start ${bz.luck.startYears}y ${bz.luck.startMonths}m ${bz.luck.startDays}d after birth):`);
 if (gloss) console.log(bz.luck.pillars.map(p => `${gl(p.gz)} \u00B7 ${gl(p.god)} @${p.age} (${p.year})`).join("; "));
 else console.log(bz.luck.pillars.map(p => `${p.gz}\u00B7${p.god}@${p.age}(${p.year})`).join("  "));
+{ const ex = bz.luck.exact; if (ex && (ex.years !== bz.luck.startYears || ex.months !== bz.luck.startMonths || ex.days !== bz.luck.startDays))
+  console.log(`  (start by the library's day-count rule; the minute-exact rule gives ${ex.years}y ${ex.months}m ${ex.days}d. Check this gap when a date falls near a luck-pillar border.)`); }
 console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${bz.asofPillars.map(gl).join(gloss ? " · " : " ")}`);
 {
   const found = bz.stars.map(({ star, pos, branch, tag }) =>
