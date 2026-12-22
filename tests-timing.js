@@ -11,7 +11,7 @@
    Run: node tests-timing.js   (exits 1 on any failure) */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), cp = require("child_process"), crypto = require("crypto");
-const A = require("astronomy-engine"), LJ = require("lunar-javascript"), iztro = require("iztro");
+const LJ = require("./libs.js"), { A, iztro } = LJ;
 const X = require("./extras.js"), S = require("./synastry.js"), SB = require("./shadbala.js");
 const DIR = __dirname;
 let pass = 0, fail = 0;

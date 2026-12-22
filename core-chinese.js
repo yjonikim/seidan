@@ -6,7 +6,7 @@
    The callers keep what is theirs: chart.js parses arguments and formats text (including --gloss),
    app.js builds the DOM (including the gloss spans), storage and wiring.
 
-   Libraries are resolved the way extras.js / synastry.js do it, at call time: require() under
+   Libraries are resolved the way extras.js / synastry.js do it, at call time: libs.js under
    Node, the vendored globals in the browser (window.Astronomy, window.Solar / Lunar / LunarUtil,
    window.iztro, window.SeidanExtras, window.SeidanSynastry). use({ ... }) swaps any of them in.
 
@@ -32,8 +32,8 @@ const IS_NODE = typeof module !== "undefined" && !!module.exports;
 /* ---------------- libraries ---------------- */
 let injected = null;
 const RESOLVE = IS_NODE
-  ? { A: () => require("astronomy-engine"), Solar: () => require("lunar-javascript").Solar, Lunar: () => require("lunar-javascript").Lunar,
-      LunarUtil: () => require("lunar-javascript").LunarUtil, astro: () => require("iztro").astro,
+  ? { A: () => require("./libs.js").A, Solar: () => require("./libs.js").Solar, Lunar: () => require("./libs.js").Lunar,
+      LunarUtil: () => require("./libs.js").LunarUtil, astro: () => require("./libs.js").astro,
       X: () => require("./extras.js"), rel: () => require("./synastry.js") }
   : { A: () => window.Astronomy, Solar: () => window.Solar, Lunar: () => window.Lunar, LunarUtil: () => window.LunarUtil,
       astro: () => window.iztro.astro, X: () => window.SeidanExtras, rel: () => window.SeidanSynastry };

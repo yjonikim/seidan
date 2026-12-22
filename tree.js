@@ -3,7 +3,6 @@
    Same engines as chart.js (astronomy-engine, lunar-javascript, iztro).
 
    Usage:
-     npm install lunar-javascript iztro astronomy-engine
      node tree.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female [--name NAME]
                   [--line] [--self "DATE TIME CLOCK STD LAT LON GENDER"] [--selftest]
    TIME may be "-" when the birth time is unknown: noon is used, and every
@@ -57,8 +56,7 @@
      tallied, except the mutual Life-star check.
    - Same-sky caveat: people born the same year share year-stem results. */
 "use strict";
-const A = require("astronomy-engine");
-const { LunarUtil } = require("lunar-javascript");
+const { A, LunarUtil } = require("./libs.js");
 
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };

@@ -16,7 +16,7 @@
    true obliquity of date for the ascendant (it needed 2.2' with the fixed J2000 value). */
 "use strict";
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
-const A = require("astronomy-engine"), X = require("./extras.js"), SB = require("./shadbala.js"), J = require("./core-jyotish.js");
+const { A } = require("./libs.js"), X = require("./extras.js"), SB = require("./shadbala.js"), J = require("./core-jyotish.js");
 const DIR = __dirname;
 let pass = 0, fail = 0;
 function ok(label, cond, detail) {

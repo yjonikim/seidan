@@ -4,8 +4,7 @@
    2. the lunar date lunar-javascript and iztro give for a list of civil dates (stdin: JSON [[y,m,d],...]) */
 "use strict";
 const path = require("path"), root = path.join(__dirname, "..");
-const { Solar, Lunar } = require(path.join(root, "node_modules/lunar-javascript"));
-const { astro } = require(path.join(root, "node_modules/iztro"));
+const { Solar, Lunar, astro } = require(path.join(root, "libs.js"));
 const dates = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const years = JSON.parse(process.argv[2]);
 const terms = [];

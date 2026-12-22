@@ -7,7 +7,9 @@ transmitted; saved charts live in that device's localStorage only.
 
 Live: https://yjonikim.github.io/seidan/ (GitHub Pages, served from `main`).
 
-Engines, vendored as flat files (no CDN calls at runtime):
+Engines, vendored as flat files (no CDN calls at runtime). The command line
+loads these same files through `libs.js`, so it always runs the version the
+site runs and there is nothing to install:
 - **astronomy-engine** — planetary positions, sidereal time
 - **lunar-javascript** — lunar calendar, four pillars, hidden stems, luck pillars
 - **iztro** — ZWDS palace derivation
@@ -45,7 +47,6 @@ Engines, vendored as flat files (no CDN calls at runtime):
 ## CLI
 
 ```
-npm install lunar-javascript iztro astronomy-engine
 node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
               [--return YEAR] [--fly [DATE]] [--full] [--gloss] [--std-time]
@@ -176,15 +177,9 @@ varga rules, ayanamsa and node from the engine at call time.
 
 ## Tests
 
-```
-npm install lunar-javascript iztro astronomy-engine
-node run-tests.js            # 87 assertions: two fixture charts, CLI output, extras, stars, mansions, ashtakavarga, shadbala
-node synastry.js --selftest  # 21 checks
-node tree.js --selftest      # 10 checks
-node blind.js --selftest     # 7 checks
-node tests-gloss.js          # 123 checks: gloss coverage over 2,400 charts, --gloss, the Body palace mark, luck-pillar start dates
-node tests-vargas.js         # 42 checks: D16-D60, Vimsopaka, 8 karakas, sunrise vara, site against CLI
-```
+`node run-tests.js` is the quick one (87 checks, about a second). The full list
+of suites, with what each covers and how long it takes, is in `CLAUDE.md` under
+Tests. Every suite exits nonzero when something fails.
 
 ## dlr.py — Da Liu Ren board caster
 

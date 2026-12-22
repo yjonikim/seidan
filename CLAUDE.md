@@ -43,13 +43,14 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
 | AUDIT-2026-12.md | December audit: what was fixed, test list, open items | "the audit" |
-| REVIEW-FRESH-EYES.md | Independent accuracy check; three items left for the owner | "the fresh-eyes review" |
+| REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json | Stored reference answers the tests compare against | "the fixtures" |
-| **Borrowed libraries (do not edit)** | | |
-| astronomy.browser.min.js | Planet positions (astronomy-engine), browser copy | "the vendored libraries" |
-| lunar.js | Chinese calendar and pillars (lunar-javascript), browser copy | |
-| iztro.min.js | ZWDS board (iztro), browser copy | |
+| **Borrowed libraries (one copy each, for the site and the command line)** | | |
+| libs.js | Loads the three files below for the command line and the tests; its header says how to update one | "the library loader" |
+| astronomy.browser.min.js | Planet positions (astronomy-engine). Do not edit | "the vendored libraries" |
+| lunar.js | Chinese calendar and pillars (lunar-javascript). Do not edit | |
+| iztro.min.js | ZWDS board (iztro). Do not edit | |
 
 ### Which piece is it?
 
@@ -62,6 +63,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
 - A Jyotish position, nakshatra, varga (D1-D30), dasha or yoga is off: core-jyotish.js. D16-D60, Vimsopaka, ashtakavarga, chara karakas: extras.js. Shadbala: shadbala.js.
 - A command accepts bad input or rejects good input: cliargs.js (and the option list at the top of the command).
+- The website and the command line disagree on a star or a pillar, or a borrowed library needs updating: libs.js.
 - Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
 - The loud-days calendar: megacal.js only.
 - Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
@@ -71,8 +73,9 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 
 ### Setup and run
 
+Nothing to install: a plain clone runs. The libraries are files in this repo, loaded through libs.js.
+
 ```
-npm install --silent astronomy-engine iztro lunar-javascript   # node_modules and package*.json are gitignored
 node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [flags]
 node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 ```
@@ -89,19 +92,19 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 
 ### Tests
 
-All pass on main b4177cb. Each suite exits nonzero on failure. Full set takes about 2.5-3 minutes.
+All pass on main as of 2026-12-22. Each suite exits nonzero on failure. Full set takes about 3 minutes.
 
 ```
 node run-tests.js            # 87, ~1 s
 node tests-west.js           # 3135, ~3 s
-node tests-bazi-zwds.js      # 518, ~25 s
+node tests-bazi-zwds.js      # 521, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
-node tests-site.js           # 522, ~6 s
+node tests-site.js           # 567, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
-node tests-gloss.js          # 121, ~55 s
+node tests-gloss.js          # 129, ~55 s
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
 ```
@@ -113,13 +116,14 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - The math lives once: core-west.js, core-chinese.js, core-jyotish.js, extras.js, shadbala.js. chart.js only parses arguments and formats text; app.js only renders, stores and wires. A fix goes in the engine, never duplicated in chart.js or app.js.
 - Engines are pure: plain inputs in, plain data (or text lines) out; no DOM, no console, no `process`, no reading the clock ("today" is passed in). The astronomy library is passed in as `A`.
 - Every engine file works in both Node and the browser via the `IS_NODE` switch at its top: `module.exports` under Node, a `window.Seidan*` global in the browser (SeidanWest, SeidanChinese, SeidanJyotish, SeidanExtras, SeidanShadbala, SeidanSynastry). Keep that pattern in any new shared file.
-- index.html loads the vendored libraries, then synastry.js, extras.js, shadbala.js, the three core-*.js files, then app.js, each with a `?v=N` cache-buster. Bump the number of any script you change so browsers fetch the new copy.
+- One copy of each borrowed library, for the site and for Node. Under Node take them from libs.js (`const { A, Solar, astro } = require("./libs.js")`), never from an npm package by name: a separate install drifted from the site once (iztro 2.7.1 against 2.6.1, wrong ZWDS boards on the site for 23:xx births at a lunar month-end). tests-site.js fails if a script does.
+- index.html loads the vendored libraries (tagged with their version numbers, which must match libs.js), then synastry.js, extras.js, shadbala.js, the three core-*.js files, then app.js, each with a `?v=N` cache-buster. Bump the number of any script you change so browsers fetch the new copy.
 - Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
-- Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js.
+- Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. Renaming a key loses users' saved data.
 
 ### Workflow rules
@@ -135,7 +139,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Planet longitudes are within about 18″ of Swiss Ephemeris for 1900-2050 (astronomy-engine precision). D20+ varga cells for a planet within ~20″ of a division edge are undecided.
 - After about 2100 the Moon, dashas and later the angles are indicative only (Delta-T guess); before 1800 the Moon drifts 15-45″.
 - BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
-- Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Open owner decision; do not change unasked.
+- Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Settled by the owner on 2026-12-20: keep that rule. chart.js prints the minute-exact start on a line under the luck pillars whenever the two differ.
 - Inside the polar circles Placidus is undefined; Porphyry cusps print instead (CLI, site, synastry, tree). megacal's `circ` layer is unavailable there.
 - `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.
 - index.html requests a web font from fonts.googleapis.com; chart data never leaves the browser.

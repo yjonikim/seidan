@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* Site checks without a browser. Run: node tests-site.js
-   Needs only: npm install astronomy-engine iztro lunar-javascript
-   Loads the real app.js in a vm with a small DOM stub and the npm builds of the
-   three engines standing in for the vendored browser files, clicks Calculate,
-   and compares what the site renders with `node chart.js` for the same input.
-   Also checks the HTML escaping of chart names, the 29°60′ carry, form and import
-   validation, and that the as-of date does not drift with the viewer's time zone.
+/* Site checks without a browser. Run: node tests-site.js (nothing to install)
+   Loads the real app.js in a vm with a small DOM stub and the very library files
+   index.html loads (through libs.js), clicks Calculate, and compares what the site
+   renders with `node chart.js` for the same input.
+   Also checks that the site and Node share one copy of each library, the HTML escaping
+   of chart names, the 29°60′ carry, form and import validation, and that the as-of date
+   does not drift with the viewer's time zone.
    Anything it cannot set up is reported as SKIP, not as a failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -17,12 +17,20 @@ const ok = (label, cond, info) => { if (cond) { pass++; console.log("ok —", la
 const SKIP = (label, why) => { skip++; console.log("skip —", label, "(" + why + ")"); };
 const done = () => { console.log(`\nsite tests: ${pass} passed, ${fail} failed, ${skip} skipped`); process.exit(fail ? 1 : 0); };
 
-let A, LJ, iztro, X, S, SB;
-try {
-  A = require("astronomy-engine"); LJ = require("lunar-javascript"); iztro = require("iztro");
-  X = require("./extras.js"); S = require("./synastry.js"); SB = require("./shadbala.js");
-} catch (e) { SKIP("everything", "engines not installed: " + e.message); done(); }
+const LJ = require("./libs.js"), { A, iztro } = LJ;
+const X = require("./extras.js"), S = require("./synastry.js"), SB = require("./shadbala.js");
 const APP = fs.readFileSync(path.join(DIR, "app.js"), "utf8");
+
+/* ---------- one copy of each library, for the site and for Node ---------- */
+{
+  const V = LJ.VERSIONS, html = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
+  const tags = Object.fromEntries([...html.matchAll(/<script src="([^"?]+)(?:\?v=([^"]+))?"/g)].map(m => [m[1], m[2]]));
+  ok("libraries: index.html loads the files libs.js loads, tagged with the same versions", Object.keys(V).length === 3 && Object.entries(V).every(([f, v]) => tags[f] === v), { page: tags, libs: V });
+  ok("libraries: iztro.min.js is the version libs.js says", iztro.version === V["iztro.min.js"], iztro.version);
+  const own = [DIR, path.join(DIR, "review")].flatMap(d => fs.readdirSync(d).filter(f => f.endsWith(".js") && !(f in V)).map(f => path.join(d, f)));
+  const strays = own.filter(f => /require\([^)]*["'`/](astronomy-engine|lunar-javascript|iztro)["'`]/.test(fs.readFileSync(f, "utf8"))).map(f => path.basename(f));
+  ok(`libraries: none of the ${own.length} scripts asks for a separately installed copy`, own.length > 20 && !strays.length, strays);
+}
 
 /* ---------- pure helpers pulled out of app.js by source ---------- */
 function extract(name) {
@@ -67,7 +75,8 @@ class El {
   querySelectorAll() { return []; }
   select() {} focus() {}
 }
-function makeSite() {
+const SAVED = { Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } };
+function makeSite(saved) {      /* saved: the charts already in this browser's storage */
   const els = {}, store = new Map();
   const document = {
     getElementById: (id) => els[id] || (els[id] = new El("div", id)),
@@ -86,8 +95,7 @@ function makeSite() {
   win.SeidanChinese = require("./core-chinese.js");   /* shared Chinese engine, loaded before app.js as in index.html */
   win.SeidanJyotish = require("./core-jyotish.js");   /* shared Jyotish engine */
   win.window = win;
-  /* first-run seed: give it one synthetic chart so the startup calculate() has something to do */
-  localStorage.setItem("calculador.profiles.v1", JSON.stringify({ Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } }));
+  if (saved) localStorage.setItem("calculador.profiles.v1", JSON.stringify(saved));
   localStorage.setItem("calculador.gloss", "off");
   vm.createContext(win);
   vm.runInContext(APP, win, { filename: "app.js" });
@@ -104,9 +112,9 @@ function makeSite() {
 }
 
 let site;
-try { site = makeSite(); } catch (e) { SKIP("site in vm", "app.js did not start in the stub: " + (e.stack || e).toString().split("\n").slice(0, 2).join(" | ")); done(); }
+try { site = makeSite(SAVED); } catch (e) { ok("app.js starts in the stub", false, (e.stack || e).toString().split("\n").slice(0, 2).join(" | ")); done(); }
 const $ = site.$;
-ok("app.js starts in the stub and renders the seed chart", /Sun/.test($("planetTable").querySelector("tbody").innerHTML), $("errbox").textContent);
+ok("app.js starts in the stub and opens the first saved chart", /Sun/.test($("planetTable").querySelector("tbody").innerHTML) && $("bdate").value === "1970-01-01", $("errbox").textContent);
 
 /* ---------- parity against the CLI ---------- */
 function cli(c, tz) {
@@ -135,6 +143,8 @@ const CHARTS = [   /* synthetic only: date, time, clock off, std off, lat, lon, 
   ["1960-09-30", "22:58", 7, 7, 13.75, 100.5, "female", true, "2026-09-30"],
   ["2010-10-10", "10:10", -7, -8, 34.05, -118.24, "female", true, "2026-10-09"],
   ["1971-02-17", "12:00", 0, 0, 10, 10, "male", true, "2026-01-01"],       /* CLI prints 29°60′ here */
+  ["2000-03-05", "23:30", 8, 8, 30, 120, "male", false, "2026-06-01"],     /* 23:30 on the last day of a lunar month: ZWDS opens the next one */
+  ["2000-02-04", "23:30", 8, 8, 30, 120, "female", false, "2026-06-01"],   /* the same on lunar new year's eve */
 ];
 function parity(c, tzLabel) {
   const tag = `${c[0]} ${c[1]}${tzLabel ? " [TZ " + tzLabel + "]" : ""}`;

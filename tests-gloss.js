@@ -8,8 +8,7 @@
    Synthetic charts only, plus the fixture from run-tests.js. No network. Run: node tests-gloss.js */
 "use strict";
 const X = require("./extras.js");
-const { Solar, LunarUtil } = require("lunar-javascript");
-const { astro } = require("iztro");
+const { Solar, LunarUtil, astro } = require("./libs.js");
 const { execFileSync, spawnSync } = require("child_process");
 const crypto = require("crypto"), fs = require("fs"), path = require("path");
 let pass = 0, fail = 0;
@@ -63,13 +62,20 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
     size("adjective star") === 38 && size("長生 12") === 12 && size("博士 12") === 12 && size("歲前 12") === 12 && size("將前 12") === 12 && size("na yin") === 30 &&
     size("day mansion") === 28 && size("mansion animal") === 28 && size("ten god") === 10 && size("major star") === 14 && size("minor star") === 14 && size("stem-branch pair") === 60,
     Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.size])));
-  /* iztro's own data: every natal-scope name in its zh-CN star table (so also the ones only its 中州 setting places) */
-  const loc = require(path.join(path.dirname(require.resolve("iztro")), "i18n/locales/zh-CN/star.js")).default;
+  /* iztro's own data: every natal-scope name in its zh-CN star table (so also the ones only its 中州 setting places).
+     The tables are read out of iztro.min.js itself, the file the site and the CLI run: each is one flat {key:"value"} object,
+     found by its first entry. Where several languages share that entry, zh-CN comes first in the file. */
+  const SRC = fs.readFileSync(path.join(__dirname, "iztro.min.js"), "utf8");
+  const table = (first) => { const i = SRC.indexOf("{" + first), body = i < 0 ? "" : SRC.slice(i + 1, SRC.indexOf("}", i));
+    return Object.fromEntries([...body.matchAll(/([A-Za-z0-9_$]+):"([^"]*)"/g)].map(m => [m[1], m[2]])); };
+  const loc = table('ziweiMaj:"紫微",tianjiMaj:"天机"');
   const flow = /^(yun|liu|yue|ri|shi)(kui|yue|chang|qu|luan|xi|lu|yang|tuo|ma)$/;      /* 运/流/月/日/时 copies used only by horoscope layers, never shown */
   const natal = Object.entries(loc).filter(([k]) => !flow.test(k));
   ok(`(a) all ${natal.length} natal names in iztro's zh-CN star table have a gloss`, natal.length > 100 && natal.every(([, v]) => X.glossOf(v)), natal.filter(([, v]) => !X.glossOf(v)));
-  for (const f of ["palace", "brightness", "mutagen", "fiveElementsClass", "heavenlyStem", "earthlyBranch"]) {
-    const tbl = require(path.join(path.dirname(require.resolve("iztro")), `i18n/locales/zh-CN/${f}.js`)).default;
+  for (const [f, first, size] of [["palace", 'soulPalace:"命宫"', 14], ["brightness", 'miao:"庙"', 7], ["mutagen", 'sihuaLu:"禄",sihuaQuan:"权"', 4],
+    ["fiveElementsClass", 'water2nd:"水二局"', 5], ["heavenlyStem", 'jiaHeavenly:"甲"', 10], ["earthlyBranch", 'ziEarthly:"子"', 12]]) {
+    const tbl = table(first);
+    ok(`(a) iztro zh-CN ${f} table found, ${size} entries`, Object.keys(tbl).length === size, tbl);
     const vals = Object.entries(tbl).filter(([k]) => f !== "palace" || /Palace$/.test(k)).map(([, v]) => v).filter(v => f !== "palace" || v !== "来因");
     const miss = vals.filter(v => !X.glossOf(v) && !X.glossOf(v + "宫") && !X.glossOf(v.replace(/^化/, "")));
     ok(`(a) iztro zh-CN ${f} table is covered`, miss.length === 0, miss);

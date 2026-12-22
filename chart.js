@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /* seidan chart.js — CLI twin of the deployed site. Same engines, same math.
    Usage:
-     npm install lunar-javascript iztro astronomy-engine
      node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
    Example (Joni):
      node chart.js 1988-08-18 20:44 +10 +9 37.566 126.978 female
@@ -49,7 +48,7 @@
    chara karakas and the solar return; its header documents the conventions. */
 "use strict";
 const X = require("./extras.js");
-const A = require("astronomy-engine");
+const { A } = require("./libs.js");   /* the same library files the site loads; nothing to install */
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
 const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end] [--karakas 7|8]";

@@ -21,7 +21,7 @@
    astronomy-engine / Swiss residual of a boundary of that varga (0.6' planets, 2.2' Lagna: tests-jyotish.js). */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto"), { execFileSync } = require("child_process");
-const A = require("astronomy-engine"), LJ = require("lunar-javascript"), iztro = require("iztro");
+const LJ = require("./libs.js"), { A, iztro } = LJ;
 const X = require("./extras.js"), SB = require("./shadbala.js"), S = require("./synastry.js");
 const DIR = __dirname;
 let pass = 0, fail = 0;

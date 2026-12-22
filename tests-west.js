@@ -7,7 +7,7 @@
 "use strict";
 const vm = require("vm"), fs = require("fs"), path = require("path"), cp = require("child_process"), crypto = require("crypto");
 const { createRequire } = require("module");
-const A = require("astronomy-engine"), X = require("./extras.js");
+const { A } = require("./libs.js"), X = require("./extras.js");
 const DIR = __dirname, SRC = fs.readFileSync(path.join(DIR, "chart.js"), "utf8").replace(/^#!.*\n/, "");
 let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL — " + msg); } };

@@ -146,8 +146,8 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
   .pillar .gan,.pillar .zhi{font-size:1.5rem}
   .palace{min-height:5.2rem;font-size:.62rem}
   .palace .major{font-size:.8rem}
-  section[role="tabpanel"]{overflow-x:auto}
 }
+@media (max-width:600px){section[role="tabpanel"]{overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   .profilebar,fieldset,nav,.btnrow,footer,.errbox{display:none!important}
@@ -318,14 +318,14 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 
 <footer>Engines: astronomy-engine (planets, angles, sidereal), lunar-javascript (pillars), iztro (palaces). Jyotish: Lahiri ayanamsa, in-house. All calculation runs in your browser; saved charts live in this device's localStorage only.</footer>
 
-<script src="astronomy.browser.min.js"></script>
-<script src="lunar.js"></script>
-<script src="iztro.min.js"></script>
-<script src="synastry.js?v=8"></script>
+<script src="astronomy.browser.min.js?v=2.1.19"></script>
+<script src="lunar.js?v=1.7.9"></script>
+<script src="iztro.min.js?v=2.7.1"></script>
+<script src="synastry.js?v=9"></script>
 <script src="extras.js?v=12"></script>
 <script src="shadbala.js?v=4"></script>
 <script src="core-west.js?v=2"></script>
-<script src="core-chinese.js?v=2"></script>
+<script src="core-chinese.js?v=3"></script>
 <script src="core-jyotish.js?v=2"></script>
 <script src="app.js?v=31"></script>
 </body>

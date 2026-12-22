@@ -41,7 +41,7 @@
    TIME "-"    unknown birth time: Moon, Asc and MC are dropped and the layers are unavailable. */
 "use strict";
 const fs = require("fs");
-const A = require("astronomy-engine");
+const { A } = require("./libs.js");
 const CW = require("./core-west.js"), X = require("./extras.js"), CA = require("./cliargs.js");
 
 const DAY = 864e5, YEAR = 365.2425 * DAY;

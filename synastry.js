@@ -3,7 +3,6 @@
    Same engines as chart.js (astronomy-engine, lunar-javascript, iztro).
 
    Usage:
-     npm install lunar-javascript iztro astronomy-engine
      node synastry.js DATE TIME|- CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female [--name NAME]
                       [--self "DATE TIME CLOCK STD LAT LON GENDER"] [--selfname NAME]
                       [--only west,bazi,zwds,jyotish] [--selftest]
@@ -45,8 +44,8 @@
 "use strict";
 /* Runs in Node (CLI) and in the browser (the site's Synastry tab loads this same file). */
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
-const A = IS_NODE ? require("astronomy-engine") : window.Astronomy;
-const { LunarUtil } = IS_NODE ? require("lunar-javascript") : window;
+const A = IS_NODE ? require("./libs.js").A : window.Astronomy;
+const { LunarUtil } = IS_NODE ? require("./libs.js") : window;
 
 const DEFAULT_SELF = { name: "Joni", date: "1988-08-18", time: "20:44", clockoff: 10, stdoff: 9,
                        lat: 37.5665, lon: 126.978, gender: "female" };

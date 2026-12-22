@@ -1,8 +1,6 @@
-/* Known-answer tests. Run: npm test (needs: npm install in tests/) */
+/* Known-answer tests. Run: node run-tests.js (nothing to install) */
 const assert = require("assert");
-const { Solar } = require("lunar-javascript");
-const { astro } = require("iztro");
-const A = require("astronomy-engine");
+const { A, Solar, astro } = require("./libs.js");
 
 let pass = 0;
 function ok(label, cond) {

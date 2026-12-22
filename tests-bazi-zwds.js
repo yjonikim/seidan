@@ -33,7 +33,7 @@ const FIX = ["1988-08-18", "20:44", "+10", "+9", "37.5665", "126.978", "female"]
 
 
 /* ================= 1. static tables (lunar-javascript) against hand-written rules ================= */
-const { Solar, LunarUtil } = require("lunar-javascript");
+const { Solar, LunarUtil } = require("./libs.js");
 const X = require("./extras.js");
 const G = "甲乙丙丁戊己庚辛壬癸", Z = "子丑寅卯辰巳午未申酉戌亥";
 {
@@ -144,7 +144,7 @@ for (const r of ZREF) {
   ok(`ZWDS ${tag} ${date} ${time} ${clock} ${lon}: ${ju}, 命宮 ${ming} (lunar ${lunar})`, good, hd ? `${hd[1]} 命宮 ${ml && ml[1]}` : "no ZWDS header");
 }
 {
-  const { astro } = require("iztro");
+  const { astro } = require("./libs.js");
   // 身宮 is not printed by the CLI; check iztro directly for the leap-month and CNY-crossing rows
   const c1 = astro.bySolar("2023-4-10", 6, "male", true, "zh-CN");
   ok("iztro leap month day 20 counts as month 3 (命宮 戌, 身宮 戌 at 午 hour)", c1.earthlyBranchOfSoulPalace === "戌" && c1.earthlyBranchOfBodyPalace === "戌");
@@ -153,6 +153,25 @@ for (const r of ZREF) {
   const o = run(["2024-02-10", "01:30", "+8", "+8", "39.47", "75.99", "female", "--only", "bazi,zwds", "--asof", "2026-12-09"]);
   ok("Kashgar 01:30 on lunar new year's day = 22:19 true solar the day before: BaZi 癸卯 day, 癸亥 hour, ZWDS 腊月三十, 命宮 甲寅",
      /Day 癸卯  Hour 癸亥/.test(o) && /=== ZWDS \(水二局, lunar 二〇二三年腊月三十\)/.test(o) && /^甲寅 命宫/m.test(o));
+}
+
+/* ================= 5b. 23:00 to midnight on the last day of a lunar month =================
+   ZWDS rolls the day at 23:00, so a 23:30 birth has the board of 00:30 the next morning, also when that
+   morning opens a new lunar month or year. iztro before 2.7 rolled the day and kept the old month and year
+   (SylarLong/iztro issue 314); the site still ran 2.6.1 on 2026-12-21, the CLI already 2.7.1. */
+{
+  const CN = require("./core-chinese.js");
+  const board = (s, hh, gender) => JSON.stringify(CN.zwdsBoard(CN.zwdsChart({ ct: { y: s.getYear(), m: s.getMonth(), d: s.getDay(), hh, mm: 30 }, gender })));
+  const off = []; let ends = 0, eves = 0, s = Solar.fromYmd(2000, 1, 1);
+  while (s.getYear() < 2010) {
+    const t = s.next(1), L = t.getLunar();
+    if (L.getDay() === 1) { const g = ends++ % 2 ? "male" : "female"; if (L.getMonth() === 1) eves++; if (board(s, 23, g) !== board(t, 0, g)) off.push(s.toYmd()); }
+    s = t;
+  }
+  ok(`ZWDS late 子: 23:30 on all ${ends} lunar month-ends of 2000-2009 (${eves} new year's eves) gives the next morning's board`, ends === 124 && eves === 10 && !off.length, `${off.length} differ: ${off.slice(0, 5).join(" ")}`);
+  const z = (d) => run([d, "23:30", "+8", "+8", "30", "120", "male", "--only", "zwds"]);
+  ok("ZWDS late 子, month-end 2000-03-05 23:30: lunar 二月初一, 命宮 己卯 with 太阳 天梁", /=== ZWDS \(土五局, lunar 二〇〇〇年二月初一\)/.test(z("2000-03-05")) && /^己卯 命宫   太阳\(庙\)·禄 天梁\(庙\)/m.test(z("2000-03-05")));
+  ok("ZWDS late 子, new year's eve 2000-02-04 23:30: lunar 二〇〇〇年正月初一, 命宮 戊寅 with 武曲 天相", /=== ZWDS \(土五局, lunar 二〇〇〇年正月初一\)/.test(z("2000-02-04")) && /^戊寅 命宫   武曲\(得\)·权 天相\(庙\)/m.test(z("2000-02-04")));
 }
 
 /* ================= 6. ZWDS display: minor-star 四化; --fly edges ================= */

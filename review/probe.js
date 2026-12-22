@@ -6,7 +6,7 @@
 "use strict";
 const path = require("path"), fs = require("fs");
 const root = path.join(__dirname, "..");
-const A = require(path.join(root, "node_modules/astronomy-engine"));
+const { A } = require(path.join(root, "libs.js"));
 const CW = require(path.join(root, "core-west.js")), CN = require(path.join(root, "core-chinese.js")),
       J = require(path.join(root, "core-jyotish.js")), X = require(path.join(root, "extras.js"));
 const charts = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
