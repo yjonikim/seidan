@@ -7,6 +7,9 @@ transmitted; saved charts live in that device's localStorage only.
 
 Live: https://yjonikim.github.io/seidan/ (GitHub Pages, served from `main`).
 
+The page opens on your first saved chart, or on an empty form when nothing is
+saved in that browser.
+
 Engines, vendored as flat files (no CDN calls at runtime). The command line
 loads these same files through `libs.js`, so it always runs the version the
 site runs and there is nothing to install:

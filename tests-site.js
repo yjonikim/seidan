@@ -3,9 +3,10 @@
    Loads the real app.js in a vm with a small DOM stub and the very library files
    index.html loads (through libs.js), clicks Calculate, and compares what the site
    renders with `node chart.js` for the same input.
-   Also checks that the site and Node share one copy of each library, the HTML escaping
-   of chart names, the 29°60′ carry, form and import validation, and that the as-of date
-   does not drift with the viewer's time zone.
+   Also checks that the site and Node share one copy of each library, that a visitor
+   with nothing saved gets an empty form, the HTML escaping of chart names, the 29°60′
+   carry, form and import validation, and that the as-of date does not drift with the
+   viewer's time zone.
    Anything it cannot set up is reported as SKIP, not as a failure. */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -76,7 +77,7 @@ class El {
   select() {} focus() {}
 }
 const SAVED = { Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } };
-function makeSite(saved) {      /* saved: the charts already in this browser's storage */
+function makeSite(saved) {      /* saved: the charts already in this browser's storage, or null for a first visit */
   const els = {}, store = new Map();
   const document = {
     getElementById: (id) => els[id] || (els[id] = new El("div", id)),
@@ -95,6 +96,7 @@ function makeSite(saved) {      /* saved: the charts already in this browser's s
   win.SeidanChinese = require("./core-chinese.js");   /* shared Chinese engine, loaded before app.js as in index.html */
   win.SeidanJyotish = require("./core-jyotish.js");   /* shared Jyotish engine */
   win.window = win;
+  document.getElementById("startNote").hidden = true;      /* as in index.html */
   if (saved) localStorage.setItem("calculador.profiles.v1", JSON.stringify(saved));
   localStorage.setItem("calculador.gloss", "off");
   vm.createContext(win);
@@ -114,7 +116,20 @@ function makeSite(saved) {      /* saved: the charts already in this browser's s
 let site;
 try { site = makeSite(SAVED); } catch (e) { ok("app.js starts in the stub", false, (e.stack || e).toString().split("\n").slice(0, 2).join(" | ")); done(); }
 const $ = site.$;
-ok("app.js starts in the stub and opens the first saved chart", /Sun/.test($("planetTable").querySelector("tbody").innerHTML) && $("bdate").value === "1970-01-01", $("errbox").textContent);
+ok("app.js starts in the stub and opens the first saved chart", /Sun/.test($("planetTable").querySelector("tbody").innerHTML) && $("bdate").value === "1970-01-01" && $("startNote").hidden === true, $("errbox").textContent);
+
+/* ---------- first visit: nothing saved, so nobody's chart is shown ---------- */
+{
+  const s = makeSite(null), q = s.$, blank = ["pname", "bdate", "btime", "lat", "lon"].every(id => q(id).value === "");
+  ok("first visit: empty form, no chart, no error, and the line on how to begin", blank && q("planetTable").querySelector("tbody").innerHTML === "" && q("wheel").innerHTML === "" && !q("errbox").textContent && q("startNote").hidden === false);
+  ok("first visit: nothing is written to the saved charts", !s.store.has("calculador.profiles.v1") && q("profileSel").innerHTML === "");
+  for (const id of ["transitBtn", "transitClear", "savePng", "jyStyleBtn", "zwDetailBtn", "glossBtn", "vargaMoreBtn", "karakaBtn", "loadBtn", "synGo"]) { let e = ""; try { q(id).click(); } catch (x) { e = String(x); } ok(`first visit: ${id} does not break the empty page`, !e, e); }
+  const e = s.calc(["1975-03-09", "06:15", -5, -5, 40.7, -74.0, "male", true, "2026-06-01"]);
+  ok("first visit: filling in the form and pressing Calculate draws the chart and drops the line", !e && /Sun/.test(q("planetTable").querySelector("tbody").innerHTML) && q("startNote").hidden === true, e);
+  const html = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
+  ok("first visit: the page itself fills in no birth data or offsets", ["pname", "bdate", "btime", "clockoff", "stdoff", "lat", "lon"].every(id => new RegExp(`<input id="${id}"(?![^>]*value=)[^>]*>`).test(html)));
+  ok("first visit: app.js carries no birth date of its own", !/\b(19|20)\d\d-\d\d-\d\d\b/.test(APP.replace(/\/\*[\s\S]*?\*\//g, "")), (APP.replace(/\/\*[\s\S]*?\*\//g, "").match(/.{0,40}\b(19|20)\d\d-\d\d-\d\d\b.{0,20}/) || [""])[0]);
+}
 
 /* ---------- parity against the CLI ---------- */
 function cli(c, tz) {

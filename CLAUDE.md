@@ -67,7 +67,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
 - The loud-days calendar: megacal.js only.
 - Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
-- Saved charts, import/export, toggles that stick between visits: app.js.
+- Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form.
 
 ## Part 2. For agents
 
@@ -101,7 +101,7 @@ node tests-bazi-zwds.js      # 521, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
-node tests-site.js           # 567, ~7 s
+node tests-site.js           # 582, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
@@ -124,6 +124,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
+- The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
 - Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. Renaming a key loses users' saved data.
 
 ### Workflow rules

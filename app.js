@@ -603,6 +603,7 @@
       renderJyotish(calcJyotish(p, wRes));
       renderBazi(calcBazi(p));
       renderZwds(calcZwds(p), p);
+      $("startNote").hidden = true;
     } catch (err) {
       showError("Calculation failed: " + ((err && err.message) || String(err)));
     }
@@ -891,14 +892,11 @@
   });
   document.querySelector('nav [data-tab="synastry"]').addEventListener("click", renderSynPick);
 
-  /* first run: seed Joni's chart so it's zero-entry */
-  if (!Object.keys(getProfiles()).length) {
-    const joni = { name: "Joni", date: "1988-08-18", time: "20:44",
-      clockoff: 10, stdoff: 9, lat: 37.566, lon: 126.978, gender: "female" };
-    setProfiles({ Joni: joni });
-  }
+  /* start on the first saved chart. With nothing saved the form stays empty and one line says how to begin:
+     the page is public, so it ships with nobody's birth data in it. */
   refreshProfileList();
   const first = getProfiles()[$("profileSel").value];
   if (first) { fillForm(first); calculate(); }
+  else $("startNote").hidden = false;
   renderBlindPick(); renderBlindState(); renderSynPick(); renderMansion();
 })();
