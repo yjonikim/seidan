@@ -95,6 +95,7 @@ function chartValid(R) {
   if (R.p(0.3)) units.push(["--full"]);
   if (R.p(0.2)) units.push(["--std-time"]);
   if (R.p(0.15)) { units.push(["--mansion", String(R.int(1, 28))]); if (R.p(0.5)) units.push(["--days", String(R.int(1, 40))]); if (R.p(0.5)) units.push(["--tz", fmtOff(R, R.pick(OFFS))]); }
+  if (R.p(0.15)) units.push(R.p(0.4) ? ["--daily"] : ["--daily", String(R.int(1, 40))]);
   if (R.p(0.15)) units.push(["--av", R.pick(["jhora", "alt"])]);
   if (R.p(0.15)) units.push(["--sb", sub(R, ["double", "raman-values", "modern-mean", "declination", "raman-war", "degree-moola", "equal-hora"]).join(",")]);
   return R.shuffle(units).flat();
@@ -282,6 +283,17 @@ async function regressions() {
   await bad("7 --days abc is rejected (was silently 60)", chart(...C, "--mansion", "3", "--days", "abc"));
   await bad("7 --days 1e9 is rejected (would hang)", chart(...C, "--mansion", "3", "--days", "1000000000"));
   await bad("7 --tz abc is rejected (was silently UT)", chart(...C, "--mansion", "3", "--tz", "abc"));
+  /* --daily [N]: BaZi day by day (known answers by hand: 2026-12-22 is a 庚午 day in a 庚子 month of a 丙午 year) */
+  await bad("9 --daily 0 is rejected", chart(...C, "--daily", "0"));
+  await bad("9 --daily 367 is rejected", chart(...C, "--daily", "367"));
+  await bad("9 --daily abc is rejected", chart(...C, "--daily", "abc"));
+  r = await good("9 bare --daily runs", chart(...C, "--only", "west", "--asof", "2026-12-22", "--daily"));
+  ok("9 bare --daily prints 14 days even under --only west", (r.out.match(/^\d{4}-\d\d-\d\d [A-Z][a-z]{2}  /gm) || []).length === 14 && /BAZI DAY BY DAY \(14 days from 2026-12-22/.test(r.out));
+  ok("9 --daily first day is 庚午 Tue, a month-breaker (午 clashes 子)", /^2026-12-22 Tue  庚午 /m.test(r.out) && /2026-12-22 Tue[^]*?month 庚子: branches clash[^]*?月破[^]*?2026-12-23 Wed  辛未/.test(r.out));
+  ok("9 --daily 2026-12-28 丙子 is a year-breaker (子 clashes 午), 12-24 is not", /2026-12-28 Mon  丙子[^]*?歲破[^]*?2026-12-29/.test(r.out) && !/2026-12-24 Thu[^]*?歲破[^]*?2026-12-25 Fri/.test(r.out));
+  ok("9 --daily month line changes at 小寒 (2027-01-05 → 辛丑)", /Month 辛丑 [^\n]*\n2027-01-0[56] /.test((await chart(...C, "--only", "bazi", "--asof", "2027-01-03", "--daily", "5")).out));
+  r = await good("9 --daily 1 with --gloss runs", chart(...C, "--only", "bazi", "--asof", "2026-12-22", "--daily", "1", "--gloss"));
+  ok("9 --daily 1 prints one day, glossed", (r.out.match(/^\d{4}-\d\d-\d\d [A-Z][a-z]{2}  /gm) || []).length === 1 && /庚午 Geng-Horse/.test(r.out) && /\(1 day from/.test(r.out));
   await bad("8 DATE year 0001 is rejected (Date.UTC read it as 1901)", chart("0001-05-07", ...C.slice(1)));
   await bad("8 DATE 1582-10-10 is rejected (lunar-javascript threw: not a day in its calendar)", chart("1582-10-10", ...C.slice(1)));
   await bad("8 DATE 1500-06-15 is rejected (BaZi read it as Julian, Western as Gregorian)", chart("1500-06-15", ...C.slice(1)));

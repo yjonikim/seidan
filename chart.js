@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* seidan chart.js — CLI twin of the deployed site. Same engines, same math.
    Usage:
-     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
+     node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON GENDER [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only LIST] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--daily [N]] [--firdaria equal|proportional] [--firdaria-nodes middle|end]
    Example (Joni):
      node chart.js 1988-08-18 20:44 +10 +9 37.566 126.978 female
    Notes: CLOCK offset includes DST if in effect; STD is the zone's normal
@@ -42,6 +42,11 @@
    --mansion N — when the Moon is in Arabic mansion N (tropical, 28 equal parts)
    over the next --days (default 60) from today or --asof; times in UT unless
    --tz OFFSET (hours, e.g. --tz -5) is given. Always prints when given.
+   --daily [N] — BaZi day by day: each of the next N days (default 14, 1-366) from today or --asof,
+   with the day's pillar against that day's month and year pillars, the luck pillar in effect and the
+   four natal pillars (combinations, clashes, harms, punishments, a completed three-harmony), plus
+   month-breaker / year-breaker days, the day master's Heavenly Noble and 祿 branches and the natal
+   void branches. Relations only, no score. Always prints when given.
    --return YEAR — solar return for that year, cast for the birthplace; always
    prints when given. extras.js (shared with the site) supplies zodiacal
    releasing and the profection table (timing section), the BaZi extras, the
@@ -51,7 +56,7 @@ const X = require("./extras.js");
 const { A } = require("./libs.js");   /* the same library files the site loads; nothing to install */
 
 /* ---- argument parsing: every bad input ends in one line on stderr and exit 1, before any output ---- */
-const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end] [--karakas 7|8]";
+const USAGE = "Usage: node chart.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--std-time] [--full] [--gloss] [--fly [YYYY-MM-DD]] [--transit YYYY-MM-DD] [--only west,bazi,zwds,jyotish,timing] [--asof YYYY-MM-DD] [--return YEAR] [--mansion N [--days D] [--tz OFFSET]] [--daily [N]] [--av jhora|alt] [--sb double,raman-values,...] [--firdaria equal|proportional] [--firdaria-nodes middle|end] [--karakas 7|8]";
 const die = (msg) => { console.error(msg); process.exit(1); };
 const KNOWN_SB = { double: ["double", true], "raman-values": ["sapta", "raman"], "modern-mean": ["mean", "modern"], declination: ["ayana", "declination"],
                    "raman-war": ["yuddha", "raman"], "degree-moola": ["moola", "degrees"], "equal-hora": ["hora", "equal"] };
@@ -61,6 +66,7 @@ const NEEDS = {                       /* option -> message when its value is mis
   "--mansion": "--mansion needs a number 1-28, e.g. --mansion 3",
   "--days": "--days needs a number of days from 1 to 3660, e.g. --days 90",
   "--tz": "--tz needs a UTC offset in hours from -12 to +14, e.g. --tz -5 or --tz +5:30",
+  "--daily": "--daily takes an optional number of days from 1 to 366, e.g. --daily 30 (bare --daily = 14)",
   "--transit": "--transit needs a date, e.g. --transit 2026-12-25",
   "--asof": "--asof needs a date, e.g. --asof 2020-12-21",
   "--only": "--only needs a comma-separated list, e.g. --only bazi,zwds",
@@ -71,7 +77,7 @@ const NEEDS = {                       /* option -> message when its value is mis
   "--sb": `--sb takes a comma list of: ${Object.keys(KNOWN_SB).join(", ")}`,
 };
 const CA = require("./cliargs.js"), { YEAR_MIN, YEAR_MAX, NUM_RE, parseYmd, dateErr, parseOffset } = CA;
-const P = CA.parseArgv(process.argv.slice(2), { valued: NEEDS, bool: ["--std-time", "--full", "--gloss"], optional: ["--fly"] }, "chart.js");
+const P = CA.parseArgv(process.argv.slice(2), { valued: NEEDS, bool: ["--std-time", "--full", "--gloss"], optional: ["--fly", "--daily"] }, "chart.js");
 if (P.error) die(P.error);
 const opt = P.opt, posArgs = P.pos;
 if (posArgs.length < 7) die(USAGE);
@@ -94,6 +100,8 @@ const mansionDays = "--days" in opt ? (NUM_RE.test(opt["--days"]) ? parseFloat(o
 if (!(mansionDays >= 1 && mansionDays <= 3660)) die(NEEDS["--days"]);
 const mansionTz = "--tz" in opt ? parseOffset(opt["--tz"]) : 0;
 if (!(mansionTz >= -12 && mansionTz <= 14)) die(NEEDS["--tz"]);
+const dailyN = !("--daily" in opt) ? null : opt["--daily"] === true ? 14 : (/^\d{1,3}$/.test(opt["--daily"]) ? parseInt(opt["--daily"], 10) : NaN);
+if (dailyN !== null && !(dailyN >= 1 && dailyN <= 366)) die(NEEDS["--daily"]);
 const transitDate = "--transit" in opt ? opt["--transit"] : null;
 if (transitDate !== null && !parseYmd(transitDate)) die(dateErr(transitDate, "--transit"));
 const avVariant = "--av" in opt ? opt["--av"] : "jhora";
@@ -227,6 +235,25 @@ console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${bz.a
     `\n空亡 (day ${xk})` + " — 天乙 convention: 甲戊庚→丑未; group stars from year & day branch");
 }
 for (const line of CN.baziExtras({ ct, utMs: ut.getTime(), gender, asof: asofD, gl: gloss ? gl : null })) console.log(line);
+}
+
+/* ---- BaZi day by day (--daily [N]); always prints when given. core-chinese.js baziDays does the work; this block only formats ---- */
+if (dailyN) {
+  const from = asofDate || localYmd(asofD), dd = CN.baziDays({ ct, utMs: ut.getTime(), gender, fromYmd: from, days: dailyN });
+  const MARK = { yuepo: "月破 month-breaker (day branch clashes the month branch)", suipo: "歲破 year-breaker (day branch clashes the year branch)",
+                 noble: "天乙貴人 Heavenly Noble of the day master", lu: "祿 Lu, the day master's own root", void: "空亡 natal void branch" };
+  console.log(`\n=== BAZI DAY BY DAY (${dailyN} day${dailyN === 1 ? "" : "s"} from ${from}; natal ${dd.natal.map(gl).join(gloss ? " \u00B7 " : " ")}) ===`);
+  console.log("Each day's pillar against the month, year and luck pillars in effect and the natal pillars. Relations only, no score.");
+  let frame = "";
+  for (const r of dd.rows) {
+    const f = `Month ${gl(r.month)} \u00B7 Year ${gl(r.year)}${r.luck ? ` \u00B7 Luck ${gl(r.luck)}` : ""}`;
+    if (f !== frame) { console.log(f); frame = f; }
+    console.log(`${r.ymd} ${r.weekday}  ${gl(r.day)} \u00B7 ${gl(r.god)}`);
+    for (const x of r.rel) console.log(`    ${x.against} ${x.gz}: ${x.hits.join("; ")}`);
+    for (const t of r.trines) console.log(`    full three-harmony \u4E09\u5408 ${t.branches} \u2192 ${t.element} (${t.from.map(b => `${gl(b.branch)} at ${b.at.join(", ")}`).join("; ")})`);
+    if (r.marks.length) console.log(`    marks: ${r.marks.map(m => MARK[m]).join("; ")}`);
+    if (!r.rel.length && !r.trines.length && !r.marks.length) console.log("    quiet: no relation with any of those pillars");
+  }
 }
 
 /* ---- ZWDS ---- */
