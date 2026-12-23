@@ -34,6 +34,7 @@ site runs and there is nothing to install:
 | Solar return | for the as-of year | `--return YEAR` |
 | Arabic lunar mansion of the Moon, and a finder for when the Moon is next in mansion N | yes (local time) | `--mansion N [--days D] [--tz OFFSET]` |
 | BaZi: pillars, ten gods, hidden stems, luck pillars, 神煞 | yes | yes |
+| BaZi day by day: each day's pillar against the month, year, luck and natal pillars (relations only, no score), from the `--asof` date or today, 14 days unless N (1-366) is given; dates are the birthplace's, month and year turn at the solar terms | no | `--daily [N]` |
 | BaZi: na yin, life stages, 胎元 / 命宮 / 身宮, relations inside the chart and with the current luck pillar and year (the luck pillar turns on its real start date, birth plus the start offset, not on 1 January) | yes | yes |
 | ZWDS board, Life palace 命宫 and Body palace 身宫 marked | yes (red frame = Life, dashed frame and 身 badge = Body; Detail adds the 38 minor stars, 長生 and 博士 cycles, decade ages) | yes (`◀◀` = Life, `◀身` = Body; `--full`, `--fly DATE`) |
 | Jyotish: rasi + navamsa charts, nakshatras, vargas, chara karakas, ashtakavarga, yogas, vimshottari, panchanga, Sadhe Sati | yes | yes (no drawn charts) |
@@ -56,6 +57,7 @@ node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
               [--only west,bazi,zwds,jyotish,timing] [--asof DATE] [--transit DATE]
               [--return YEAR] [--fly [DATE]] [--full] [--gloss] [--std-time]
               [--mansion N [--days D] [--tz OFFSET]]
+              [--daily [N]]
               [--firdaria equal|proportional] [--firdaria-nodes middle|end]
               [--av jhora|alt] [--sb LIST] [--karakas 7|8]
 ```

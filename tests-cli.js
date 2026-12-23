@@ -95,6 +95,7 @@ function chartValid(R) {
   if (R.p(0.3)) units.push(["--full"]);
   if (R.p(0.2)) units.push(["--std-time"]);
   if (R.p(0.15)) { units.push(["--mansion", String(R.int(1, 28))]); if (R.p(0.5)) units.push(["--days", String(R.int(1, 40))]); if (R.p(0.5)) units.push(["--tz", fmtOff(R, R.pick(OFFS))]); }
+  if (R.p(0.15)) units.push(R.p(0.4) ? ["--daily"] : ["--daily", String(R.int(1, 40))]);
   if (R.p(0.15)) units.push(["--av", R.pick(["jhora", "alt"])]);
   if (R.p(0.15)) units.push(["--sb", sub(R, ["double", "raman-values", "modern-mean", "declination", "raman-war", "degree-moola", "equal-hora"]).join(",")]);
   return R.shuffle(units).flat();
@@ -282,6 +283,70 @@ async function regressions() {
   await bad("7 --days abc is rejected (was silently 60)", chart(...C, "--mansion", "3", "--days", "abc"));
   await bad("7 --days 1e9 is rejected (would hang)", chart(...C, "--mansion", "3", "--days", "1000000000"));
   await bad("7 --tz abc is rejected (was silently UT)", chart(...C, "--mansion", "3", "--tz", "abc"));
+  /* --daily [N]: BaZi day by day (known answers by hand: 2026-12-22 is a 庚午 day in a 庚子 month of a 丙午 year) */
+  await bad("9 --daily 0 is rejected", chart(...C, "--daily", "0"));
+  await bad("9 --daily 367 is rejected", chart(...C, "--daily", "367"));
+  await bad("9 --daily abc is rejected", chart(...C, "--daily", "abc"));
+  r = await good("9 bare --daily runs", chart(...C, "--only", "west", "--asof", "2026-12-22", "--daily"));
+  ok("9 bare --daily prints 14 days even under --only west", (r.out.match(/^\d{4}-\d\d-\d\d [A-Z][a-z]{2}  /gm) || []).length === 14 && /BAZI DAY BY DAY \(14 days from 2026-12-22/.test(r.out));
+  ok("9 --daily first day is 庚午 Tue, a month-breaker (午 clashes 子)", /^2026-12-22 Tue  庚午 /m.test(r.out) && /2026-12-22 Tue[^]*?month 庚子: branches clash[^]*?月破[^]*?2026-12-23 Wed  辛未/.test(r.out));
+  ok("9 --daily 2026-12-28 丙子 is a year-breaker (子 clashes 午), 12-24 is not", /2026-12-28 Mon  丙子[^]*?歲破[^]*?2026-12-29/.test(r.out) && !/2026-12-24 Thu[^]*?歲破[^]*?2026-12-25 Fri/.test(r.out));
+  ok("9 --daily month line changes at 小寒 (2027-01-05 → 辛丑)", /Month 辛丑 [^\n]*\n2027-01-0[56] /.test((await chart(...C, "--only", "bazi", "--asof", "2027-01-03", "--daily", "5")).out));
+  r = await good("9 --daily 1 with --gloss runs", chart(...C, "--only", "bazi", "--asof", "2026-12-22", "--daily", "1", "--gloss"));
+  ok("9 --daily 1 prints one day, glossed", (r.out.match(/^\d{4}-\d\d-\d\d [A-Z][a-z]{2}  /gm) || []).length === 1 && /庚午 Geng-Horse/.test(r.out) && /\(1 day from/.test(r.out));
+  /* --daily and the natal chart must name the same day and month. The row of a date is what a chart cast at that place, on that date, at noon on
+     the chart clock prints; a birth shortly before midnight belongs to its chart-clock date. Invented charts; the day pillars named in the table are
+     also what sxtwl and a plain day count give. */
+  { const ROW = /^(\d{4}-\d\d-\d\d) [A-Z][a-z]{2}  (\S\S)/;
+    const daily = async (c, from, n, ...more) => {
+      const q = await good(`9 --daily ${n || "bare"} from ${from}, birth ${c[0]} ${c[1]} at ${c[5]}${more.length ? " " + more.join(" ") : ""} runs`, chart(...c, "--only", "bazi", "--asof", from, "--daily", ...(n ? [String(n)] : []), ...more));
+      const rows = []; let f = null;
+      for (const l of q.out.split("=== BAZI DAY BY DAY")[1].split("\n")) { const m = l.match(/^Month (\S\S) \u00B7 Year (\S\S)/), d = l.match(ROW); if (m) f = m; if (d) rows.push({ ymd: d[1], day: d[2], month: f[1], year: f[2] }); }
+      return { rows, natal: (q.out.match(/^Year (\S\S)  Month (\S\S)  Day (\S\S)  Hour (\S\S)/m) || []).slice(1) };
+    };
+    const CNE = require("./core-chinese.js"), CWE = require("./core-west.js");
+    const hours = (x) => /:/.test(x) ? Math.sign(parseFloat(x) || 1) * (Math.abs(parseInt(x, 10)) + x.split(":")[1] / 60) : parseFloat(x);
+    /* what a natal chart says at a wall-clock time and place, by the natal engine */
+    const natalAt = (c, date, time, useSolar) => {
+      const place = { lat: +c[4], lon: +c[5], clockoff: hours(c[2]), stdoff: hours(c[3]), useSolar }, ut = CWE.utDate({ date, time, clockoff: hours(c[2]) });
+      const ct = CNE.chineseTime(Object.assign({ ut }, place)); return { ct, p: CNE.pillars({ ct, utMs: ut.getTime() }) };
+    };
+    const ymdOf = (ct) => `${ct.y}-${String(ct.m).padStart(2, "0")}-${String(ct.d).padStart(2, "0")}`;
+    const PLACES = [
+      ["ordinary, London", ["1995-06-14", "10:00", "+1", "+0", "51.5", "0", "female"], "1995-06-14", "丙子"],
+      ["23:30, New York (solar 23:23)", ["1990-03-10", "23:30", "-5", "-5", "40.7", "-74", "female"], "1990-03-10", "甲戌"],
+      ["23:50 by the clock, past solar midnight, Tokyo", ["1992-11-03", "23:50", "+9", "+9", "35.7", "139.7", "male"], "1992-11-04", "甲申"],
+      ["00:20 by the clock, before solar midnight, Apia", ["2015-05-10", "00:20", "+13", "+13", "-13.8", "-171.9", "female"], "2015-05-09", "乙酉"],
+      ["noon, Apia", ["2015-05-10", "12:00", "+13", "+13", "-13.8", "-171.9", "female"], "2015-05-10", "丙戌"],
+      ["23:55, Kiritimati (solar 23:26)", ["2006-04-18", "23:55", "+14", "+14", "1.9", "-157.4", "male"], "2006-04-18", "丁丑"],
+    ];
+    for (const [what, c, own, day] of PLACES) {
+      const { rows, natal } = await daily(c, own, 1);
+      ok(`9 --daily 1, ${what}: the row of ${own} and the natal day are both ${day}`, rows.length === 1 && rows[0].ymd === own && rows[0].day === day && natal[2] === day, JSON.stringify([rows, natal]));
+      ok(`9 --daily, ${what}: the chart clock's date is ${own}`, ymdOf(natalAt(c, c[0], c[1], true).ct) === own);
+    }
+    /* each row against natal charts cast there that day. Wall-clock noon is within about an hour and a half of solar noon at these places, so a term in between would show; none falls there in these spans */
+    for (const [what, c, from, n, solar] of [["London", PLACES[0][1], "2027-01-01", 90, true], ["New York", PLACES[1][1], "2027-01-01", 90, true], ["Apia", PLACES[3][1], "2027-01-01", 90, true],
+      ["Kiritimati", PLACES[5][1], "2027-01-01", 90, true], ["New York, --std-time", PLACES[1][1], "2027-01-01", 90, false]]) {
+      const { rows } = await daily(c, from, n, ...(solar ? [] : ["--std-time"]));
+      const off = rows.filter((x) => { const { ct, p } = natalAt(c, x.ymd, "12:00", solar); return ymdOf(ct) !== x.ymd || p.day !== x.day || p.month !== x.month || p.year !== x.year; });
+      ok(`9 --daily ${n}, ${what}: every row has the day, month and year of a birth there at noon`, rows.length === n && !off.length, JSON.stringify(off.slice(0, 3)));
+    }
+    /* 立春 2027 is 2027-02-04 01:46 UT (Swiss Ephemeris): noon of 4 February is after it in London, New York and Apia (noon there = 23:27 UT of the 3rd) is before it */
+    const turn = (rows, k) => rows.filter((x, i) => i && x[k] !== rows[i - 1][k]).map((x) => `${x.ymd} ${rows[rows.indexOf(x) - 1][k]}>${x[k]}`).join();
+    for (const [what, c, date] of [["London", PLACES[0][1], "2027-02-04"], ["New York", PLACES[1][1], "2027-02-04"], ["Apia", PLACES[3][1], "2027-02-05"]]) {
+      const { rows } = await daily(c, "2027-02-01", 14);
+      ok(`9 --daily across 立春, ${what}: year and month turn together on ${date}`, turn(rows, "year") === `${date} 丙午>丁未` && turn(rows, "month") === `${date} 辛丑>壬寅`, turn(rows, "year") + " / " + turn(rows, "month"));
+      ok(`9 --daily across the lunar new year (6 February 2027), ${what}: nothing turns there`, rows.find((x) => x.ymd === "2027-02-06").year === "丁未" && rows.find((x) => x.ymd === "2027-02-06").month === rows.find((x) => x.ymd === "2027-02-05").month);
+    }
+    { const { rows } = await daily(PLACES[0][1], "2026-11-01", 45);   /* lunar months begin on 9 November and 9 December 2026; the terms are 立冬 7 November and 大雪 7 December */
+      ok("9 --daily across two lunar-month starts: the month turns at the solar terms only", turn(rows, "month") === "2026-11-07 戊戌>己亥,2026-12-07 己亥>庚子", turn(rows, "month")); }
+    { const { rows } = await daily(PLACES[1][1], "2027-06-01", 366), S10 = "甲乙丙丁戊己庚辛壬癸", B12 = "子丑寅卯辰巳午未申酉戌亥";
+      const seq = rows.every((x, i) => !i || (S10[(S10.indexOf(rows[i - 1].day[0]) + 1) % 10] + B12[(B12.indexOf(rows[i - 1].day[1]) + 1) % 12] === x.day && Date.parse(x.ymd) - Date.parse(rows[i - 1].ymd) === 864e5));
+      ok("9 --daily 366: 366 days on end, over 29 February, the sixty-day cycle unbroken", rows.length === 366 && rows[365].ymd === "2028-05-31" && rows.some((x) => x.ymd === "2028-02-29") && seq, rows.length + " " + (rows[365] || {}).ymd); }
+    for (const v of ["-1", "3.5", "1e2", "14x", "", "9999"]) await bad(`9 --daily "${v}" is rejected`, chart(...C, "--daily", v));
+    ok("9 without --daily nothing of it prints", !/DAY BY DAY/.test((await chart(...C, "--only", "bazi")).out));
+  }
   await bad("8 DATE year 0001 is rejected (Date.UTC read it as 1901)", chart("0001-05-07", ...C.slice(1)));
   await bad("8 DATE 1582-10-10 is rejected (lunar-javascript threw: not a day in its calendar)", chart("1582-10-10", ...C.slice(1)));
   await bad("8 DATE 1500-06-15 is rejected (BaZi read it as Julian, Western as Gregorian)", chart("1500-06-15", ...C.slice(1)));
