@@ -36,9 +36,10 @@
                     aspect across a sign boundary counts.
    Applying         The orb is shrinking at that moment, whichever body moves and even if one of them turns
                     before the aspect is exact. Separating: the orb is growing. The two have their own orbs.
-   Turned back      The orb is growing, but the pair turned before the aspect was exact, so there is nothing
-                    to separate from. It is treated as separating (same orb, same strike or shade); only the
-                    words differ: "moving away from square with Saturn without reaching it".
+   Turned back      The orb is growing, but the pair turned before the aspect was exact (on this approach; they
+                    may have met on an earlier one), so there is nothing to separate from. It is treated as
+                    separating (same orb, same strike or shade); only the words differ: "moving away from
+                    square with Saturn without reaching it".
    Wider zone       Past the strike orb and inside the wide limit an aspect only shades.
    Retrograde       From the instant the longitude stops and turns back to the instant it stops again.
    Near a station   So many days of 24 hours either side of that instant.
@@ -301,12 +302,14 @@ function build(o) {
     const reach = Math.max(closing, leaving, wide), rims = [...new Set([closing, leaving, wide])].filter((r) => r > 0), cuts = [...tr.turns.map((x) => x.t), ...((extra && extra.cuts) || [])];
     for (const a of angles) for (const c of a % 180 ? [a, -a] : [a]) { cuts.push(...cross(tr, c)); for (const r of rims) cuts.push(...cross(tr, c + r), ...cross(tr, c - r)); }
     /* a growing orb: did the two come from the exact aspect, or turn back before it? They did turn back when, at
-       their last turn, they stood on the same side of it as now. off: how far past it (or short of it) they stand */
-    let first = null; const [, [t1st, u1st]] = tr.points;
+       their last turn, they stood on the same side of it as now. off: how far past it (or short of it) they stand.
+       With no turn since the window began, look further back; from the second sample, since a turn right after the
+       first one does not show in the track */
+    let early = null; const [, [t1, u1]] = tr.points;
     const turnedBack = (t, off) => {
-      const [tp, up] = tr.points.filter((x) => x[0] <= t).pop(), turn = tr.turns.filter((x) => x.t <= t).pop();
-      const began = turn ? turn.v : u1st + (first === null ? first = cameFrom(sky, who.body, who.lon === undefined ? who.to : undefined, t1st) : first);
-      return (off + began - up - wrap(tr.f(t) - up)) * off > 0; };
+      const u = tr.points.filter((x) => x[0] <= t).pop()[1], now = u + wrap(tr.f(t) - u), turn = tr.turns.filter((x) => x.t <= t).pop();
+      if (!turn && early === null) early = u1 + cameFrom(sky, who.body, who.lon === undefined ? who.to : undefined, t1);
+      return (off + (turn ? turn.v : early) - now) * off > 0; };
     return cut(cuts, (t) => {
       const d = wrap(tr.f(t)), s = Math.abs(d), a = angles.reduce((x, y) => Math.abs(s - y) < Math.abs(s - x) ? y : x), orb = Math.abs(s - a), off = Math.sign(d) * (s - a);
       if (orb >= reach || (extra && !extra.ok(t))) return null;
@@ -568,27 +571,31 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb
 const pad = (n) => String(n).padStart(2, "0"), early = (t) => Math.floor(t / MINUTE) * MINUTE, late = (t) => Math.ceil(t / MINUTE) * MINUTE;
 const clock = (z, t) => { const d = z.wall(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }, wday = (z, t) => WD[z.wall(t).getUTCDay()];
 const stamp = (z, t) => { const d = z.wall(t); return `${wday(z, t)} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} ${clock(z, t)}`; };
-/* what the rules hold against the benefic of an entry of the Moon's road, from moment a to the exact aspect: "", ", but Jupiter
-   is retrograde", ", but Venus is shaded: in fall (Virgo) until Tue 09:12". Shades are named only when nothing strikes it */
+/* what the rules hold against the benefic of an entry of the Moon's road, from moment a to the exact aspect: the strikes, or
+   when there are none the shades. In words: ", but Jupiter is retrograde", ", but Venus is shaded: in fall (Virgo) until Tue 09:12" */
+const against = (x, a) => { const all = (x.marks || []).filter((y) => y.end > a), hard = all.filter((y) => y.kind === "strike"); return hard.length ? hard : all; };
 function but(z, x, a) {
-  const all = (x.marks || []).filter((y) => y.end > a), hard = all.filter((y) => y.kind === "strike"), list = hard.length ? hard : all, at = (t) => `${wday(z, t)} ${clock(z, t)}`; if (!list.length) return "";
-  return `, but ${x.body} is ${hard.length ? "" : "shaded: "}${[...new Set(list.map((y) => y.what + (y.start > Math.max(a, x.start) ? ` from ${at(early(y.start))}` : "") + (y.end < x.end ? ` until ${at(late(y.end))}` : "")))].join(" and ")}`;
+  const list = against(x, a), at = (t) => `${wday(z, t)} ${clock(z, t)}`; if (!list.length) return "";
+  return `, but ${x.body} is ${list[0].kind === "strike" ? "" : "shaded: "}${[...new Set(list.map((y) => y.what + (y.start > Math.max(a, x.start) ? ` from ${at(early(y.start))}` : "") + (y.end < x.end ? ` until ${at(late(y.end))}` : "")))].join(" and ")}`;
 }
 /* what the Moon does in a window: her sign, and the aspects she perfects in it or is heading for as it ends. The first four, and
-   any other that goes to a struck or shaded benefic */
+   any other that goes to a struck or shaded benefic. Of a window through three signs or more only what speaks against a benefic */
 function moonLine(res, z, a, b) {
-  const N = res.next.filter((x) => x.end > a && x.start < b), signs = [...new Set(N.map((x) => WB().SIGNS[x.sign]))], asp = N.filter((x) => x.body), brief = signs.length > 2;
-  const show = asp.filter((x, i) => (i < 4 && !brief) || but(z, x, a)), text = show.map((x) => `${ASPECT[x.angle]} ${x.body} (${wday(z, x.end)} ${clock(z, x.end)})${but(z, x, a)}`), more = asp.length - show.length, sep = text.some((x) => x.includes(", but ")) ? "; " : ", ";
-  if (brief) return text.length ? `Moon: ${text.join("; ")}` : "";
-  return `Moon in ${signs.join(", then ")}${text.length ? ": " + text.join(sep) : ", void"}${more ? `${sep}${more} more` : ""}`;
+  const N = res.next.filter((x) => x.end > a && x.start < b), signs = [...new Set(N.map((x) => WB().SIGNS[x.sign]))], asp = N.filter((x) => x.body), poor = asp.filter((x) => against(x, a).length);
+  if (signs.length > 2) { const hard = poor.filter((x) => against(x, a)[0].kind === "strike"), n = poor.length - hard.length;
+    return poor.length ? "Moon: " + hard.map((x) => `${ASPECT[x.angle]} ${x.body} (${stamp(z, x.end)})${but(z, x, a)}`).concat(n ? [`${n} aspect${n === 1 ? "" : "s"} to a shaded Venus or Jupiter`] : []).join("; ") : ""; }
+  const show = asp.filter((x, i) => i < 4 || poor.includes(x)), more = asp.length - show.length, sep = show.some((x) => poor.includes(x)) ? "; " : ", ";
+  return `Moon in ${signs.join(", then ")}${show.length ? ": " + show.map((x) => `${ASPECT[x.angle]} ${x.body} (${wday(z, x.end)} ${clock(z, x.end)})${but(z, x, a)}`).join(sep) : ", void"}${more ? `${sep}${more} more` : ""}`;
 }
 /* how a window of find() or pieces() hangs together with the time around it: no line when nothing touches it, else e.g.
-   "continues shaded until Tue Sep 28 21:14", "follows clear time from Mon Sep 27 10:28" */
+   "continues shaded until Tue Sep 28 21:14", "follows clear time from Mon Sep 27 10:28". Two parts are named, more are
+   summed up after the first ("then clear and shaded by turns until ..."); the last time is always where the stretch ends */
 const tierWord = (x) => x.tier ? "shaded" : "clear";
 function joins(z, w) {
-  const until = (list) => list.map((x) => `${tierWord(x)} until ${stamp(z, early(x.end))}`).join(", then "), L = [];
+  const few = (list, say, link) => (list.length > 2 ? [say(tierWord(list[0]), list[0]), say("clear and shaded by turns", list[list.length - 1])] : list.map((x) => say(tierWord(x), x))).join(link), L = [];
+  const until = (list) => few(list, (word, x) => `${word} until ${stamp(z, early(x.end))}`, ", then ");
   if (w.parts.length > 1) L.push(until(w.parts));
-  if (w.before.length) L.push("follows " + w.before.slice().reverse().map((x) => `${tierWord(x)} time from ${stamp(z, late(x.start))}`).join(", and before that "));
+  if (w.before.length) L.push("follows " + few(w.before.slice().reverse(), (word, x) => `${word.includes(" ") ? `time ${word}` : `${word} time`} from ${stamp(z, late(x.start))}`, ", and before that "));
   if (w.after.length) L.push("continues " + until(w.after));
   return L;
 }

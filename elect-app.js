@@ -389,11 +389,12 @@ function refresh(delay) {
   setStatus(skyKey === r.from + r.to ? "Working…" : "Working: reading the sky for the whole range…", true);
   timer = setTimeout(() => { try { run(r); } catch (e) { setStatus("Something went wrong: " + (e && e.message || e), false); if (window.console) console.error(e); } }, delay || 30);
 }
+const noDay = (date) => `${date} does not exist in ${S.tz.replace(/_/g, " ")}: the clocks skipped that day.`;      /* the dates asked for are only a day like that */
 function run(r) {
   const t0 = performance.now();
   if (skyKey !== r.from + r.to) { sky = E.skyOf(A); skyKey = r.from + r.to; }
   C = compute({ sky, from: r.from, to: r.to, tz: S.tz, rules: S.R, pool: S.pool.filter((s) => s !== "Natal" || S.natalPoints), natal: S.natalPoints });
-  if (!C.dayList.length) { MONTHS = []; setStatus(`${r.from} does not exist in ${S.tz.replace(/_/g, " ")}: the clocks skipped that day.`, false); $("sum").innerHTML = $("jump").innerHTML = $("cal").innerHTML = ""; $("detail").hidden = true; return; }
+  if (!C.dayList.length) { MONTHS = []; setStatus(noDay(r.from), false); $("sum").innerHTML = $("jump").innerHTML = $("cal").innerHTML = ""; $("detail").hidden = true; return; }
   MONTHS = months(C); drawCalendar();
   const ms = Math.round(performance.now() - t0);
   setStatus(`${C.dayList.length} days, ${C.from} to ${C.to}. Times in ${C.z.name.replace(/_/g, " ")}.${storeOk ? "" : " This browser would not save your settings, so they last only until you close the page."}`, false);
@@ -479,11 +480,12 @@ function runFinder() {
     let c = C && C.from === from && C.to === to ? C : null;
     if (!c) { if (finderKey !== from + to) { finderSky = E.skyOf(A); finderKey = from + to; }       /* its own range: its own sky, kept for the next search */
       c = compute({ sky: finderSky, from, to, tz: S.tz, rules: S.R, pool: S.pool.filter((s) => s !== "Natal" || S.natalPoints), natal: S.natalPoints }); }
+    if (!c.dayList.length) { document.body.classList.remove("working"); return say(noDay(from)); }
     const o = { pool, min, moonTo: moon === "benefic" ? E.BENEFICS : moon ? [moon] : null, moonToStruck: struck, asc: asc.length ? asc : null, ascRuler: ruler, place: S.place || { lat: 0, lon: 0 }, top: 500 }, f = finder(c, o);
     FOUND = f.list; shown = 0;
     const asked = [`${pool.join(", ") || "nothing"} not struck`, `${min} h or more awake in one piece`]; if (o.moonTo) asked.push(`Moon applying to ${o.moonTo.join(" or ")}, ${struck ? "struck or not" : "itself not struck"}`);
     if (o.asc) asked.push(`${o.asc.map((s) => CW.SIGNS[s]).join(" or ")} rising`); if (ruler) asked.push("ruler of the Ascendant not struck"); if (o.asc || ruler) asked.push(`at ${S.place.lat}, ${S.place.lon}`);
-    out.innerHTML = `<p class="note">${esc(c.from)} to ${esc(c.to)} · ${esc(asked.join(" · "))}</p><p class="note" id="fCount">${f.count ? `${f.count} window${f.count === 1 ? "" : "s"}, best first: clear before shaded, then the Moon applying to a benefic, then the most waking time.` : `No window fits. ${esc(inTheWay(c, pool))}`}${f.leftOut ? ` ${f.leftOut}${f.count ? " more" : ""} would fit, but the benefic is itself struck: tick “Also when that benefic is itself struck” to see ${f.leftOut === 1 ? "it" : "them"}.` : ""}</p><ol id="fList"></ol><button type="button" id="fMore" hidden>Show more</button>`;
+    out.innerHTML = `<p class="note">${esc(c.from)} to ${esc(c.to)} · ${esc(asked.join(" · "))}</p><p class="note" id="fCount">${f.count ? `${f.count} window${f.count === 1 ? "" : "s"}, best first: clear before shaded, then the Moon applying to a benefic that is not struck, then the most waking time.` : `No window fits. ${esc(inTheWay(c, pool))}`}${f.leftOut ? ` ${f.leftOut}${f.count ? " more" : ""} would fit, but the benefic is itself struck: tick “Also when that benefic is itself struck” to see ${f.leftOut === 1 ? "it" : "them"}.` : ""}</p><ol id="fList"></ol><button type="button" id="fMore" hidden>Show more</button>`;
     moreFound();
   } catch (e) { say("Something went wrong: " + (e && e.message || e)); if (window.console) console.error(e); } document.body.classList.remove("working"); }, 30);
 }

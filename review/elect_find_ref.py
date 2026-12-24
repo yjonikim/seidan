@@ -165,12 +165,14 @@ for w in wins:
     if w["asc"] is not None and RULER[w["asc"]] != w["ruler"]: wrong(f"ruler: {w['raw']}")
 
 # ---- the Moon's line: is the state of each benefic she heads for told as it is?
-told = plain = 0
+told = plain = 0; moon_sign = [(sec(x["start"]), sec(x["end"]), x["sign"]) for x in J["moonNext"]]
 for w in wins:
-    line = next((l for l in w["lines"] if l.startswith("Moon")), ""); lo, hi = w["a"] * 60, w["b"] * 60
+    line = next((l for l in w["lines"] if l.startswith("Moon")), ""); lo, hi = w["a"] * 60, w["b"] * 60; weeks = len({s for a, b, s in moon_sign if b > lo and a < hi}) > 2; shades = 0
     for a, b, body, asp in aims:
         if b <= lo or a >= hi: continue
-        when = dt.datetime.fromtimestamp(b, tz).strftime("%a %H:%M"); here = max(lo, a); m = re.search(re.escape(f"{asp} {body} ({when})") + r"(, but " + body + r" is [^;]*)?", line); H = [x for x in hard[body] if x[1] > here and x[0] < b]; S = [x for x in soft[body] if x[1] > here and x[0] < b]
+        when = "|".join(re.sub(r" 0(\d) ", r" \1 ", dt.datetime.fromtimestamp(x, tz).strftime("%a %b %d %H:%M" if weeks else "%a %H:%M")) for x in (b, b - 1))       # the json rounds to the second, the list cuts to the minute
+        here = max(lo, a); m = re.search(f"{asp} {body} \\((?:{when})\\)" + r"(, but " + body + r" is [^;]*)?", line); H = [x for x in hard[body] if x[1] > here and x[0] < b]; S = [x for x in soft[body] if x[1] > here and x[0] < b]
+        if weeks and S and not H: shades += 1; told += 1; continue                          # through three signs or more the shaded ones are only counted
         if not m:
             if H or S: wrong(f"does not name the {asp} with {body}, which is {(H + S)[0][2]}: {w['raw']}")
             continue
@@ -180,6 +182,7 @@ for w in wins:
         if not H and not S and note: wrong(f"{body} is free, the line says: {line}")
         if H and moon_to and not struck_too: wrong(f"asked for a benefic that is not struck, but {body} is {H[0][2]}: {w['raw']}")
         told += bool(note); plain += not note
+    if weeks and shades and f"{shades} aspect{'s' if shades > 1 else ''} to a shaded Venus or Jupiter" not in line: wrong(f"{shades} aspects to a shaded benefic, the line says: {line}")
 
 # ---- the order: clear, then an unstruck benefic for the hours asked, then waking time
 rank = []

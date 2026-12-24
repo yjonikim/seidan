@@ -295,15 +295,18 @@ month:
 ```
 MAY 2027                                      1         2         3
              clear   awake  shaded   1234567890123456789012345678901
-Moon *       458 h   306 h    54 h   .P..NB........P.Nff..P.H....N..
+Moon *       458 h   306 h    54 h   /P./NB........P.Nff/.P/H../.N..
 Venus *      410 h   274 h   201 h   mmMMMMMmmmmmmm.................
 Jupiter *    744 h   496 h     0 h   ...............................
-POOL         227 h   152 h   211 h   sP-----sssssssP.Nss..P.-....N..
+POOL         227 h   152 h   211 h   sP-----sssssssP.Nss/.P/-../.N..
 ```
 
-A dot is an open day, a capital names the rule that takes the day (V void of
-course, M malefic aspect, R retrograde and so on; the legend is printed), a
-small letter means open but shaded, P part of the day, N only overnight.
+A dot is an open day (eight waking hours or more left), a slash one that is
+open but cut: as many left, yet four waking hours or more struck (`cutH`). A
+capital names the rule that takes the day (V void of course, M malefic aspect,
+R retrograde and so on; the legend is printed), a small letter means open but
+shaded, P part of the day, N only overnight, Z a cazimi in waking hours. A day
+the zone skipped (Samoa, 30 December 2011) has no column.
 
 - **Rules.** Retrograde, combustion with cazimi as an exception, under the
   beams, hard aspects from Mars and Saturn with separate applying and
@@ -315,6 +318,12 @@ small letter means open but shaded, P part of the day, N only overnight.
   them all; what each one means exactly is in the header of `core-elect.js`.
 - **Finder.** `--find` lists concrete windows with start and end times:
   `node elect.js --find --from 2027-05-01 --to 2027-06-30 --pool Moon,Venus --min 2 --moon-to benefic --asc Leo --asc-ruler`.
+  `--min` has to fit in one unbroken piece of waking time. `--moon-to` leaves a
+  benefic out when it is itself struck (retrograde, combust, hit by a malefic),
+  whatever the pool; `--moon-to-struck` lists it too, and any window that points
+  at a struck or shaded benefic says so ("trine Jupiter (Sat 19:46), but Jupiter
+  is retrograde"). Time that turns from clear to shaded is two windows, so clear
+  hours stay on top, and each says how it goes on ("continues shaded until ...").
 - **One chart.** `--natal "2000-01-01 12:00 +0 +0 51.5 0 female"` adds a strip
   for Mars or Saturn in hard aspect to that chart's planets, angles and Lot of
   Fortune.
@@ -336,7 +345,8 @@ numbers, named and saved rule sets, the hour finder, an optional natal chart,
 and CSV and calendar-file downloads. Its script is `elect-app.js`.
 
 ```
-node elect.js --selftest   # 17 checks
-node tests-elect.js        # 5166 checks, against fixtures-elect-swiss.json
-node tests-elect-page.js   # 50 checks: the page's own code against elect.js
+node elect.js --selftest   # 24 checks
+node tests-elect.js        # 5239 checks, against fixtures-elect-swiss.json
+node tests-elect-page.js   # 74 checks: the page's own code against elect.js
+node tests-elect-review.js # 14 checks an independent reviewer wrote (REVIEW-ELECT.md)
 ```

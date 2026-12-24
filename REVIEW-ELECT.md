@@ -3,6 +3,11 @@
 Reviewed: branch `elect` at 3194987 (core-elect.js, elect.js, tests-elect.js, fixtures-elect-swiss.json).
 Reviewer did not see it being built and did not change the engine. Date: 2026-12-24.
 
+**Since then: F1 to F7 are fixed**, on branch `elect-fix`, commit 5cd1038 and the commits after it (2026-12-24).
+What was done is noted under each finding in section 1. No computed interval changed: 82,912 stretches in 164 runs
+(four years, four zones, five rule settings, with and without an invented chart) are the same to the second, but
+for the reworded text of F6. The doctrinal questions in section 2 are still open, and nothing there was touched.
+
 **Short version.** The arithmetic is sound. An independent Swiss Ephemeris reference written from the rule
 definitions agrees with every rule in six different years, and I could not make an edge move, vanish or
 appear by changing the range, the zone or the place. What is left is seven smaller findings in the finder
@@ -11,16 +16,19 @@ and the printout (none is a wrong instant), and a list of doctrinal choices that
 How to rerun everything here:
 
 ```
-node tests-elect-review.js                       # 7 findings (OPEN is expected), 4 guards, ~10 s
+node tests-elect-review.js                       # F1 to F7, all passing now, and 4 guards, ~6 s
 pip install pyswisseph --break-system-packages
 ALL=station=shade,beams=shade,encl=strike,enclBen=on,bounds=shade,star=shade,sup=mark,mDetr=shade,mVia=strike,mSlow=shade,mEcl=strike
 node elect.js --from 2031-01-01 --to 2031-12-31 --tz +0 --pool all --set $ALL --json /tmp/y.json
 python3 -I review/elect_ref.py /tmp/y.json --verbose        # every rule, every 5 minutes, against Swiss Ephemeris
 node elect.js --from 2026-01-01 --to 2026-12-31 --tz Australia/Lord_Howe --json /tmp/d.json > /tmp/d.txt
 python3 -I review/elect_days_ref.py /tmp/d.json /tmp/d.txt  # day and month hour counts, recomputed with zoneinfo
+node elect.js --find --from 2027-01-01 --to 2027-12-31 --pool moon --moon-to benefic --top 1000 > /tmp/w.txt
+node elect.js --from 2027-01-01 --to 2028-01-05 --pool moon --json /tmp/w.json > /dev/null
+python3 -I review/elect_find_ref.py /tmp/w.json /tmp/w.txt  # the hour finder, minute by minute (added with the fixes)
 ```
 
-## 1. Confirmed defects, ranked by how much they could mislead
+## 1. Confirmed defects, ranked by how much they could mislead (all fixed)
 
 None gives a wrong time. All are about what is listed or how it is labelled. Each has a check in
 tests-elect-review.js (F1 to F7).
@@ -35,12 +43,17 @@ prints a clear window "Moon in Capricorn: trine Jupiter" while Jupiter is retrog
 (Moon, Venus, Jupiter) is not affected, because there a struck benefic strikes the window anyway.
 Related: a window counts as "Moon to a benefic" for ranking if any part of it overlaps such a stretch, even
 the first minute of a two-day window.
+*Fixed.* `--moon-to` counts a benefic only while nothing strikes it from the window until the aspect is exact,
+whatever the pool. `--moon-to-struck` (a box on the page) lists the others too. Wherever the Moon heads for a
+struck or shaded benefic, her line says so: "trine Jupiter (Sat 19:46), but Jupiter is retrograde". A window ranks
+as "Moon to a benefic" only if it has the hours asked for of that, in one piece, with a benefic that is not struck.
 
 **F2. `--min` adds up waking time from different days.** "That much of it in waking hours" is met by an
 evening piece plus the next morning's piece.
 `node elect.js --find --min 3 --top 100 | grep -A1 "May 14 21"` lists
 "Fri May 14 21:26 to Sat May 15 08:47 · 11 h, 3 h 22 m awake": 2 h 34 m before midnight and 47 m after 08:00.
 Expected: three usable hours in one piece (2 of 79 windows in 2027 at `--min 3`).
+*Fixed.* The hours have to fit in one unbroken piece of waking time.
 
 **F3. One unstruck stretch is listed as two unrelated windows.** Where a stretch turns from shaded to clear
 (or back) the finder cuts it and ranks the halves apart; nothing says they touch. In 2027:
@@ -48,27 +61,40 @@ Expected: three usable hours in one piece (2 of 79 windows in 2027 at `--min 3`)
 Consequence worth knowing: each half must meet `--min` alone, so a stretch that is long enough only as a whole
 would not be listed at all. I looked for a real case of that in 2026, 2027, 2028 and 2031 with three pools and
 found none, so that part is SUSPECTED, not confirmed.
+*Fixed.* The cut stays, because it keeps clear before shaded honest (merged, a few clear minutes would lift hours of
+shaded time to the top), but each part says how it goes on: "continues shaded until Tue Sep 28 15:48", "follows
+clear time from Mon Sep 27 10:29"; the month lists do too. Parts too short alone are listed together, as "partly
+shaded", among the shaded. The suspected case is real: `--rules strict --min 3` in July 2030 missed the 19th, 19:01
+to 05:43, which is long enough only as a whole.
 
 **F4. A day printed `.` can be half struck.** `.` means "8 waking hours or more are left", as the legend says,
 but at a glance it reads as an open day. In 2027, 54 of the Moon's 210 `.` days have 4 or more of their 16
 waking hours struck, 15 have 7 or more (2027-01-03: 7.4 h). On the POOL row it is 5 of 22. This is the stated
 definition, so it is a design question more than a bug: a third letter for "open, with a hole in it" would
 remove the surprise.
+*Fixed.* Such a day is now `/`, "open but cut": 4 waking hours or more struck (setting `cutH`; 24 = never). On the
+page its cell has a cut corner. In 2027 that is 54 days for the Moon and 5 for the pool, counted apart from open days.
 
 **F5. `Z` is printed for a cazimi nobody is awake for.** `Z` wins over every other letter if any part of a
 cazimi is unstruck that day. 9 of the 61 `Z` days in 2026-2031 have the cazimi wholly between midnight and
 08:00 (2027-12-12, Mercury), and the rest of such a day is combust. Expected: `Z` only when it touches
 waking hours, otherwise the day's own letter (`C`).
+*Fixed.* Such a day gets the letter it would have without the cazimi. That is often `N`, not `C`: the cazimi itself
+leaves two hours or more overnight. The stretch is still listed.
 
 **F6. "Separating from" is printed for an aspect that never happened.** "Applying" means the orb is shrinking.
 When the faster planet turns back before reaching the aspect, the label flips to "separating from square with
 Saturn" at the turn. 9 cases in 2026-2031, all Mercury, e.g. from 2026-07-23 20:09 New York (orb 1.6°, never
 closer). At least two of them are strikes inside the 1° separating orb. The strike or shade itself follows the stated
 rule; the word is wrong. See also question Q2.
+*Fixed*, in the words only: "moving away from square with Saturn without reaching it", for support and natal points
+as well. Two of the nine are Jupiter's, not Mercury's (2027-03-28 with Mars, 2029-01-27 with Saturn). The words do
+not depend on where a range starts, and Swiss Ephemeris agrees with each of them for 2026 to 2031.
 
 **F7. A calendar day that does not exist gets a column.**
 `node elect.js --from 2011-12-29 --to 2011-12-31 --tz Pacific/Apia` shows a letter under the 30th, a day
 Samoa skipped. Hours are right (it adds zero). Cosmetic.
+*Fixed.* A skipped day has no entry, column or row anywhere; a range that is only that day is refused with a reason.
 
 ## 2. Doctrinal questions for the owner (choices, not bugs)
 
@@ -125,12 +151,15 @@ The suite is better than most: its second reading of the rules is honestly separ
   stars are compared at 0.2″ with a "hand-made place" that follows the same recipe.
 - **Rising signs against Swiss at one place only** (the default), at four two-day samples. Other latitudes,
   the southern hemisphere and 66° are only checked for "in order, no gaps".
-- **Clock changes only for New York**, plus one São Paulo instant. No half-hour change, no skipped day.
+- **Clock changes only for New York**, plus one São Paulo instant. No half-hour change, no skipped day. (The skipped
+  day is now covered.)
 - **The round-trip tolerance is a minute**, which would hide a real loss of precision on the Moon. Measured:
   Moon 0.5 s; the minute is only needed for Saturn's stations (up to 86 s in 2045, from rounding the table to
   0.000001°).
-- **Nothing tests the meaning of the letters** beyond three spot checks, so F4 and F5 could not be seen.
-- **The finder tests check the promises it makes, not the ones a reader assumes** (F1, F2, F3).
+- **Nothing tests the meaning of the letters** beyond three spot checks, so F4 and F5 could not be seen. (Now
+  covered: every dot, slash and Z of 2027.)
+- **The finder tests check the promises it makes, not the ones a reader assumes** (F1, F2, F3). (Now covered: a
+  sweep of whole years, five minutes at a time.)
 - **Range independence is not tested**: that the same stretch comes out the same whatever `--from` is.
 
 ## 4. Checked and found sound
@@ -164,10 +193,9 @@ The suite is better than most: its second reading of the rules is honestly separ
 
 Nothing personal in the diff between main and elect: every chart is plainly invented (2000-01-01 at 51.5, 0;
 2001-02-03 at 10, 20; 1999-09-09 at 20, 30; 1977-07-07; 2010-10-10). The one item is the already flagged
-default place, 40.7447, -73.9485, which is exact to about ten metres. It is in elect.js (the constant and the
-help text) and twice in tests-elect.js. Recommend 40.74, -73.95. That moves rising-sign times by about a
-third of a second, so the "within 1 s" rising-sign check against the fixture should still pass, but run
-tests-elect.js after the change; if it is tight, regenerate the 96 ascendant rows.
+default place, which was given to four decimals, exact to about ten metres. *Fixed:* it is 40.74, -73.95
+everywhere. That moves rising-sign times by up to 2 seconds, so the 96 ascendant rows of the fixture were computed
+again with Swiss Ephemeris (the same method first gave the old rows back exactly).
 
 ## 6. Not done
 

@@ -9,7 +9,7 @@
 const fs = require("fs"), path = require("path");
 const { execFileSync } = require("child_process");
 const DIR = __dirname, { A, VERSIONS } = require("./libs.js");
-const E = require("./core-elect.js"), CLI = require("./elect.js"), P = require("./elect-app.js");
+const E = require("./core-elect.js"), X = require("./extras.js"), CLI = require("./elect.js"), P = require("./elect-app.js");
 
 let pass = 0, fail = 0;
 const ok = (label, cond, info) => { if (cond) { pass++; console.log("ok —", label); } else { fail++; console.log("FAIL —", label, info !== undefined ? "\n     " + JSON.stringify(info).slice(0, 600) : ""); } };
@@ -71,6 +71,9 @@ for (const [name, set, pool, nat] of RUNS) {
 
 /* ---------- the finder, against the printed output of the command ---------- */
 for (const [label, args, o] of [
+  ["money, one hour (stretches that go on)", ["--top", "60"], { pool: E.PURPOSES.money, min: 1, top: 60 }],
+  ["Moon alone, to a benefic", ["--pool", "moon", "--moon-to", "benefic", "--top", "60"], { pool: ["Moon"], min: 1, moonTo: E.BENEFICS, top: 60 }],
+  ["Moon alone, to a benefic, struck or not", ["--pool", "moon", "--moon-to", "benefic", "--moon-to-struck", "--top", "60"], { pool: ["Moon"], min: 1, moonTo: E.BENEFICS, moonToStruck: true, top: 60 }],
   ["Moon and Mercury, two hours, Moon to a benefic", ["--pool", "Moon,Mercury", "--min", "2", "--moon-to", "benefic", "--top", "40"], { pool: ["Moon", "Mercury"], min: 2, moonTo: E.BENEFICS, top: 40 }],
   ["Moon and Venus, Leo or Libra rising, ruler not struck, strict rules", ["--rules", "strict", "--pool", "Moon,Venus", "--asc", "Leo,Libra", "--asc-ruler", "--lat", "12.5", "--lon", "-45.25", "--top", "40"], { pool: ["Moon", "Venus"], min: 1, asc: [4, 6], ascRuler: true, place: { lat: 12.5, lon: -45.25 }, top: 40, strict: true }]]) {
   const text = execFileSync(process.execPath, [path.join(DIR, "elect.js"), "--find", "--from", FROM, "--to", TO, ...args], { encoding: "utf8" });
@@ -78,7 +81,27 @@ for (const [label, args, o] of [
   const c = P.compute({ sky, from: FROM, to: TO, tz: "America/New_York", rules: { ...E.DEFAULTS, ...(o.strict ? E.SETS.strict.set : {}) }, pool: o.pool, natal: null }), f = P.finder(c, o);
   ok(`finder, ${label}: the ${heads.length} windows read as node elect.js --find prints them`, heads.length > 3 && same(f.list.map((w) => w.head), heads), [f.list.slice(0, 2).map((w) => w.head), heads.slice(0, 2)]);
   ok(`finder, ${label}: and so do the lines under them`, same(f.list.flatMap((w) => w.lines), under));
+  const more = /^(\d+) more would fit/m.exec(text); ok(`finder, ${label}: as many left out for a struck benefic as the command says (${f.leftOut})`, f.leftOut === (more ? +more[1] : 0));
   ok(`finder, ${label}: each window opens the day it starts on`, f.list.every((w) => w.date === E.zone("America/New_York").wall(w.s).toISOString().slice(0, 10)));
+}
+
+/* ---------- the findings of REVIEW-ELECT.md, as the page shows them ---------- */
+{
+  const c = C.common, M = P.months(c), row = (s) => M.flatMap((m) => m.rows.find((r) => r.strip === s).cells), cut = (s) => row(s).filter((x) => x.code === "/"), R = c.res.rules;
+  ok("F4: a cut day has its own look on a row and in the pool, and an open day keeps the plain one", cut("Moon").length > 3 && cut("Moon").every((x) => x.cls === "o cut" && x.bar) && cut("Pool").length > 0 && cut("Pool").every((x) => x.cls === "in cut") && row("Moon").filter((x) => x.code === ".").every((x) => x.cls === "o") && /\n\.cut\{/.test(HTML));
+  ok("F4: it is counted apart from the open days, and put in words", M.every((m) => m.counts.cut === m.days.filter((d) => d.strips.Pool.code === "/").length) && P.letterMeaning("Moon", "/", R) === "open but cut: 4 waking hours or more of it struck" && P.letterMeaning("Pool", "/", R) === P.letterMeaning("Moon", "/", R) && /open but cut, \$\{R\.cutH\} waking hours or more of it struck/.test(SRC));
+  ok("F4: the strip under a cut day shows at least four hours of it struck", cut("Moon").every((x) => { const d = c.dayList.find((y) => y.date === x.date); return P.segments(c.T.Moon, d, {}).filter((s) => s[2] === 2).reduce((t, s) => t + s[1] - s[0], 0) * (d.end - d.start) >= 4 * 36e5 - 1; }));
+  const night = P.compute({ sky, from: "2027-12-10", to: "2027-12-13", tz: "America/New_York", rules: { ...E.DEFAULTS }, pool: E.PURPOSES.money, natal: null }), dec = P.detail(night, "2027-12-12").rows.find((r) => r.strip === "Mercury");
+  ok("F5: a cazimi that ends before waking hours makes no Z, but the day still lists it", dec.info.code === "N" && dec.items.some((x) => x.rule === "cazimi") && P.detail(night, "2027-12-11").rows.find((r) => r.strip === "Mercury").info.code === "Z");
+  const jup = P.detail(c, "2027-04-10").rows.find((r) => r.strip === "Jupiter").items.find((x) => x.rule === "mal"), orb = (t) => X.fmtDegMin(Math.abs(((sky.lon("Jupiter", t) - sky.lon("Mars", t) + 540) % 360) - 180));
+  ok("F6: an aspect that turned back says so, with its orb at both ends of the day", jup && jup.what === "moving away from conjunction with Mars without reaching it, wider zone" && jup.spec === `${orb(jup.a + 1)} → ${orb(jup.b - 1)}`, jup);
+  const items = Object.values(C).flatMap((x) => x.dayList.flatMap((d) => P.detail(x, d.date).rows.flatMap((r) => r.items)));
+  ok(`every aspect of the three runs has its orb (${items.filter((x) => / with /.test(x.what) && x.rule !== "mHard").length}), and nothing else pretends to one`, items.every((x) => / with /.test(x.what) && x.rule !== "mHard" || ["combust", "beams", "cazimi", "mBeams"].includes(x.rule) ? /\d°\d\d′/.test(x.spec) : x.spec === ""));
+  ok("the page takes no words of the engine apart", !/\.what\)?\.(match|split|replace|slice|startsWith|endsWith|includes|test)\b|(exec|test|match)\([^()]*\.what\b/.test(SRC.replace(/x\.name\.toLowerCase\(\) === x\.what/, "")));
+  const apia = P.compute({ sky, from: "2011-12-01", to: "2011-12-31", tz: "Pacific/Apia", rules: { ...E.DEFAULTS }, pool: E.PURPOSES.money, natal: null }), dm = P.months(apia)[0];
+  ok("F7: Samoa's December 2011 has thirty columns, the 29th next to the 31st, and no panel for the 30th", dm.lead === 0 && dm.rows.every((r) => r.cells.length === 30 && r.cells[28].date === "2011-12-29" && r.cells[29].date === "2011-12-31") && P.detail(apia, "2011-12-30") === null);
+  ok("F7: a view that starts on the 31st leaves twenty-nine columns empty before it", P.months(P.compute({ sky, from: "2011-12-31", to: "2011-12-31", tz: "Pacific/Apia", rules: { ...E.DEFAULTS }, pool: [], natal: null }))[0].lead === 29);
+  ok("the finder has a box for struck benefics, unticked", /<input type="checkbox" id="fStruck">/.test(HTML));
 }
 
 /* ---------- rules, sets, input ---------- */

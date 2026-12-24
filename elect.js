@@ -189,7 +189,7 @@ function toFindText(c, found, o) {
   if (o.moonTo) asked.push(`Moon applying to ${o.moonTo.join(" or ")}, ${o.moonToStruck ? "struck or not" : "itself not struck"}`);
   if (o.asc) asked.push(`${o.asc.map((s) => CW.SIGNS[s]).join(" or ")} rising`); if (o.ascRuler) asked.push("ruler of the Ascendant not struck");
   if (o.asc || o.ascRuler) asked.push(`at ${o.place.lat}, ${o.place.lon}`);
-  L.push(`Asked: ${asked.join(" · ")}`, found.length ? `${found.length} window${found.length === 1 ? "" : "s"}${found.length > o.top ? `, best ${o.top}` : ", best first"} (clear, then Moon to a benefic, then waking time)` : `No window fits. ${inTheWay(c)}`);
+  L.push(`Asked: ${asked.join(" · ")}`, found.length ? `${found.length} window${found.length === 1 ? "" : "s"}${found.length > o.top ? `, best ${o.top}` : ", best first"} (clear, then Moon to a benefic that is not struck, then waking time)` : `No window fits. ${inTheWay(c)}`);
   if (o.leftOut) L.push(`${o.leftOut}${found.length ? " more" : ""} would fit, but the benefic is itself struck (--moon-to-struck lists ${o.leftOut === 1 ? "it" : "them"} too)`); L.push("");
   found.slice(0, o.top).forEach((w, i) => { const [s, e] = inward(w), years = c.from.slice(0, 4) !== c.to.slice(0, 4);
     L.push(`${String(i + 1).padStart(3)}  ${fromTo(z, s, e, years)} · ${span(e - s)}${w.awake < e - s ? `, ${awake(w.awake)}` : ""} · ${E.tierName(w)}${w.asc != null ? ` · ${CW.SIGNS[w.asc]} rising, ruler ${w.ruler}` : ""}`);
@@ -253,6 +253,18 @@ function selftest() {
   const made = { date: "2001-02-03", time: "04:05", clockoff: 0, stdoff: 0, lat: 10, lon: 20, gender: "female" }, natal = E.natalPoints(A, made), n = E.build({ sky: c.sky, from: res.from, to: res.to, natal });
   ok("natal: Fortune of an invented chart is 9°04′ Libra, as chart.js prints it", X.fmtSignDegMin(natal.find((p) => p.name === "Lot of Fortune").lon) === "9°04′ Libra");
   ok("natal: Mars and Saturn both strike, and only the Natal strip changes", ["Mars", "Saturn"].every((m) => n.strips.Natal.some((x) => x.kind === "strike" && x.what.startsWith(m))) && JSON.stringify({ ...n.strips, Natal: 0 }) === JSON.stringify({ ...S, Natal: 0 }));
+  /* the findings of REVIEW-ELECT.md, one line each; tests-elect.js goes through whole years for them */
+  const ask = (x) => E.find(res, c.sky, { pool: ["Moon"], min: 1, dayList: c.dayList, ...x }), hit = (w) => w.moonTo.some((b) => S[b.body].some((x) => x.kind === "strike" && x.start < b.end && x.end > Math.max(w.start, b.start))), say = (w) => E.moonLine(res, NY, w.start, w.end);
+  const plain = ask({ moonTo: E.BENEFICS }), any = ask({ moonTo: E.BENEFICS, moonToStruck: true }), three = ask({ pool: E.PURPOSES.money, min: 3 });
+  ok("F1: --moon-to offers no benefic that is struck; --moon-to-struck does, and says what strikes it", plain.length > 50 && !plain.some(hit) && any.some(hit) && any.filter(hit).every((w) => /, but (Venus|Jupiter) is (?!shaded: )/.test(say(w))));
+  ok("F2: three waking hours are three hours of one day, not an evening and the next morning", three.length > 50 && three.every((w) => c.dayList.some((d) => E.overlap(w.start, w.end, ...d.wake) >= 3 * HOUR)));
+  ok("F3: two windows that touch both say so", three.some((w) => w.after.length) && three.every((w) => three.every((v) => v.start !== w.end || (/^continues /.test(E.joins(NY, w).join()) && /^follows /.test(E.joins(NY, v).join())))));
+  const struckH = (d) => (d.wake[1] - d.wake[0] - d.strips.Moon.clear - d.strips.Moon.shaded) / HOUR, day = (d) => c.dayList.find((x) => x.date === d);
+  ok("F4: a dot has under 4 waking hours struck, a slash 4 or more", c.dayList.every((d) => d.strips.Moon.code !== "." || struckH(d) < 4) && c.dayList.filter((d) => d.strips.Moon.code === "/").length > 20 && c.dayList.every((d) => d.strips.Moon.code !== "/" || struckH(d) >= 4));
+  ok("F5: a cazimi that ends before eight in the morning makes no Z (Mercury, 2027-12-12), one in the daytime does", day("2027-12-12").strips.Mercury.code !== "Z" && day("2027-12-11").strips.Mercury.code === "Z");
+  ok("F6: Jupiter and Mars turn from each other on 2027-03-28 before they meet, so nothing separates", S.Jupiter.some((x) => x.what.startsWith("moving away from conjunction with Mars without reaching it")) && !S.Jupiter.some((x) => x.what.startsWith("separating from conjunction with Mars")));
+  const apia = run({ from: "2011-12-01", to: "2011-12-31", z: E.zone("Pacific/Apia"), rules: { ...E.DEFAULTS }, name: "Common defaults", pool: E.PURPOSES.money, natal: null }), rows = toText(apia).split("\n").filter((l) => /^(Moon|POOL) /.test(l));
+  ok("F7: December 2011 in Samoa, which skipped the 30th, has thirty days and thirty columns", apia.dayList.length === 30 && rows.every((l) => l.slice(37).length === 30));
   let bad = 0; for (const [name, pass] of checks) { console.log(`${pass ? "ok  " : "FAIL"} ${name}`); if (!pass) bad++; }
   console.log(`${checks.length - bad}/${checks.length} checks pass`);
   process.exitCode = bad ? 1 : 0;

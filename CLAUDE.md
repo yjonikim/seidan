@@ -44,12 +44,14 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
 | tests-elect.js | Every edge of the 2027 strike calendar against Swiss Ephemeris, its rules, finder and command line | "the election tests" |
 | tests-elect-page.js | The strike calendar page's own code, without a browser, against elect.js | "the election page tests" |
+| tests-elect-review.js | The checks the strike calendar's independent reviewer wrote: seven findings, all fixed, and four things to keep | "the election review tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
 | review/ | The independent fresh-eyes harness (Python + pyswisseph); not part of the normal test run | "the review harness" |
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
 | AUDIT-2026-12.md | December audit: what was fixed, test list, open items | "the audit" |
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
+| REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -94,7 +96,7 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 - `node tree.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--line] [--self "..."]`
 - `node blind.js odds N | score "REVEAL" "A=..,B=.." [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR]`
 - `node megacal.js DATE TIME|- CLOCK STD LAT LON GENDER --from DATE --to DATE [--csv FILE] [--ics FILE]` (more options in its header)
-- `node elect.js [--from DATE] [--to DATE] [--tz ZONE|OFFSET] [--rules common|strict|lenient|wide|FILE.json] [--set KEY=VALUE,...] [--pool LIST] [--natal "DATE TIME CLOCK STD LAT LON GENDER"] [--csv FILE|-] [--json FILE|-]`, or with `--find [--min H] [--moon-to benefic] [--asc SIGNS] [--asc-ruler] [--lat N --lon E] [--top N]` (no chart needed; default calendar year 2027, New York; `--help` lists every key)
+- `node elect.js [--from DATE] [--to DATE] [--tz ZONE|OFFSET] [--rules common|strict|lenient|wide|FILE.json] [--set KEY=VALUE,...] [--pool LIST] [--natal "DATE TIME CLOCK STD LAT LON GENDER"] [--csv FILE|-] [--json FILE|-]`, or with `--find [--min H] [--moon-to benefic [--moon-to-struck]] [--asc SIGNS] [--asc-ruler] [--lat N --lon E] [--top N]` (no chart needed; default calendar year 2027, New York; `--help` lists every key)
 - `python3 dlr.py YYYY-MM-DD HH:MM CLOCK_OFF LAT LON [--birth Y|Y-M-D --gender f|m] [--guiren a|b] [--question "..."]` (stdlib only; bad args exit 2)
 - Site locally: `python3 -m http.server` in the repo folder, open the page. No build step.
 
@@ -113,8 +115,9 @@ node tests-site.js           # 582, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
-node tests-elect.js          # 5166, ~16 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
-node tests-elect-page.js     # 50, ~4 s (elect-app.js against elect.js; run it when either, or core-elect.js, changes)
+node tests-elect.js          # 5239, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
+node tests-elect-page.js     # 74, ~4 s (elect-app.js against elect.js; run it when either, or core-elect.js, changes)
+node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
 ```
@@ -131,9 +134,9 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.
-- elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). It ships with no chart and no place filled in. A real-browser pass (Playwright driving Chrome at 1100 and 380 px, comparing the page's intervals with `elect.js --json` and its finder with `--find`) was done on 2026-12-24; the script is not in the repo.
+- elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). The Moon's line and the lines on how a window goes on are made once, in core-elect.js (`moonLine`, `joins`). Do not take the engine's words apart on the page: an aspect carries its numbers as `asp`. It ships with no chart and no place filled in. A real-browser pass (Playwright driving Chrome at 1100 and 380 px, reading every day cell of 2027 and the finder's list off the page and comparing them with what elect.js prints) was done on 2026-12-24, again after the review's fixes; the script is not in the repo.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
-- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
+- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides (the few that exist only here are listed above DEFAULTS). What a day letter means is written above `days()`, what the hour finder promises above `find()`; review/elect_find_ref.py checks a printed `--find` list against both, minute by minute. The questions of doctrine in REVIEW-ELECT.md section 2 are the owner's: do not settle one in passing. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.

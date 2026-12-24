@@ -91,18 +91,28 @@ def main():
         e = sep(p, "Sun")
         put(p, "cazimi", "good", "cazimi", e < caz); put(p, "combust", R["combust"], "combust", (e >= caz) & (e < R["combDeg"]))
         put(p, "beams", R["beams"], "under the beams", (e >= R["combDeg"]) & (e < R["beamsDeg"]))
-    # aspects with separate applying / separating orbs
+    # aspects with separate applying / separating orbs. A growing orb that began on the side it is on now never was exact: the two turned back short of it
     def aspects(p, q, angles):
         d = wrap(L[p] - L[q]); s = np.abs(d); A = np.array(angles); a = A[np.argmin(np.abs(s[:, None] - A[None, :]), axis=1)]; orb = np.abs(s - a)
-        closing = np.sign(d) * (V[p] - V[q]) * np.sign(s - a) < 0
-        return a, orb, closing
+        side = np.sign(d) * np.sign(s - a); closing = side * (V[p] - V[q]) < 0; short = np.zeros(n, bool)
+        for i0, i1 in runs(~closing):
+            if i0 > 0: short[i0:i1] = side[i0 - 1] == side[i0]
+            elif orb[0] < 16:                                                            # under way when the grid starts: walk back a day at a time
+                k, was = 1, orb[0]
+                while True:
+                    jd = jd_of(int(t[0])) - k; x = wrap(swe.calc_ut(jd, BOD[p], FLG)[0][0] - swe.calc_ut(jd, BOD[q], FLG)[0][0]); o = (abs(x) - a[0]) * np.sign(x)
+                    if np.sign(o) != side[0]: break
+                    if abs(o) > was: short[i0:i1] = True; break
+                    was, k = abs(o), k + 1
+        return a, orb, closing, short
+    PHASES = (("applying to", "", lambda c, h: c), ("separating from", "", lambda c, h: ~c & ~h), ("moving away from", " without reaching it", lambda c, h: ~c & h))
     for p in PLANETS:
         for m in MAL:
             if m == p: continue
-            a, orb, closing = aspects(p, m, [0, 90, 180])
+            a, orb, closing, short = aspects(p, m, [0, 90, 180])
             for ang in (0, 90, 180):
-                for cl, word in ((True, "applying to"), (False, "separating from")):
-                    sel = (a == ang) & (closing == cl); lim = R["orbIn"] if cl else R["orbOut"]; what = f"{word} {ASP[ang]} with {m}"
+                for word, tail, phase in PHASES:
+                    sel = (a == ang) & phase(closing, short); lim = R["orbIn"] if word == "applying to" else R["orbOut"]; what = f"{word} {ASP[ang]} with {m}{tail}"
                     put(p, "mal", R["mal"], what, sel & (orb < lim))
                     if R["wide"]: put(p, "mal", "shade", what + ", wider zone", sel & (orb >= lim) & (orb < R["wideDeg"]))
     # debility with reception
@@ -145,10 +155,10 @@ def main():
     for p in PLANETS:
         for b in BEN:
             if b == p: continue
-            a, orb, closing = aspects(p, b, [0, 60, 120]); ok = strong(b) if R["supStrong"] else np.ones(n, bool)
+            a, orb, closing, short = aspects(p, b, [0, 60, 120]); ok = strong(b) if R["supStrong"] else np.ones(n, bool)
             for ang in (0, 60, 120):
-                for cl, word in ((True, "applying to"), (False, "separating from")):
-                    put(p, "sup", "good", f"supported: {word} {ASP[ang]} with {b}", ok & (a == ang) & (closing == cl) & (orb < (R["supIn"] if cl else R["supOut"])))
+                for word, tail, phase in PHASES:
+                    put(p, "sup", "good", f"supported: {word} {ASP[ang]} with {b}{tail}", ok & (a == ang) & phase(closing, short) & (orb < (R["supIn"] if word == "applying to" else R["supOut"])))
     # the Moon
     M = L["Moon"]; ms_ = sign["Moon"]
     ing = np.where(ms_[:-1] != ms_[1:])[0]
