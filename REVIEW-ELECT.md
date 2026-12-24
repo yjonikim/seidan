@@ -31,8 +31,7 @@ that benefic. With a pool that does not hold the benefic (`--pool moon`, `--pool
 "Moon to a benefic" windows in 2026-2031 point at a Venus or Jupiter that is retrograde, combust or under a
 malefic at that moment. The same windows are also ranked above the others for it.
 `node elect.js --find --pool moon --moon-to Jupiter --from 2028-04-14 --to 2028-04-14`
-prints a clear window "Moon in Capricorn: trine Jupiter" while Jupiter is retrograde (and in fall's opposite
-sign, Virgo: detriment). Expected: not offered as a benefic application, or at least marked. The default pool
+prints a clear window "Moon in Capricorn: trine Jupiter" while Jupiter is retrograde. Expected: not offered as a benefic application, or at least marked. The default pool
 (Moon, Venus, Jupiter) is not affected, because there a struck benefic strikes the window anyway.
 Related: a window counts as "Moon to a benefic" for ranking if any part of it overlaps such a stretch, even
 the first minute of a two-day window.
@@ -64,7 +63,7 @@ waking hours, otherwise the day's own letter (`C`).
 **F6. "Separating from" is printed for an aspect that never happened.** "Applying" means the orb is shrinking.
 When the faster planet turns back before reaching the aspect, the label flips to "separating from square with
 Saturn" at the turn. 9 cases in 2026-2031, all Mercury, e.g. from 2026-07-23 20:09 New York (orb 1.6°, never
-closer). Two of them are strikes inside the 1° separating orb. The strike or shade itself follows the stated
+closer). At least two of them are strikes inside the 1° separating orb. The strike or shade itself follows the stated
 rule; the word is wrong. See also question Q2.
 
 **F7. A calendar day that does not exist gets a column.**
