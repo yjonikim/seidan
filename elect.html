@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>seidan 星団 · election strike calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* the palette, fonts and plain square boxes of index.html; the strips keep the look of the strike calendar */
+:root{
+  --paper:#F2F1EC;--ink:#1E2438;--ink-faded:#6B7080;--seal:#A63A2E;--thread:#8C7A45;--rule:#C9C7BE;
+  --pool:#2F6F5E;--pool-bg:#CDE3D8;
+  --f-gray:#C6C5BE;--f-amber:#EBD09A;--f-red:#E8B9B0;--f-violet:#D2CCE6;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+  --hatch:repeating-linear-gradient(135deg,var(--ink) 0 1px,transparent 1px 3px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'Gowun Batang','Noto Serif KR','Noto Serif CJK KR',serif;line-height:1.55;padding:1rem;max-width:46rem;margin:0 auto;font-variant-numeric:tabular-nums;overflow-x:hidden}
+a{color:inherit}
+header{margin:.5rem 0 1rem;border-bottom:2px solid var(--ink);padding-bottom:.6rem}
+header h1{font-size:1.6rem;font-weight:700;letter-spacing:.02em}
+header h1 a{text-decoration:none}
+header p{color:var(--ink-faded);font-size:.85rem}
+h2{font-size:1.05rem;font-weight:700}
+h3{font-size:.85rem;font-weight:400;color:var(--ink-faded);margin:.7rem 0 .2rem}
+fieldset,details.box{border:1px solid var(--rule);padding:.8rem .9rem;margin-bottom:1rem;min-width:0}
+legend{padding:0 .4rem;font-size:.85rem;color:var(--ink-faded)}
+details.box>summary{cursor:pointer;font-size:.95rem;font-weight:700}
+details.box[open]>summary{margin-bottom:.6rem}
+details.in{margin-top:.6rem}
+details.in>summary{cursor:pointer;font-size:.88rem;color:var(--seal)}
+details.in[open]>summary{margin-bottom:.4rem}
+label{font-size:.78rem;color:var(--ink-faded)}
+input,select{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--ink);padding:.15rem 0;border-radius:0;max-width:100%}
+input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--ink);flex:none}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+button{font:inherit;font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--ink);padding:.35rem .8rem;cursor:pointer;border-radius:0}
+button:hover{background:var(--ink);color:var(--paper)}
+button.seal{border-color:var(--seal);color:var(--seal)}
+button.seal:hover{background:var(--seal);color:var(--paper)}
+.note{font-size:.85rem;color:var(--ink-faded)}
+.note+.note{margin-top:.35rem}
+.err{border:1px solid var(--seal);color:var(--seal);padding:.4rem .6rem;font-size:.85rem;margin:.5rem 0}
+.bar-row{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:end}
+.bar-row>div{min-width:0}
+.bar-row label{display:block;margin-bottom:.15rem}
+.step{display:flex;gap:.3rem;align-items:end}
+.step button{padding:.15rem .55rem}
+#year{width:4.6rem;text-align:center}
+#tz{width:13rem}
+#set{width:12rem}
+.inline{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;font-size:.92rem;margin-top:.55rem}
+.inline label,.tick{display:inline-flex;gap:.35rem;align-items:center;font-size:.92rem;color:var(--ink)}
+.pre{padding:.2rem .7rem;font-size:.85rem;border-color:var(--rule)}
+.pre[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cap{font-size:.78rem;color:var(--ink-faded);margin-right:.2rem}
+
+/* rules */
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:-.3rem 0 .6rem}
+.chip{font-size:.78rem;padding:.05rem .5rem;border:1px solid var(--rule);color:var(--ink);display:inline-flex;align-items:center;gap:.35rem}
+.chip button{border:none;padding:0 .15rem;font-size:.95rem;line-height:1;color:var(--ink-faded)}
+.chip button:hover{background:none;color:var(--seal)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:0 1.5rem}
+.rule{padding:.4rem 0;border-bottom:1px solid var(--rule);min-width:0}
+.rule .top{display:flex;gap:.5rem;align-items:flex-start}
+.rule .top input{margin-top:.25rem}
+.rule .lt{font:700 .72rem/1.35rem var(--mono);width:1.15rem;height:1.35rem;text-align:center;border:1px solid var(--rule);flex:none;margin-top:.05rem}
+.rule .lt:empty{border-color:transparent}
+.rule .rl{flex:1;font-size:.92rem;color:var(--ink);min-width:0}
+.rule .rl small{display:block;color:var(--ink-faded);font-size:.78rem;line-height:1.35}
+.rule.off .rl,.rule.off .lt{color:var(--ink-faded)}
+.adj{border:none;padding:.1rem .2rem;font-size:.8rem;color:var(--seal);white-space:nowrap}
+.adj:hover{background:none;text-decoration:underline;color:var(--seal)}
+.adv{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.4rem 0 .2rem 1.5rem}
+.adv[hidden]{display:none}
+.fld{display:inline-flex;flex-wrap:wrap;gap:.3rem;align-items:baseline;font-size:.82rem;color:var(--ink-faded)}
+.fld input[type=number]{width:3.6rem;text-align:right}
+.fld.tick{color:var(--ink);align-items:center}
+.nw{white-space:nowrap;color:var(--ink)}
+
+/* summary, months at a glance, legend */
+#status{font-size:.85rem;color:var(--ink-faded);margin:.2rem 0 .6rem;min-height:1.4em}
+#status.busy{color:var(--seal);font-weight:700}
+body.working #cal,body.working #sum,body.working #jump{opacity:.45}
+.sum{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;align-items:baseline;margin-bottom:.5rem}
+.sum b{font-size:1.7rem;font-weight:700;line-height:1.1}
+.sum span{font-size:.8rem;color:var(--ink-faded)}
+.sum p{flex-basis:100%;font-size:.85rem;color:var(--ink-faded)}
+.jump{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-bottom:.8rem}
+.mb{display:flex;flex-direction:column;align-items:center;text-decoration:none;border:1px solid var(--rule);padding:.2rem 0 0;font-size:.72rem;color:var(--ink-faded);min-width:0}
+.mb b{font-size:1.05rem;color:var(--ink);line-height:1.2}
+.mbar{display:flex;width:100%;height:6px;border-top:1px solid var(--rule);margin-top:.15rem}
+.mbar i{display:block;height:100%}
+.mo1{background:var(--pool)}.mo2{background:var(--pool-bg)}.mo3{background-image:var(--hatch)}
+@media (max-width:520px){.jump{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.lg{display:flex;flex-wrap:wrap;gap:.25rem .9rem;font-size:.78rem;color:var(--ink-faded);margin-bottom:.3rem}
+.lg span{display:inline-flex;align-items:center;gap:.35rem}
+.lg.letters span{display:block}
+.lg b{font-family:var(--mono);color:var(--ink)}
+
+/* the strips */
+.sw,.cell{font:500 11px/1 var(--mono);display:flex;align-items:center;justify-content:center;border:1px solid transparent;color:var(--ink-faded);background:none;position:relative;border-radius:0}
+.sw{width:19px;height:19px;flex:none;font-style:normal}
+.sw.wide{width:60px;height:8px;border:none}
+.sw.wide .bar{height:8px}
+.cell{height:27px;width:100%;padding:0 0 7px;cursor:pointer;min-width:0}
+.cell:hover{background:none;color:inherit;box-shadow:0 0 0 1px var(--ink)}
+.cell.sel{box-shadow:0 0 0 2px var(--seal);z-index:1}
+.bar{position:absolute;left:-1px;right:-1px;bottom:-1px;height:6px;--b0:var(--paper);--b2:var(--ink);background-image:var(--g),var(--hatch);border-top:1px solid var(--rule);pointer-events:none}
+.bar.none{background:none}
+.st{color:var(--ink);font-weight:700}
+.st.f-gray{background-color:var(--f-gray)}.st.f-amber{background-color:var(--f-amber)}.st.f-red{background-color:var(--f-red)}.st.f-violet{background-color:var(--f-violet)}
+.sh{border:1px dashed var(--ink-faded);color:var(--ink)}
+.sh.f-amber{border-color:#8a6410}.sh.f-red{border-color:var(--seal)}.sh.f-violet{border-color:#5b4d9a}
+.p{border:1px dashed var(--ink-faded);color:var(--ink)}
+.n{border:1px dotted var(--ink);color:var(--ink);font-style:italic}
+.z{border:1px solid var(--seal);color:var(--seal);font-weight:700}
+.in{background-color:var(--pool-bg);color:var(--ink);font-weight:700}
+.half{border:1px solid var(--pool);color:var(--ink)}
+.pool .bar{--b0:var(--pool-bg)}
+.sup::after{content:"+";position:absolute;top:-2px;right:0;font-size:9px;font-weight:700;color:var(--pool)}
+.mo{border:1px solid var(--rule);padding:.7rem .8rem;margin-bottom:.9rem;scroll-margin-top:.4rem}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:.2rem 1rem;flex-wrap:wrap;margin-bottom:.4rem}
+.mh span{font-size:.8rem;color:var(--ink-faded)}
+.scroll{overflow-x:auto;padding:3px;margin:-3px}
+.grid{min-width:39rem;display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:3.9rem repeat(31,minmax(0,1fr));gap:2px;align-items:center}
+.lab{font-size:.76rem;color:var(--ink-faded);position:sticky;left:0;background:var(--paper);z-index:2;align-self:stretch;display:flex;align-items:center;gap:.1rem}
+.lab abbr{text-decoration:none;color:var(--pool);font-weight:700}
+.row.pool .lab{color:var(--ink);font-weight:700}
+.row.pool{margin-top:2px;padding-top:2px;border-top:1px solid var(--rule)}
+.dn{font:400 9.5px/1.15 var(--mono);color:var(--ink-faded);text-align:center}
+.dn.we{color:var(--ink);font-weight:700}
+.dn.today{outline:1px solid var(--seal);color:var(--seal)}
+.win{font-size:.8rem;color:var(--ink-faded);margin-top:.45rem}
+.lnk{border:none;padding:0;font-size:inherit;color:var(--ink);text-align:left;text-decoration:underline;text-decoration-color:var(--rule);display:block}
+.lnk:hover{background:none;color:var(--seal)}
+
+/* one day */
+#detail{border-top:2px solid var(--ink);margin-top:.7rem;padding-top:.5rem}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.dh h3{font-size:1.05rem;font-weight:700;color:var(--ink);margin:0}
+.dnav{display:flex;gap:.3rem}
+.dnav button{padding:.05rem .55rem}
+.verdict{font-size:.88rem;margin:.3rem 0 .5rem}
+.tls{display:flex;flex-direction:column;gap:3px;margin-bottom:.6rem}
+.tr{display:grid;grid-template-columns:3.9rem minmax(0,1fr);gap:.4rem;align-items:center;font-size:.76rem;color:var(--ink-faded)}
+.tr.pool>span{color:var(--ink);font-weight:700}
+.tl{position:relative;height:15px;border:1px solid var(--rule);overflow:hidden}
+.tr.pool .tl{background:var(--pool-bg);height:18px}
+.tl i{position:absolute;top:0;bottom:0;min-width:2px}
+.tl .t2{background:var(--ink)}
+.tl .t1{background-image:var(--hatch);background-color:var(--paper)}
+.tl .tg{top:auto;height:4px;background:var(--pool);border-top:1px solid var(--paper)}
+.tl .nt,.ntk{background-image:radial-gradient(var(--thread) 1px,transparent 1.2px);background-size:4px 4px;border-right:1px dashed var(--thread);border-left:1px dashed var(--thread)}
+.ntk{display:inline-block;width:18px;height:10px;vertical-align:-1px}
+.ax{position:relative;height:1em}
+.ax i{position:absolute;transform:translateX(-50%);font-style:normal;font-family:var(--mono);font-size:10px}
+.ax i:first-child{transform:none}.ax i:last-child{transform:translateX(-100%)}
+.tr.key div{font-size:.74rem;line-height:1.4}
+.why h4{font-size:.9rem;margin-top:.5rem}
+.why h4 span{font-weight:400;font-size:.78rem;color:var(--ink-faded);margin-left:.3rem}
+.why ul{list-style:none}
+.why li,.why p{font-size:.85rem;padding-left:1.3rem;position:relative}
+.why li .mk{position:absolute;left:0;font-family:var(--mono)}
+.why li .tm{font-family:var(--mono);font-size:.8rem}
+.why li .kd{font-weight:700}
+.why li.k-shade .kd,.why li.k-note .kd{font-weight:400;font-style:italic}
+.why li.k-good .kd,.why li.k-good .mk{color:var(--pool)}
+.why li small{color:var(--ink-faded)}
+
+/* finder, natal */
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem .8rem}
+.formgrid .wide{grid-column:1 / -1}
+.formgrid label{display:block;margin-bottom:.15rem}
+.formgrid input,.formgrid select{width:100%}
+.picks{display:flex;flex-wrap:wrap;gap:.2rem .9rem}
+.picks label{display:inline-flex;gap:.35rem;align-items:center;font-size:.9rem;color:var(--ink)}
+.btnrow{display:flex;gap:.5rem;margin-top:.8rem;flex-wrap:wrap;align-items:center}
+#fList{list-style:none;margin-top:.5rem;counter-reset:w}
+#fList li{counter-increment:w;border-bottom:1px solid var(--rule)}
+.fw{display:block;width:100%;text-align:left;border:none;padding:.4rem 0 .4rem 2rem;position:relative;font-size:.88rem}
+.fw::before{content:counter(w);position:absolute;left:0;top:.4rem;color:var(--ink-faded);font-family:var(--mono);font-size:.8rem}
+.fw:hover{background:none;color:var(--seal)}
+.fw b{display:block;font-weight:700}
+.fw small{display:block;color:var(--ink-faded);font-size:.8rem}
+#fMore{margin-top:.6rem}
+footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-size:.75rem;color:var(--ink-faded)}
+@media (max-width:480px){
+  body{padding:.7rem}
+  #tz,#set{width:100%}
+  .bar-row>div.grow{flex:1 1 100%}
+  .mo{padding:.6rem .55rem}
+  .adv{padding-left:.2rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+@media print{fieldset,details.box,.btnrow,footer,#detail .dnav{display:none!important}body{max-width:100%}.mo{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">seidan <span style="font-weight:400;font-size:.7em">星団</span></a></h1>
+  <p>election strike calendar: a year with the bad time struck out · <a href="index.html">back to the charts</a></p>
+</header>
+
+<details class="box" data-fold="about">
+  <summary>What am I looking at?</summary>
+  <p class="note">A year for choosing when to begin something, by elimination. Each row is one body. Time that breaks one of your rules is struck out, doubtful time is shaded, and what is left on the rows you count is the pool: the hours still worth searching. Each little cell is one day, and the strip under it shows that day from midnight to midnight, so a change at four in the afternoon looks like a change at four in the afternoon. Tap any day for the exact clock times and the reason for each.</p>
+  <p class="note">The rules are your own standards, not ours: every switch, orb and number can be changed, and saved as your own set. The page does not choose an election and knows nothing about the matter in hand.</p>
+  <p class="note">Limits: every edge is solved to the second, but only as exactly as the planet positions allow. The Moon's edges are good to about half a minute, the faster planets to a few minutes. Edges that depend on a slow planet's own motion, Saturn above all, can be off by up to about an hour. Checked against Swiss Ephemeris for 2027; other years use the same method but were not checked edge by edge. Everything is worked out in this browser, and nothing you type leaves it.</p>
+</details>
+
+<fieldset>
+  <legend>What to show</legend>
+  <div class="bar-row">
+    <div id="yearBox">
+      <label for="year">Year</label>
+      <div class="step"><button type="button" id="prevY" aria-label="Previous year">‹</button><input id="year" type="number" min="1900" max="2100" step="1" inputmode="numeric"><button type="button" id="nextY" aria-label="Next year">›</button></div>
+    </div>
+    <div id="rangeBox" hidden>
+      <label for="from">From, to (both days included)</label>
+      <div class="step"><input id="from" type="date" aria-label="From"><input id="to" type="date" aria-label="To"></div>
+    </div>
+    <div class="grow"><label for="tz">Time zone (daylight saving followed)</label><select id="tz"></select></div>
+    <div class="grow"><label for="set">Rule set</label><select id="set"></select></div>
+  </div>
+  <div class="inline">
+    <label><input type="checkbox" id="custom"> Other dates than a whole year</label>
+    <button type="button" class="pre" id="todayBtn">Go to today</button>
+  </div>
+  <h3>The pool: which rows must be free</h3>
+  <div class="inline" style="margin-top:0"><span class="cap">For</span><span id="purposes" class="inline" style="margin:0;gap:.3rem"></span></div>
+  <div class="inline picks" id="poolChk" aria-label="Rows that count in the pool"></div>
+  <div class="inline"><label><input type="checkbox" id="shadeInPool"> Shaded time still counts as pool</label></div>
+</fieldset>
+
+<div class="chips" id="chips" aria-label="Rules switched on"></div>
+<details class="box" data-fold="rules">
+  <summary>Rules: your standards</summary>
+  <p class="note">Tick a rule and it is applied the usual way. <b>Adjust</b> opens its numbers: orbs, how many days, and whether it strikes or only shades.</p>
+  <div class="inline"><label><input type="checkbox" id="showAll"> Show every number for every rule</label></div>
+  <h3>Planet rules</h3><div class="rules" id="r-planet"></div>
+  <h3>Moon rules</h3><div class="rules" id="r-moon"></div>
+  <details class="in" data-fold="more"><summary>More rules</summary><div class="rules" id="r-more"></div></details>
+  <details class="in" data-fold="sets"><summary>Save these rules as my own set</summary>
+    <div class="bar-row"><div><label for="setName">Name</label><input id="setName" type="text" maxlength="40" autocomplete="off"></div><button type="button" id="saveSet">Save</button><button type="button" id="delSet" hidden>Delete the chosen set</button></div>
+    <p class="note" id="setNote" role="status">Saved sets stay in this browser and appear in the Rule set list.</p>
+  </details>
+</details>
+
+<details class="box" data-fold="finder">
+  <summary>Hour finder</summary>
+  <p class="note">Lists concrete windows, best first. A window is a stretch when none of the ticked rows is struck under the rules in force.</p>
+  <div class="formgrid" style="margin-top:.5rem">
+    <div><label for="fFrom">From (blank = the dates shown)</label><input id="fFrom" type="date"></div>
+    <div><label for="fTo">To</label><input id="fTo" type="date"></div>
+    <div><label for="fMin">Shortest length, in waking hours</label><input id="fMin" type="number" min="0.1" max="1000" step="0.5" inputmode="decimal"></div>
+    <div><label for="fMoon">Moon's next aspect is a conjunction, sextile or trine with</label><select id="fMoon"><option value="">no matter</option><option value="benefic">Venus or Jupiter</option><option value="Venus">Venus</option><option value="Jupiter">Jupiter</option></select></div>
+    <div class="wide"><label>Rows that must not be struck</label><div class="picks" id="fPool"></div></div>
+    <div class="wide"><label>Rising sign (none ticked = any)</label><div class="picks" id="fAsc"></div></div>
+    <div class="wide"><label class="tick"><input type="checkbox" id="fRuler"> The ruler of the rising sign is not struck either</label></div>
+    <div><label for="lat">Latitude (° north), for rising signs</label><input id="lat" type="number" step="0.0001" min="-66" max="66" inputmode="decimal" placeholder="not set"></div>
+    <div><label for="lon">Longitude (° east)</label><input id="lon" type="number" step="0.0001" min="-180" max="180" inputmode="decimal" placeholder="not set"></div>
+  </div>
+  <p class="note" id="placeNote" style="margin-top:.4rem"></p>
+  <div class="btnrow"><button type="button" id="fGo" class="seal">Find windows</button></div>
+  <div id="fOut" aria-live="polite"></div>
+</details>
+
+<details class="box" data-fold="natal">
+  <summary>Natal chart (optional)</summary>
+  <p class="note">Adds one more row, Natal: Mars or Saturn in hard aspect to a planet, the Ascendant, the Midheaven or the Lot of Fortune of this chart. Without a chart the page works the same, just without that row. The chart stays in this browser.</p>
+  <div class="bar-row" id="profBox" hidden style="margin-top:.5rem"><div><label for="prof">Fill in from a chart saved on the main page</label><select id="prof"></select></div></div>
+  <div class="formgrid" style="margin-top:.5rem">
+    <div class="wide"><label for="n-name">Name (optional)</label><input id="n-name" type="text" autocomplete="off" maxlength="80"></div>
+    <div><label for="n-date">Date</label><input id="n-date" type="date"></div>
+    <div><label for="n-time">Clock time</label><input id="n-time" type="time"></div>
+    <div><label for="n-clockoff">Clock UTC offset (incl. DST, e.g. +10)</label><input id="n-clockoff" type="number" step="0.25" inputmode="decimal"></div>
+    <div></div>
+    <div><label for="n-lat">Latitude (° north)</label><input id="n-lat" type="number" step="0.0001" inputmode="decimal"></div>
+    <div><label for="n-lon">Longitude (° east)</label><input id="n-lon" type="number" step="0.0001" inputmode="decimal"></div>
+  </div>
+  <div class="err" id="natalErr" hidden></div>
+  <div class="btnrow"><button type="button" id="natalUse" class="seal">Use this chart</button><button type="button" id="natalOff" hidden>Remove the chart</button></div>
+  <p class="note" id="natalNote" style="margin-top:.5rem"></p>
+  <div id="natalRule" hidden><div class="rules" id="r-natal"></div></div>
+</details>
+
+<p id="status" role="status" aria-live="polite">Working…</p>
+<div class="sum" id="sum"></div>
+<nav class="jump" id="jump" aria-label="Months"></nav>
+<div id="legend"></div>
+<div id="cal"></div>
+<div id="detail" hidden aria-live="polite"></div>
+
+<div class="btnrow">
+  <button type="button" id="csvBtn" title="Every struck, shaded and marked stretch of the dates shown, one row each">Download CSV</button>
+  <button type="button" id="icsBtn" title="The pool's windows of an hour or more, for a phone or desktop calendar">Download pool windows (.ics)</button>
+</div>
+
+<footer>Engine: core-elect.js on astronomy-engine. Geocentric, tropical, by longitude. All calculation runs in your browser; rules, saved sets and the optional chart live in this device's localStorage only.</footer>
+
+<script src="astronomy.browser.min.js?v=2.1.19"></script>
+<script src="extras.js?v=12"></script>
+<script src="core-west.js?v=2"></script>
+<script src="core-elect.js?v=1"></script>
+<script src="elect-app.js?v=1"></script>
+</body>
+</html>
