@@ -57,6 +57,7 @@ const SAPTA = { bphs: [2, 4, 10, 15, 20], raman: [1.875, 3.75, 7.5, 15, 22.5] };
    node. It loads after this file on the site, so it is looked up at call time, never at load time. */
 let jyCore = null;
 const core = () => jyCore || (jyCore = IS_NODE ? require("./core-jyotish.js") : window.SeidanJyotish);
+const extras = () => IS_NODE ? require("./extras.js") : window.SeidanExtras;   /* nextSunCrossing */
 /* the seven vargas used by Saptavargaja (D1 D2 D3 D7 D9 D12 D30): sign index for a sidereal longitude.
    The navamsa keeps the 1e-9 guard this file has always applied to it. */
 function sevenVargas(L) { return [1, 2, 3, 7, 9, 12, 30].map((D) => core().vargaSignAt(L, D, D === 9 ? 1e-9 : 0)); }
@@ -178,9 +179,9 @@ function compute(A, o, opts) {
        wrong sunrise whenever consecutive sunrises differ in clock time and the birth falls between the two
        (minutes after dawn while days lengthen, or before dawn while they shorten). */
     const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;
-    const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
+    const set = extras().nextSunCrossing(A, obs, -1, rise).date;   /* extras.js: right for the shortest polar days and nights too */
     const isDay = t < set.getTime();
-    const next = isDay ? null : A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date;
+    const next = isDay ? null : extras().nextSunCrossing(A, obs, +1, set).date;
     const a = isDay ? rise.getTime() : set.getTime(), b = isDay ? set.getTime() : next.getTime(), f = (t - a) / (b - a);
     tri = (isDay ? ["Mercury", "Sun", "Saturn"] : ["Moon", "Venus", "Mars"])[Math.min(2, Math.floor(f * 3))];
     const wd = new Date(rise.getTime() + o.clockoff * 3600e3).getUTCDay();

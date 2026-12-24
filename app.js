@@ -83,7 +83,7 @@
   /* ---------- shared time math ---------- */
   function utDate(p) { return window.SeidanWest.utDate(p); }   /* core-west.js */
   /* the chart clock for BaZi/ZWDS: true solar time, or the zone's standard time (core-chinese.js, shared with chart.js) */
-  function chineseTime(p) { return window.SeidanChinese.chineseTime({ ut: utDate(p), lat: p.lat, lon: p.lon, stdoff: p.stdoff, useSolar: !!p.solartime }); }
+  function chineseTime(p) { return window.SeidanChinese.chineseTime({ ut: utDate(p), lat: p.lat, lon: p.lon, clockoff: p.clockoff, stdoff: p.stdoff, useSolar: !!p.solartime }); }
   function fmtLon(L) {
     const [s, deg, min] = signDegMin(L);
     return `${deg}°${String(min).padStart(2, "0")}′ ${SIGNS[s]}`;

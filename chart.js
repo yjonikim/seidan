@@ -195,7 +195,7 @@ for (const line of CW.tradExtras(A, { rows, asc, mc, isDay, fortune, spirit, ut,
 
 /* ---- time for Chinese systems ---- */
 const CN = require("./core-chinese.js");   /* the Chinese engine, shared with the site: true solar time, BaZi, ZWDS */
-const ct = CN.chineseTime({ ut, lat, lon, stdoff, useSolar });
+const ct = CN.chineseTime({ ut, lat, lon, clockoff, stdoff, useSolar });
 const tstr = CN.timeLabel(ct, useSolar);
 
 /* ---- BaZi ---- */

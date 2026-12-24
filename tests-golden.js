@@ -127,7 +127,7 @@ function readRelations(lines) {
   }
   return r;
 }
-const chineseClock = (c, ut, useSolar = true) => C.chineseTime({ ut, lat: c.lat, lon: c.lon, stdoff: hours(c.std), useSolar });
+const chineseClock = (c, ut, useSolar = true) => C.chineseTime({ ut, lat: c.lat, lon: c.lon, clockoff: hours(c.clock), stdoff: hours(c.std), useSolar });
 const inFigures = (text) => (String(text).match(/\d+/g) || []).map(Number).concat(/leap/.test(text));      /* "lunar 1990, leap month 5, day 19" */
 const reading = (t) => [`${t.y}-${pad(t.m)}-${pad(t.d)}`, t.hh * 60 + t.mm];
 function readBazi(c) {
@@ -390,7 +390,7 @@ function main(argv) {
   process.exitCode = fails.length ? 1 : 0;               /* not process.exit(): that can cut off output still on its way down a pipe */
 }
 
-/* ================= the lookup tables, cell by cell: forty charts cannot visit them all ================= */
+/* ================= the lookup tables, cell by cell: fifty charts cannot visit them all ================= */
 function dignityTables(same, T) {
   same("dignities.rulers", T.rulers, W.DOMICILE); same("dignities.rulers, Jyotish", T.rulers, J.J_LORD);
   for (const p of Object.keys(T.exaltations)) { same(`dignities.exaltation of ${p}`, T.exaltations[p], W.EXALT[p]); same(`dignities.exaltation of ${p}, Jyotish`, T.exaltations[p], J.J_EXALT[p]); }

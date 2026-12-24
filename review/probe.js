@@ -14,7 +14,7 @@ const out = [];
 for (const c of charts) {
   const ut = CW.utDate({ date: c.date, time: c.time, clockoff: c.clockoff });
   const n = CW.natal(A, { ut, lat: c.lat, lon: c.lon, noPlacidus: "?" });
-  const ct = CN.chineseTime({ ut, lat: c.lat, lon: c.lon, stdoff: c.stdoff, useSolar: true });
+  const ct = CN.chineseTime({ ut, lat: c.lat, lon: c.lon, clockoff: c.clockoff, stdoff: c.stdoff, useSolar: true });
   const asof = new Date("2026-12-10T12:00:00Z");
   let bz = null, bzErr = null;
   try { bz = CN.bazi({ ct, utMs: ut.getTime(), gender: c.gender, asofYmd: "2026-12-10" }); } catch (e) { bzErr = String(e); }

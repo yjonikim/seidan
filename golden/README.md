@@ -1,6 +1,6 @@
 # The golden charts
 
-An answer key: about forty invented charts, each with its right answers for Western, BaZi, Zi Wei Dou Shu and Jyotish,
+An answer key: about fifty invented charts, each with its right answers for Western, BaZi, Zi Wei Dou Shu and Jyotish,
 nearly all worked out without seidan. One command compares seidan with the key. If a change breaks something by accident,
 say a dasha date, or a star one palace off, the command fails and says which chart, which value, what it should be, and
 who says so.
@@ -83,12 +83,16 @@ Never type a new answer into the key by hand, and never widen a number in `toler
 They are printed on every run without failing it. Once one is settled in seidan, the run fails and asks for the entry to be
 deleted, so the list cannot go stale.
 
+The key found two mistakes this way when it was first made, and both have been put right (24 December 2026): births beside the
+date line were dated a day off (G29, G34, G42 to G45 now watch over that), and planetary hours went wrong next to very short
+polar days and nights (G41, G46 to G48).
+
 ## Add a chart
 
 1. Make one up. Never use a real person's birth. Add it to `charts.json`:
 
    ```
-   {"id":"G42","date":"1988-03-20","time":"14:20","clock":"+1","std":"+1","lat":47.1,"lon":9.5,"gender":"female","asof":"2024-06-01","place":"Alps","why":"what it is there to test"}
+   {"id":"G49","date":"1988-03-20","time":"14:20","clock":"+1","std":"+1","lat":47.1,"lon":9.5,"gender":"female","asof":"2024-06-01","place":"Alps","why":"what it is there to test"}
    ```
 
    `date` to `gender` are what you would type after `node chart.js`, in the same order: the clock's offset, daylight saving
@@ -126,7 +130,7 @@ Add `--check` to either tool to compare with the stored key and write nothing. D
 |---|---|
 | `charts.json` | the charts, and why each is there |
 | `west.json`, `jyotish.json`, `bazi.json`, `zwds.json` | the answers, one chart per line, with a source for every field at the top |
-| `tables.json` | the lookup tables, since forty charts cannot visit every cell: dignities, orbs and other limits, lists of names, and 156 more ZWDS boards that between them use every cell of every star table |
+| `tables.json` | the lookup tables, since fifty charts cannot visit every cell: dignities, orbs and other limits, lists of names, and 156 more ZWDS boards that between them use every cell of every star table |
 | `snapshot.json` | the frozen values |
 | `tolerances.json` | how far off a number may be, by century, and how that was measured |
 | `known-disagreements.json` | what is waiting for a decision |

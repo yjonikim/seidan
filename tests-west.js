@@ -218,6 +218,36 @@ for (const [n, from, days, exp] of REF.mansions) {
   ok(/unavailable/.test(p("1976-01-16", "10:00")), "before the first sunrise after the polar night: unavailable");
   ok(p("1976-07-27", "00:30").startsWith("Planetary day: Moon · planetary hour: Jupiter (night hour 12 of 12"), "first night after the midnight sun: " + p("1976-07-27", "00:30"));
 }
+{ /* the shortest days (beside the polar night) and nights (beside the midnight sun). The search for the next sunset or sunrise can
+     hand back the crossing it starts from there, almost always before 1970 and now and then since; every row went
+     wrong that way. Day ruler, hour ruler, hour 0-23 from sunrise: Swiss Ephemeris, the Sun's upper limb sampled every ten
+     minutes with 34′ of refraction. The hours of these days and nights last from a minute and a half to twelve minutes. */
+  const W = require("./core-west.js"), SB = require("./shadbala.js"), ROWS = [
+    ["day of 47 min, born in it", "1891-06-14", "11:49", 6, -67.46, 93.37, "Sun", "Mars", 6], ["day of 19 min, born in it", "1891-06-27", "11:44", 6, -67.46, 93.37, "Saturn", "Mars", 2],
+    ["day of 56 min, that night", "1975-07-03", "16:24", 0, -67.69, -1.13, "Jupiter", "Saturn", 13], ["day of 55 min, that night", "1985-07-02", "16:00", 2, -67.65, 34.79, "Mars", "Jupiter", 13],
+    ["day of 38 min, that night", "2014-02-04", "16:25", 3, 74.59, 43.69, "Mars", "Jupiter", 13],
+    ["night of 1 h 56", "1900-10-17", "00:19", 6, -79.94, 84.62, "Mars", "Saturn", 19], ["night of 56 min", "1958-05-23", "00:01", 11, 68.68, 164.21, "Jupiter", "Mercury", 18],
+    ["night of 36 min", "1989-05-14", "00:21", -2, 70.52, -35.89, "Saturn", "Venus", 18], ["night of 45 min", "2009-11-28", "00:05", 9, -67.85, 133.09, "Venus", "Sun", 20],
+    ["night of 39 min", "2023-05-19", "00:08", -5, 69.39, -77.55, "Jupiter", "Mercury", 18],
+    ["the Sun not up at all that day", "1891-06-22", "11:49", 6, -67.46, 93.37, null], ["the Sun not down at all that day", "1958-06-10", "00:01", 11, 68.68, 164.21, null]];
+  for (const [what, date, time, off, lat, lon, day, hour, idx] of ROWS) {
+    const ut = W.utDate({ date, time, clockoff: off }), h = W.planetaryHour(A, { ut, lat, lon, clockoff: off }), s = SB.compute(A, SB.inputsFor(A, ut, lat, lon, off)).lords;
+    ok(day ? h && h.day === day && h.hour === hour && h.idx === idx : h === null, `${date} ${lat}, ${what}: planetary hour ${JSON.stringify(h)}`);
+    ok(day ? s.vara === day && s.hora === hour : s.vara === null && s.hora === null, `${date} ${lat}, ${what}: Shadbala's lords of the day and hour ${s.vara}, ${s.hora}`);
+  }
+  /* days and nights of seconds to minutes, too short for two ephemerides to agree on: here the library's own height of the Sun is the
+     judge. The crossing found must be the end of that very day or night, neither its beginning again nor one of another day. */
+  const TINY = [   /* begins (UT), seconds, latitude, longitude, looking for: -1 the sunset, 1 the sunrise */
+    ["2000-10-25T21:41:36.910Z", 8, 78.3962711461, -149.7, -1], ["1997-01-24T14:52:53.463Z", 25, 71.7405385737, -40.1, -1], ["1971-07-23T16:38:48.092Z", 50, -70.7088499057, -68.1, -1],
+    ["2039-06-16T17:48:16.629Z", 100, -67.4699227573, -87.1, -1], ["2030-10-26T17:49:42.419Z", 280, 78.1999729403, -92.3, -1], ["1937-07-17T18:00:38.576Z", 6, 67.9833001279, 91.4, 1],
+    ["2000-10-25T09:41:41.303Z", 20, -76.9029913161, -149.7, 1], ["1901-05-26T07:49:38.620Z", 45, 68.1495073809, -118.4, 1], ["1997-01-25T02:52:05.891Z", 130, -70.1930495538, -40.1, 1], ["1971-07-24T04:37:12.522Z", 240, 69.1574788445, -68.1, 1]];
+  const up = (ms, obs) => { const t = A.MakeTime(new Date(ms)), e = A.Equator(A.Body.Sun, t, obs, true, true); return A.Horizon(t, obs, e.ra, e.dec).altitude + Math.asin(0.0046504672612422 / e.dist) * 180 / Math.PI + 34 / 60 > 0; };
+  for (const [begins, secs, lat, lon, dir] of TINY) {
+    const obs = new A.Observer(lat, lon, 0), from = new Date(begins), got = X.nextSunCrossing(A, obs, dir, from), len = got && (got.date - from) / 1000, mid = from.getTime() + secs * 500;
+    ok(up(mid, obs) === (dir < 0) && up(from.getTime() + secs * 1000 + 2000, obs) === (dir > 0), `${begins}: the Sun is ${dir < 0 ? "up" : "down"} for ${secs} s`);
+    ok(got && Math.abs(len - secs) < 1.5, `${begins} at ${lat}: ${dir < 0 ? "day" : "night"} of ${secs} s, found ${len} s`);
+  }
+}
 { /* polar Ascendant, sect and Placidus (78°N, Svalbard-like latitude) */
   const { v, out } = run(["1980-01-15", "09:00", "+2", "+1", "78.22", "15.65", "female", "--only", "west"], "({asc, isDay, cusps})");
   ok(ad(v.asc, 26.5655) < 0.05 && v.isDay === false && v.cusps === null, "78°N: Asc is the rising point (26°34′ Aries, not Libra), night chart, no Placidus");

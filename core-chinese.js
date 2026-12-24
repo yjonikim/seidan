@@ -11,9 +11,10 @@
    window.iztro, window.SeidanExtras, window.SeidanSynastry). use({ ... }) swaps any of them in.
 
    CONVENTIONS (unchanged from chart.js)
-   Chart clock        True solar time at the birthplace (longitude correction + equation of time,
-                      with the calendar day rolled when the two clocks straddle midnight), or the
-                      zone's standard time when useSolar is false (--std-time).
+   Chart clock        True solar time at the birthplace (longitude correction + equation of time), or the
+                      zone's standard time when useSolar is false (--std-time). The solar day changes when the
+                      solar clock itself passes midnight. Which calendar that clock is on is the birthplace's
+                      own: beside the date line the longitude alone gives the wrong one (dateLineDays).
    BaZi               Pillars from extras.baziLunar(): day and hour from the chart clock, year and
                       month from the birth instant against 節 in one clock. The day stays the same
                       at 23:00 (lunar-javascript's default sect).
@@ -47,7 +48,21 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const ms = (t) => (t instanceof Date ? t.getTime() : t);
 
 /* ---------------- chart clock ---------------- */
-/* o: { ut (Date or ms), lat, lon } -> { y, m, d, hh, mm } in true solar time at the birthplace */
+/* Which side of the date line? The longitude tells the solar time of day but not the date. Samoa, Tonga, Kiritimati, the
+   Chathams and eastern Chukotka are in west longitude and keep the Asian date; the western Aleutians, and Kwajalein until
+   1993, are in east longitude on the American one. The clocks of such places stand 20.5 to 26 hours from their longitude's
+   own time, those of all other places about four at most (tz database, every zone and year). So a gap of more than 20 hours
+   means that the date is the other side's, a whole day from the one the longitude gives.
+   Every offset given must show that gap, and a smaller one moves nothing: it only belongs to some other zone. A birth typed in
+   UT or in New York time for a place elsewhere, or a standard offset left at the +9 the site's form used to open with, is still
+   the same instant at the same place. (Dating by the zone's clock alone, "the nearest midnight", would move all of those.)
+   o: { lon, clockoff, stdoff (hours; one of the two will do) } -> days to add to the longitude's date: 1, -1 or 0 */
+function dateLineDays(o) {
+  const gaps = [o.clockoff, o.stdoff].map((h) => parseFloat(h)).filter(Number.isFinite).map((h) => h - o.lon / 15);
+  if (!gaps.length) throw new Error("true solar time needs the UTC offset of the birth clock (clockoff or stdoff): the longitude alone does not tell the date");
+  return gaps.every((g) => g > 20) ? 1 : gaps.every((g) => g < -20) ? -1 : 0;
+}
+/* o: { ut (Date or ms), lat, lon, clockoff, stdoff (see dateLineDays) } -> { y, m, d, hh, mm } in true solar time at the birthplace */
 function trueSolarLocal(o) {
   const A = lib().A, ut = new Date(ms(o.ut)), lon = o.lon;
   const obs = new A.Observer(o.lat, lon, 0);
@@ -55,7 +70,7 @@ function trueSolarLocal(o) {
   const gast = A.SiderealTime(ut);
   const ha = ((gast * 15 + lon - ra * 15) % 360 + 360) % 360;
   const tst = (ha / 15 + 12) % 24;
-  const lmt = new Date(ut.getTime() + (lon / 15) * 3600e3);
+  const lmt = new Date(ut.getTime() + (lon / 15 + 24 * dateLineDays(o)) * 3600e3);   /* mean time at the longitude, on the birthplace's calendar */
   let day = new Date(Date.UTC(lmt.getUTCFullYear(), lmt.getUTCMonth(), lmt.getUTCDate()));
   const lmtH = lmt.getUTCHours() + lmt.getUTCMinutes() / 60;
   if (tst - lmtH > 12) day = new Date(day.getTime() - 864e5);
@@ -69,7 +84,7 @@ function standardLocal(o) {
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(),
            hh: t.getUTCHours(), mm: t.getUTCMinutes() };
 }
-/* o: { ut, lat, lon, stdoff, useSolar } -> the clock the Chinese systems read */
+/* o: { ut, lat, lon, clockoff, stdoff, useSolar } -> the clock the Chinese systems read */
 function chineseTime(o) { return o.useSolar ? trueSolarLocal(o) : standardLocal(o); }
 /* "19:08 true solar" / "20:44 standard" */
 function timeLabel(ct, useSolar) { return `${ct.hh}:${pad2(ct.mm)} ${useSolar ? "true solar" : "standard"}`; }
@@ -220,7 +235,7 @@ function zwdsFly(chart, ymd, birthDate) {
   return { ok: true, error: null, beforeBirth, layers };
 }
 
-const API = { use, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras,
+const API = { use, dateLineDays, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras,
               zwdsTimeIndex, zwdsChart, zwdsBoard, palaceStarsText, zwdsFly };
 if (IS_NODE) module.exports = API; else window.SeidanChinese = API;
 })();

@@ -1,4 +1,4 @@
-"""golden/tools/ref_tables.py: the lookup tables themselves, because forty charts cannot visit every cell of them.
+"""golden/tools/ref_tables.py: the lookup tables themselves, because fifty charts cannot visit every cell of them.
   dignities   rulers, exaltations, triplicities, Egyptian bounds and faces, from flatlib
   limits      the numbers the rules turn on (orbs, years, limits), so that a changed one shows even where no chart stands near it
   names       signs, nakshatras, tithis, karanas, yogas and so on in their order: a right number under a wrong name is wrong
