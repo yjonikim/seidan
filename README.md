@@ -46,6 +46,7 @@ site runs and there is nothing to install:
 | Synastry | Synastry tab | `synastry.js` |
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
+| Election strike calendar and hour finder | — | `elect.js` |
 
 ## CLI
 
@@ -278,4 +279,56 @@ Moon, Asc and MC.
 
 ```
 node megacal.js --selftest   # 18 checks, replaying the dates the rules were frozen on
+```
+
+## elect.js — the election strike calendar
+
+`node elect.js [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--tz America/New_York] [--rules common|strict|lenient|wide] [--set KEY=VALUE,...] [--pool money|writing|people|moon|LIST]`
+
+A year at a glance of when not to begin something. It works by elimination:
+bad time is struck, doubtful time is shaded, and what is left is the pool to
+search. Each planet, the Sun and the Moon has its own strip; the pool is the
+time when none of the strips you count is struck. With no arguments it covers
+2027 in New York time, in about a second. It needs no birth chart. Part of one
+month:
+
+```
+MAY 2027                                      1         2         3
+             clear   awake  shaded   1234567890123456789012345678901
+Moon *       458 h   306 h    54 h   .P..NB........P.Nff..P.H....N..
+Venus *      410 h   274 h   201 h   mmMMMMMmmmmmmm.................
+Jupiter *    744 h   496 h     0 h   ...............................
+POOL         227 h   152 h   211 h   sP-----sssssssP.Nss..P.-....N..
+```
+
+A dot is an open day, a capital names the rule that takes the day (V void of
+course, M malefic aspect, R retrograde and so on; the legend is printed), a
+small letter means open but shaded, P part of the day, N only overnight.
+
+- **Rules.** Retrograde, combustion with cazimi as an exception, under the
+  beams, hard aspects from Mars and Saturn with separate applying and
+  separating orbs, detriment and fall with reception, stations, besiegement,
+  bounds, difficult fixed stars, support from Venus or Jupiter; for the Moon
+  void of course, beams, applying to a malefic, Scorpio, Capricorn, via
+  combusta, slow, eclipses. Each can be off, shade or strike, and every number
+  can be changed: `--set station=shade,stationDays=5,orbOut=8`. `--help` lists
+  them all; what each one means exactly is in the header of `core-elect.js`.
+- **Finder.** `--find` lists concrete windows with start and end times:
+  `node elect.js --find --from 2027-05-01 --to 2027-06-30 --pool Moon,Venus --min 2 --moon-to benefic --asc Leo --asc-ruler`.
+- **One chart.** `--natal "2000-01-01 12:00 +0 +0 51.5 0 female"` adds a strip
+  for Mars or Saturn in hard aspect to that chart's planets, angles and Lot of
+  Fortune.
+- **Files.** `--csv` writes every stretch as a row. `--json` writes the same
+  plus the raw positions, so a page can apply its own dials without an
+  ephemeris (`skyOfTable` in `core-elect.js`).
+
+Edges are solved to the instant, not read off daily positions. Against Swiss
+Ephemeris for all of 2027 the Moon's edges are within half a minute, the
+planets' typically within a few minutes and 9 at worst. The exception is
+Saturn's own slowest edges, off by up to an hour, because the astronomy library
+places him about 10″ behind.
+
+```
+node elect.js --selftest   # 17 checks
+node tests-elect.js        # 5166 checks, against fixtures-elect-swiss.json
 ```

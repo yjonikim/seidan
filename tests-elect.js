@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+/* seidan tests-elect.js — checks for the election strike calendar (core-elect.js and elect.js).
+
+   node tests-elect.js        prints one line per group, every failure, and a table of how far the computed
+                              instants are from Swiss Ephemeris
+
+   1  Accuracy. Every sign change, station, exact aspect, eclipse and rule edge of 2027 against the stored
+      Swiss Ephemeris answers (fixtures-elect-swiss.json, which says how they were made). Nothing may be
+      missing on either side, and each instant must fall inside two limits per body:
+        ARC   how far apart the two ephemerides may put the body, in arcseconds, read at the reference instant
+        CAP   how many seconds an edge on that body's strip may differ. A slow body turns the same few
+              arcseconds into more time, so Saturn's cap is an hour and the Moon's a minute.
+   2  Logic. Random moments, many rule settings: the stretches must say exactly what a plain reading of the
+      rules says about that moment. This second reading is written out below and shares nothing with the engine.
+   3  Options, sets, the measurements table, time zones, finder, natal strip.
+   4  The command: output, files, bad input. Synthetic data only.
+   5  The engine is pure and loads in a page. */
+"use strict";
+const fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm");
+const { spawnSync } = require("child_process");
+const { A } = require("./libs.js");
+const CW = require("./core-west.js"), X = require("./extras.js"), E = require("./core-elect.js"), CLI = require("./elect.js");
+const F = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures-elect-swiss.json"), "utf8"));
+
+const HOUR = 36e5, DAY = 864e5, Z = Date.UTC(2027, 0, 1);
+let pass = 0, fail = 0;
+function ok(name, cond, extra) { if (cond) { pass++; return true; } fail++; if (fail < 60) console.log(`FAIL ${name}${extra !== undefined ? "  " + (typeof extra === "string" ? extra : JSON.stringify(extra)).slice(0, 300) : ""}`); return false; }
+let mark = 0; const group = (name) => { console.log(`${name}: ${pass + fail - mark} checks`); mark = pass + fail; };
+const wrap = (x) => { const y = (((x + 180) % 360) + 360) % 360; return y - 180; }, n360 = (x) => ((x % 360) + 360) % 360, iso = (t) => new Date(t).toISOString().slice(0, 19);
+
+/* ---------------- 1. against Swiss Ephemeris ---------------- */
+const ARC = { Sun: 2, Moon: 7, Mercury: 9, Venus: 5, Mars: 5, Jupiter: 5, Saturn: 12 };
+const CAP = { Moon: 60, Sun: 300, Mercury: 600, Venus: 300, Mars: 480, Jupiter: 420, Saturn: 3600 }, SLOW_CAP = 180;
+const sky = E.skyOf(A), worst = {};
+const seen = (kind, body, sec) => { const k = `${kind}|${body}`, w = worst[k] || (worst[k] = { n: 0, list: [] }); w.n++; w.list.push(Math.abs(sec)); };
+{
+  const from = Z, to = Date.UTC(2028, 0, 1), rules = { beams: "shade", mDetr: "shade", mVia: "strike", mSlow: "shade", encl: "strike", bounds: "shade", sup: "mark" };
+  const res = E.build({ sky, from, to, rules }), res8 = E.build({ sky, from, to, rules: { orbIn: 8, orbOut: 8, wide: false } }), ev = res.events;
+  /* events: each reference row takes the nearest computed one of the same description; none may be left over */
+  const match = (kind, mine, rows, same, arc) => {
+    const left = new Set(mine);
+    for (const r of rows) { const t = Z + r[0] * 1000, c = [...left].filter((m) => same(m, r)).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+      if (!ok(`swiss ${kind}: found`, c && Math.abs(c.t - t) < DAY, [iso(t), ...r])) continue;
+      left.delete(c); const sec = (c.t - t) / 1000; seen(kind, r[1], sec);
+      const body = r[1], lim = body === "Moon" || kind === "Moon aspects" ? CAP.Moon : CAP[kind === "eclipses" ? "Moon" : body];
+      ok(`swiss ${kind}: within ${lim} s`, Math.abs(sec) <= lim, [iso(t), ...r, sec]);
+      if (arc) { const [off, most] = arc(r, t); ok(`swiss ${kind}: within ${most}″ at the reference instant`, Math.abs(off) * 3600 <= most, [iso(t), ...r, off * 3600]); } }
+    ok(`swiss ${kind}: nothing extra`, left.size === 0, [...left].slice(0, 3));
+  };
+  const L = (b, t) => sky.lon(b, t), pairOff = (p, q, a, t) => Math.abs(wrap(L(p, t) - L(q, t))) - a;
+  match("sign changes", ev.signs, F.signs, (m, r) => m.body === r[1] && m.sign === r[2], (r, t) => { const d = n360(L(r[1], t)) % 30; return [Math.min(d, 30 - d), ARC[r[1]]]; });
+  match("stations", ev.stations, F.stations, (m, r) => m.body === r[1] && m.turns === r[2]);
+  match("exact malefic aspects", ev.malefic, F.malefic, (m, r) => m.body === r[1] && m.with === r[2] && m.angle === r[3], (r, t) => [pairOff(r[1], r[2], r[3], t), ARC[r[1]] + ARC[r[2]]]);
+  match("Sun conjunctions", ev.sun, F.sun, (m, r) => m.body === r[1], (r, t) => [pairOff(r[1], "Sun", 0, t), ARC[r[1]] + ARC.Sun]);
+  match("Moon aspects", ev.moon, F.moon, (m, r) => m.body === r[1] && m.angle === r[2], (r, t) => [pairOff("Moon", r[1], r[2], t), ARC.Moon + ARC[r[1]]]);
+  match("eclipses", ev.eclipses, F.eclipses, (m, r) => m.body === r[1] && m.type === r[2]);
+  group("1a events of 2027 against Swiss Ephemeris");
+
+  /* rule edges: the fixture's short words for what holds */
+  const S3 = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"], ANG = { conjunction: 0, sextile: 60, square: 90, trine: 120, opposition: 180 };
+  const WORD = { retrograde: "rx", "void of course": "void", "under the Sun's beams": "beams", "in Scorpio (fall)": "Sco", "in Capricorn (detriment)": "Cap", "in the via combusta": "via", "under the beams": "beams", "slower than 12.5° a day": "slow", "enclosed by Mars and Saturn": "besieged", "supported: enclosed by Venus and Jupiter": "embraced" };
+  const word = (w) => { let m;
+    if (w in WORD) return WORD[w];
+    if ((m = /(applying to|separating from) (\w+) with (\w+)/.exec(w))) return `${m[1].startsWith("app") ? "app" : "sep"} ${ANG[m[2]]} ${m[3]}`;
+    if ((m = /^next aspect is the (\w+) with (\w+)$/.exec(w))) return `${ANG[m[1]]} ${m[2]}`;
+    if ((m = /^in (detriment|fall) \((\w+)\)(?:, received by (\w+))?$/.exec(w))) return `${m[1]} ${S3[CW.SIGNS.indexOf(m[2])]}${m[3] ? " rec " + m[3] : ""}`;
+    if ((m = /^in the bounds of (\w+)$/.exec(w))) return m[1];
+    return w; };
+  const LIGHT = { cazimi: "light", combust: "light", beams: "light" };
+  for (const s of E.STRIPS) {
+    const mine = res.strips[s].map((x) => ({ ...x, r: LIGHT[x.rule] || x.rule })).concat(res8.strips[s].filter((x) => x.rule === "mal").map((x) => ({ ...x, r: "mal88" }))), left = new Set(mine);
+    for (const [rule, kind, what, a, b] of F["strip " + s]) {
+      const gapTo = (x) => Math.max(a === null ? 0 : Math.abs((x.start - Z) / 1000 - a), b === null ? 0 : Math.abs((x.end - Z) / 1000 - b));
+      const c = [...left].filter((x) => x.r === rule && x.kind === kind && word(x.what) === what && x.open[0] === (a === null) && x.open[1] === (b === null)).sort((x, y) => gapTo(x) - gapTo(y))[0];
+      if (!ok(`swiss ${s} ${rule}: the stretch exists`, c && gapTo(c) < DAY / 1000, [rule, kind, what, a, b])) continue;
+      left.delete(c); const lim = rule === "mSlow" ? SLOW_CAP : CAP[s], name = rule === "light" ? "combust, cazimi, beams" : rule === "mal88" ? "mal" : rule;
+      if (a !== null) { const d = (c.start - Z) / 1000 - a; seen(`${name} edges`, s, d); ok(`swiss ${s} ${rule}: start within ${lim} s`, Math.abs(d) <= lim, [what, iso(c.start), d]); }
+      if (b !== null) { const d = (c.end - Z) / 1000 - b; seen(`${name} edges`, s, d); ok(`swiss ${s} ${rule}: end within ${lim} s`, Math.abs(d) <= lim, [what, iso(c.end), d]); }
+    }
+    ok(`swiss ${s}: no stretch the reference does not have`, left.size === 0, [...left].slice(0, 2));
+  }
+  group("1b every rule edge of 2027 against Swiss Ephemeris");
+
+  const place = { lat: 40.7447, lon: -73.9485 }; let w = 0;
+  for (const q of [0, 3, 6, 9]) { const a = Date.UTC(2027, q, 1), segs = E.risingSigns(sky, a, a + 2 * DAY, place), rows = F.ascendant.filter(([t]) => Z + t * 1000 >= a && Z + t * 1000 < a + 2 * DAY);
+    ok("swiss rising signs: as many changes", segs.length - 1 === rows.length || segs.length === rows.length, [segs.length, rows.length]);
+    for (const [t, s] of rows) { const d = Math.min(...segs.filter((g) => g.sign === s).map((g) => Math.abs((g.start - Z) / 1000 - t))); w = Math.max(w, d); seen("rising sign changes", "Ascendant", d); ok("swiss rising signs: within 1 s", d <= 1, [t, s, d]); } }
+  const e = E.build({ sky, from: Date.UTC(2024, 2, 1), to: Date.UTC(2026, 8, 1), rules: { encl: "strike", sup: "mark" } });
+  const boxed = E.PLANETS.flatMap((p) => e.strips[p].filter((x) => /enclosed by/.test(x.what)).map((x) => [p, x.kind === "strike" ? "besieged" : "embraced", x.start, x.end]));
+  ok("swiss enclosure 2024-2026: same number", boxed.length === F.enclosure.length, [boxed.length, F.enclosure.length]);
+  for (const [p, n, a, b] of F.enclosure) { const d = Math.min(...boxed.filter((x) => x[0] === p && x[1] === n).map((x) => Math.max(a === null ? 0 : Math.abs((x[2] - Z) / 1000 - a), b === null ? 0 : Math.abs((x[3] - Z) / 1000 - b)))); seen("encl edges", p, d); ok("swiss enclosure: within 5 minutes", d <= 300, [p, n, a, b, d]); }
+  for (const [n, d, L0] of F.stars) { const off = wrap(sky.star(n, Date.parse(d)) - L0) * 3600; ok(`star ${n} ${d}: within 0.2″ of the hand-made place`, Math.abs(off) <= 0.2, off); }
+  group("1c rising signs, enclosure, stars");
+}
+
+/* ---------------- 2. a plain second reading of the rules, one moment at a time ---------------- */
+const RULER = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"], HIGH = { Sun: 0, Moon: 1, Mercury: 5, Venus: 11, Mars: 9, Jupiter: 3, Saturn: 6 };
+const EGYPT = "J6V12Y20M25S30 V8Y14J22S27M30 Y6J12V17M24S30 M7V13Y19J26S30 J6V11S18Y24M30 Y7V17J21M28S30 S6Y14J21V28M30 M7V11Y19J24S30 J12V17Y21S26M30 Y7J14V22S26M30 Y7V13J20M25S30 V12J16Y19M28S30".split(" ").map((r) => [...r.matchAll(/([A-Z])(\d+)/g)].map((m) => [{ J: "Jupiter", V: "Venus", Y: "Mercury", M: "Mars", S: "Saturn" }[m[1]], +m[2]]));
+const NAME = { 0: "conjunction", 60: "sextile", 90: "square", 120: "trine", 180: "opposition" }, ORBS = { Sun: 15, Moon: 12, Mercury: 7, Venus: 7, Mars: 8, Jupiter: 9, Saturn: 9 };
+function reading(sk, R, t, natal, ecl) {                       /* -> { strip: sorted ["kind: what", ...] } */
+  const out = {}, say = (s, mode, what) => { if (mode !== "off") out[s].push(`${mode}: ${what}`); }, TEN = 6e5;
+  for (const s of E.STRIPS) out[s] = []; if (natal) out.Natal = [];
+  const L = {}, V = {}; for (const b of E.STRIPS) { L[b] = n360(sk.lon(b, t)); V[b] = wrap(sk.lon(b, t + TEN) - sk.lon(b, t - TEN)) * DAY / (2 * TEN); }
+  const far = (a, b) => Math.abs(wrap(L[a] - L[b])), sg = (b) => Math.floor(L[b] / 30);
+  const low = (b) => RULER[(sg(b) + 6) % 12] === b ? "detriment" : HIGH[b] === (sg(b) + 6) % 12 ? "fall" : "";
+  const fit = (b) => b === "Sun" || b === "Moon" || (V[b] >= 0 && far(b, "Sun") >= R.combDeg);
+  /* nearest of the angles; is the orb growing? moved a little by both speeds */
+  const asp = (l1, v1, l2, v2, angles) => { const d = Math.abs(wrap(l1 - l2)), a = angles.reduce((x, y) => Math.abs(d - y) < Math.abs(d - x) ? y : x), later = Math.abs(wrap(l1 + v1 * 1e-5 - l2 - v2 * 1e-5)); return { a, orb: Math.abs(d - a), app: Math.abs(later - a) < Math.abs(d - a) }; };
+  const round = (p) => { const others = E.STRIPS.filter((q) => q !== p), up = others.map((q) => [n360(L[q] - L[p]), q]).sort((x, y) => x[0] - y[0]); return [up[0], [360 - up[up.length - 1][0], up[up.length - 1][1]]]; };
+  const boxed = (p, two) => { const [a, b] = round(p); return a[1] !== b[1] && two.includes(a[1]) && two.includes(b[1]) && a[0] <= R.enclDeg && b[0] <= R.enclDeg; };
+  for (const p of E.PLANETS) {
+    if (p !== "Sun") {
+      if (V[p] < 0) say(p, R.retro, "retrograde");
+      const e = far(p, "Sun"), any = R.combust !== "off" || R.beams !== "off";
+      if (R.cazimi && any && e < R.cazMin / 60) say(p, "good", "cazimi"); else if (R.combust !== "off" && e < R.combDeg) say(p, R.combust, "combust"); else if (e < R.beamsDeg) say(p, R.beams, "under the beams");
+    }
+    if (R.mal !== "off") for (const m of ["Mars", "Saturn"]) if (m !== p) { const x = asp(L[p], V[p], L[m], V[m], [0, 90, 180]), text = `${x.app ? "applying to" : "separating from"} ${NAME[x.a]} with ${m}`;
+      if (x.orb < (x.app ? R.orbIn : R.orbOut)) say(p, R.mal, text); else if (R.wide && x.orb < R.wideDeg) say(p, "shade", text + ", wider zone"); }
+    if (low(p) && R.debil !== "off") { const r = RULER[sg(p)], text = `in ${low(p)} (${CW.SIGNS[sg(p)]})`;
+      const freed = R.recep && (R.recepMal || !["Mars", "Saturn"].includes(r)) && fit(r) && !low(r) && ![1, 5, 7, 11].includes((sg(r) - sg(p) + 12) % 12); if (freed) say(p, "note", `${text}, received by ${r}`); else say(p, R.debil, text); }
+    if (!["Mars", "Saturn"].includes(p) && boxed(p, ["Mars", "Saturn"])) say(p, R.encl, "enclosed by Mars and Saturn");
+    if (R.encl !== "off" && R.enclBen && !["Venus", "Jupiter"].includes(p) && boxed(p, ["Venus", "Jupiter"])) say(p, "note", "enclosed by Venus and Jupiter");
+    const bound = EGYPT[sg(p)].find((x) => L[p] % 30 < x[1])[0]; if (bound !== p && (R.boundsMode === "own" ? p !== "Sun" : ["Mars", "Saturn"].includes(bound))) say(p, R.bounds, `in the bounds of ${bound}`);
+    if (R.star !== "off") for (const n of E.STARS) if (R["star" + n] && Math.abs(wrap(L[p] - sk.star(n, t))) <= R.starOrb) say(p, R.star, `conjunct ${n}`);
+    if (R.sup !== "off") { for (const b of ["Venus", "Jupiter"]) if (b !== p && (!R.supStrong || fit(b))) { const x = asp(L[p], V[p], L[b], V[b], R.supConj ? [0, 60, 120] : [60, 120]); if (x.orb < (x.app ? R.supIn : R.supOut)) say(p, "good", `supported: ${x.app ? "applying to" : "separating from"} ${NAME[x.a]} with ${b}`); }
+      if (R.supEncl && !["Venus", "Jupiter"].includes(p) && boxed(p, ["Venus", "Jupiter"])) say(p, "good", "supported: enclosed by Venus and Jupiter"); }
+  }
+  /* the Moon: which exact aspects lie between now and a later moment? */
+  const until = (deg) => { let a = t, b = t + 4 * DAY; const goal = L.Moon + deg; while (b - a > 1) { const c = (a + b) / 2; if (wrap(sk.lon("Moon", c) - goal) < 0) a = c; else b = c; } return b; };
+  const ahead = (end) => { const hits = []; for (const q of E.PLANETS) for (const a of [0, 60, 90, 120, 180, 240, 270, 300]) { const go = n360(a - (L.Moon - L[q])), rel = (u) => wrap(sk.lon("Moon", u) - sk.lon(q, u) - (L.Moon - L[q])); if (go > rel(end)) continue;
+    let x = t, y = end; while (y - x > 1) { const c = (x + y) / 2; if (rel(c) < go) x = c; else y = c; } hits.push({ t: y, q, a: a > 180 ? 360 - a : a }); } return hits.sort((x, y) => x.t - y.t); };
+  const door = until(30 - L.Moon % 30), road = ahead(door);
+  const empty = R.voidBy === "orb" ? !E.PLANETS.some((q) => [0, 60, 90, 120, 180, 240, 270, 300].some((a) => n360(a - (L.Moon - L[q])) <= (ORBS.Moon + ORBS[q]) / 2)) : R.voidBy === "30" ? !ahead(until(30)).length : !road.length;
+  if (empty) say("Moon", R.mVoid, "void of course");
+  if (road.length && ["Mars", "Saturn"].includes(road[0].q) && [0, 90, 180].includes(road[0].a)) say("Moon", R.mHard, `next aspect is the ${NAME[road[0].a]} with ${road[0].q}`);
+  if (far("Moon", "Sun") < R.mBeamsDeg) say("Moon", R.mBeams, "under the Sun's beams"); if (sg("Moon") === 7) say("Moon", R.mFall, "in Scorpio (fall)"); if (sg("Moon") === 9) say("Moon", R.mDetr, "in Capricorn (detriment)");
+  if (L.Moon >= 180 + R.viaFrom && L.Moon < 210 + R.viaTo) say("Moon", R.mVia, "in the via combusta"); if (V.Moon < R.mSlowSpeed) say("Moon", R.mSlow, `slower than ${R.mSlowSpeed}° a day`);
+  for (const e of ecl) if (Math.abs(e.t - t) < R.eclDays * DAY && (R.eclPen || e.type !== "penumbral")) for (const s of ["Moon", "Sun"]) say(s, R.mEcl, `near ${e.type === "annular" ? "an" : "a"} ${e.type} ${e.body === "Sun" ? "solar" : "lunar"} eclipse`);
+  if (natal && R.nat !== "off") for (const m of ["Mars", "Saturn"]) for (const p of natal) { const x = asp(L[m], V[m], p.lon, 0, [0, 90, 180]); if (x.orb < (x.app ? R.natIn : R.natOut)) say("Natal", R.nat, `${m} ${x.app ? "applying to" : "separating from"} ${NAME[x.a]} with natal ${p.name}`); }
+  for (const s in out) out[s].sort(); return out;
+}
+{
+  let a = 20270101; const rnd = () => { a = (a * 48271) % 2147483647; return a / 2147483647; };       /* the same moments every run */
+  const every = Object.fromEntries(E.RULES.filter((r) => r.on).map((r) => [r.k, r.on])), spans = [[2027, 0, 2028, 0], [2024, 2, 2024, 8], [2026, 2, 2026, 8], [2029, 5, 2030, 1]];
+  const natal = E.natalPoints(A, { date: "1999-09-09", time: "09:09", clockoff: 0, stdoff: 0, lat: 20, lon: 30, gender: "female" });
+  const settings = [["common", {}], ["strict", E.SETS.strict.set], ["lenient", E.SETS.lenient.set], ["wide", E.SETS.wide.set], ["everything on", every],
+    ["everything, turned round", { ...every, retro: "shade", combust: "shade", cazimi: false, beams: "strike", beamsDeg: 17, combDeg: 6, orbIn: 0, orbOut: 6, wideDeg: 3, debil: "strike", recepMal: false, boundsMode: "own", enclDeg: 55, enclBen: true, starOrb: 3, starAlgol: false, supConj: false, supStrong: false, supIn: 2, supOut: 7, voidBy: "orb", mBeamsDeg: 18, viaFrom: 4, viaTo: 27, mSlowSpeed: 13.2, eclDays: 9, eclPen: false, natIn: 4, natOut: 0 }],
+    ["beams without combustion", { combust: "off", beams: "shade", cazMin: 45, recep: false, orbIn: 15, orbOut: 15, wideDeg: 15, voidBy: "30", mSlow: "strike", mSlowSpeed: 11.9, supEncl: false, sup: "mark", stationDays: 14 }], ["nothing on", Object.fromEntries(E.RULES.filter((r) => r.on).map((r) => [r.k, "off"]))]];
+  for (const [y0, m0, y1, m1] of spans) {
+    const from = Date.UTC(y0, m0, 1), to = Date.UTC(y1, m1, 1), table = E.skyOfTable(E.tableOf(sky, from, to)), ecl = table.eclipses(from - 20 * DAY, to + 20 * DAY);   /* the table is quick, and both readings use it */
+    for (const [name, set] of settings) {
+      const R = { ...E.DEFAULTS, ...set }, res = E.build({ sky: table, from, to, rules: R, natal }); let bad = 0, n = 0;
+      const edges = {}; for (const s in res.strips) edges[s] = res.strips[s].flatMap((x) => [x.start, x.end]).sort((x, y) => x - y);
+      for (let k = 0; k < 250; k++) {
+        const t = Math.round(from + rnd() * (to - from)), want = reading(table, R, t, natal, ecl);
+        for (const s in want) { if (edges[s].some((x) => Math.abs(x - t) < 5000)) continue;                     /* five seconds from an edge the two may round apart */
+          const got = res.strips[s].filter((x) => x.start <= t && x.end > t && x.rule !== "station").map((x) => `${x.kind}: ${x.what}`).sort(); n++;
+          if (got.join("|") !== want[s].join("|")) { bad++; if (bad < 4) console.log(`  ${name} ${iso(t)} ${s}\n    engine  ${got.join(" | ")}\n    reading ${want[s].join(" | ")}`); } }
+      }
+      ok(`logic ${y0}, ${name}: ${n} strip moments agree`, !bad && n > 1500, `${bad} differ`);
+    }
+  }
+  group("2 a second reading of the rules at 8000 random moments");
+}
+
+/* ---------------- 3. options, sets, table, time, finder, natal ---------------- */
+const from = Date.UTC(2027, 0, 1, 5), to = Date.UTC(2028, 0, 1, 5), base = E.build({ sky, from, to }), S = base.strips;
+const total = (list, tier) => E.tiers(list, from, to).filter((x) => x.tier === tier).reduce((s, x) => s + x.end - x.start, 0) / HOUR;
+{
+  const D = E.DEFAULTS, P = { retro: "strike", station: "off", stationDays: 3, combust: "strike", combDeg: 8.5, cazimi: true, cazMin: 17, beams: "off", beamsDeg: 15, mal: "strike", orbIn: 5, orbOut: 1, wide: true, wideDeg: 8, debil: "shade", recep: true, recepMal: true, mVoid: "strike", mBeams: "strike", mBeamsDeg: 12, mHard: "strike", mFall: "shade", mDetr: "off", mVia: "off", mSlow: "off", mSlowSpeed: 12.5, mEcl: "off", eclDays: 3, encl: "off", enclDeg: 30, enclBen: false, bounds: "off", boundsMode: "mal", star: "off", starOrb: 1, wakeFrom: 8, wakeTo: 24, clearH: 8, partH: 2, shadeInPool: true, sup: "off", supIn: 5, supOut: 1, supConj: true, supEncl: true, supStrong: true };
+  ok("defaults are the strike calendar page's", Object.entries(P).every(([k, v]) => D[k] === v), Object.entries(P).filter(([k, v]) => D[k] !== v));
+  const keys = E.RULES.flatMap((r) => [...(r.plain ? [] : [r.k]), ...r.dials.map((d) => d.k)]); ok("every default has a rule or a dial, and the other way round", keys.slice().sort().join() === Object.keys(D).sort().join());
+  ok("the four sets only touch keys that exist", Object.values(E.SETS).every((s) => Object.keys(s.set).every((k) => k in D)) && Object.keys(E.SETS).join() === "common,strict,lenient,wide");
+  for (const r of E.RULES) if (r.on && r.k !== "nat") {
+    const off = E.build({ sky, from, to: from + 60 * DAY, rules: { [r.k]: "off" } }), all = (res) => Object.values(res.strips).flat().filter((x) => x.rule === r.k || (r.k === "combust" && x.rule === "cazimi"));
+    ok(`${r.k}=off leaves nothing of it`, all(off).length === 0);
+  }
+  for (const k of ["retro", "mal", "mVoid", "mHard", "debil"]) { const sh = E.build({ sky, from, to, rules: { [k]: "shade" } }); ok(`${k}=shade never strikes`, !Object.values(sh.strips).flat().some((x) => x.rule === k && x.kind === "strike") && Object.values(sh.strips).flat().some((x) => x.rule === k && x.kind === "shade")); }
+  const st = E.build({ sky, from, to, rules: { station: "shade", stationDays: 5 } }); ok("station windows are 5 days each side of the instant", st.events.stations.every((e) => st.strips[e.body].some((x) => x.rule === "station" && (x.open[0] || Math.abs(e.t - x.start - 5 * DAY) < 5) && (x.open[1] || Math.abs(x.end - e.t - 5 * DAY) < 5) && x.what.endsWith(e.turns))));
+  const ec = E.build({ sky, from, to, rules: { mEcl: "strike", eclDays: 2, eclPen: false } }).strips; ok("eclipse windows: two solar ones without the penumbral three, on the Sun and the Moon alike", ["Sun", "Moon"].every((s) => { const x = ec[s].filter((y) => y.rule === "mEcl"); return x.length === 2 && x.every((y) => Math.abs(y.end - y.start - 4 * DAY) < 5); }));
+  ok("a retrograde planet at cazimi is good and struck at once", S.Mercury.some((x) => x.rule === "cazimi" && S.Mercury.some((y) => y.rule === "retro" && y.start < x.start && y.end > x.end)));
+  ok("stretches are clipped to the range and say so", Object.values(S).flat().every((x) => x.start >= from && x.end <= to && x.end > x.start && (!x.open[0] || x.start === from) && (!x.open[1] || x.end === to)) && S.Jupiter.some((x) => x.rule === "retro" && x.open[0]));
+  const half = E.build({ sky, from: Date.UTC(2027, 5, 10, 3), to: Date.UTC(2027, 6, 20, 7) }); let same = true;
+  for (const s of E.STRIPS) { const A1 = half.strips[s], B1 = S[s].filter((x) => x.end > half.from && x.start < half.to); if (A1.length !== B1.length || A1.some((x, i) => x.what !== B1[i].what || Math.abs(x.start - Math.max(B1[i].start, half.from)) > 20 || Math.abs(x.end - Math.min(B1[i].end, half.to)) > 20)) same = false; }
+  ok("a short range gives the same edges as the whole year", same);
+  /* a made-up sky: every body at an even pace, but Mercury steps 0.0005° over the edge of Sagittarius and turns back, all between two of the engine's 12-hour looks */
+  const top = from + 10.25 * DAY, pace = { Sun: [100, 0.98], Moon: [10, 13.2], Venus: [60, 1.2], Mars: [150, 0.5], Jupiter: [130, 0.08], Saturn: [20, 0.03] };
+  const made = { lon: (b, t) => b === "Mercury" ? 240.0005 - 0.1 * ((t - top) / DAY) ** 2 : n360(pace[b][0] + pace[b][1] * (t - from) / DAY), star: () => 0, eclipses: () => [], sidereal: () => ({ ramc: 0, eps: 0.409 }) };
+  const step = E.build({ sky: made, from, to: from + 20 * DAY, rules: { recep: false } }), brief = step.strips.Mercury.filter((x) => x.rule === "debil"), half3 = Math.sqrt(0.0005 / 0.1) * DAY;
+  ok("a planet that steps over a line for three hours and turns back is seen, to the second", brief.length === 1 && Math.abs(brief[0].start - (top - half3)) < 1000 && Math.abs(brief[0].end - (top + half3)) < 1000 && step.events.signs.filter((e) => e.body === "Mercury").map((e) => e.sign).join() === "8,7" && step.events.stations.length === 1, brief);
+  const strike = (r) => ({ ...E.DEFAULTS, ...E.SETS[r].set }), T = (r, s) => total(E.build({ sky, from, to, rules: strike(r) }).strips[s], 2);
+  ok("lenient strikes no more than common, and strict no less, on any strip", E.STRIPS.every((s) => T("lenient", s) <= total(S[s], 2) + 1e-6 && T("strict", s) >= total(S[s], 2) - 1e-6));
+  const json = JSON.parse(JSON.stringify(E.tableOf(sky, from, to))), back = E.build({ sky: E.skyOfTable(json), from, to, rules: E.SETS.strict.set }), direct = E.build({ sky, from, to, rules: E.SETS.strict.set }); let far = 0, count = true;
+  for (const s of E.STRIPS) { if (back.strips[s].length !== direct.strips[s].length) { count = false; continue; } direct.strips[s].forEach((x, i) => { far = Math.max(far, Math.abs(x.start - back.strips[s][i].start), Math.abs(x.end - back.strips[s][i].end)); }); }
+  ok("the measurements table gives back every edge of another rule set within a minute", count && far < 6e4, far);
+  let arc = 0; const tb = E.skyOfTable(json); for (let k = 0; k < 3000; k++) { const t = from + (k + 0.37) * (to - from) / 3000, b = E.STRIPS[k % 7]; arc = Math.max(arc, Math.abs(wrap(tb.lon(b, t) - sky.lon(b, t))) * 3600); } ok("the table stays within 0.02″ of the library between its rows", arc < 0.02, arc);
+  const place = { lat: -33.4, lon: -70.6 }; let r = 0; for (let k = 0; k < 300; k++) { const t = from + k * 1.2 * DAY; r = Math.max(r, Math.abs(wrap(E.risingLon(tb, t, place) - E.risingLon(sky, t, place))) * 3600, Math.abs(wrap(E.risingLon(sky, t, place) - CW.angles(A, new Date(Math.round(t)), place.lat, place.lon).asc)) * 3600); } ok("the Ascendant from the table is within 30″, and from the library equals core-west.js", r < 30, r);
+  group("3a rules, sets, measurements table");
+
+  /* time zones */
+  const z = E.zone("America/New_York"), wallIs = (zz, t, text) => zz.wall(t).toISOString().slice(0, 16) === text;
+  ok("New York, summer and winter", wallIs(z, Date.UTC(2027, 6, 1, 12), "2027-07-01T08:00") && wallIs(z, Date.UTC(2027, 0, 1, 12), "2027-01-01T07:00"));
+  ok("02:30 on the morning the clocks go forward is the instant they jump", z.at(2027, 3, 14, 2.5) === Date.UTC(2027, 2, 14, 7)); ok("01:30 on the morning they go back is the first of the two", z.at(2027, 11, 7, 1.5) === Date.UTC(2027, 10, 7, 5, 30));
+  ok("fixed offsets", E.zone(5.5).name === "UTC+5:30" && E.zone(5.5).at(2027, 1, 1) === Date.UTC(2026, 11, 31, 18, 30) && E.zone(-5).name === "UTC-5" && E.zone(0).name === "UTC+0");
+  for (const [n, y] of [["Europe/London", 2027], ["Asia/Kathmandu", 2027], ["Australia/Lord_Howe", 2027], ["Pacific/Apia", 2011], ["America/Sao_Paulo", 2017]]) { const zz = E.zone(n); let good = true, prev = null;
+    for (let d = 0; d < 365; d++) { const t = zz.at(y, 1, 1 + d), key = zz.wall(t).toISOString().slice(0, 10), was = zz.wall(t - 1000).toISOString().slice(0, 10); if (prev !== null && t < prev) good = false; if (!(key > was)) good = false; prev = t; } ok(`${n} ${y}: every day starts on a new date`, good); }
+  const D1 = E.days(base, z, E.PURPOSES.money); ok("a year of New York days", D1.length === 365 && D1[0].start === from && D1[364].end === to && D1.every((d, i) => !i || d.start === D1[i - 1].end));
+  ok("waking hours follow the clock through the change", D1.every((d) => wallIs(z, d.wake[0], d.date + "T08:00") && d.wake[1] === d.end));
+  ok("the hours of each day and strip fit inside it", D1.every((d) => Object.values(d.strips).every((x) => x.clear + x.shaded <= d.wake[1] - d.wake[0] + 1 && x.clear + x.shaded + x.clearNight + x.shadedNight <= d.end - d.start + 1)));
+  ok("day hours add up to the strip", ["Moon", "Venus", "Saturn"].every((s) => Math.abs(D1.reduce((t, d) => t + d.strips[s].clear + d.strips[s].clearNight, 0) / HOUR - total(S[s], 0)) < 0.01));
+  ok("letters: V for a void day, R for a retrograde month, Z for cazimi", D1.find((d) => d.date === "2027-02-15").strips.Mercury.code === "R" && D1.find((d) => d.date === "2027-08-11").strips.Venus.code === "Z" && D1.some((d) => d.strips.Moon.code === "V"));
+  ok("2027-01-10: Mars is only clear until he turns at 08:01", D1.find((d) => d.date === "2027-01-10").strips.Mars.code === "N");
+  const pt = E.poolTiers(base, E.PURPOSES.money); ok("the pool is what no counted strip strikes", pt.every((x) => { const t = (x.start + x.end) / 2, k = Math.max(...E.PURPOSES.money.map((s) => Math.max(0, ...S[s].filter((y) => y.start <= t && y.end > t).map((y) => ({ strike: 2, shade: 1 }[y.kind] || 0))))); return k === x.tier; }));
+  group("3b time zones, days, pool");
+
+  /* the finder: every window must keep every promise at moments inside it, and nothing that fits may be left out */
+  const ask = { pool: ["Moon", "Venus"], min: 1.5, moonTo: E.BENEFICS, asc: [1, 4], ascRuler: true, place: { lat: 40.7447, lon: -73.9485 }, dayList: D1 }, W = E.find(base, sky, ask);
+  const struck = (s, t) => S[s].some((x) => x.kind === "strike" && x.start <= t && x.end > t), toBenefic = (t) => { const n = base.next.find((x) => x.start <= t && x.end > t); return !!n && E.BENEFICS.includes(n.body) && [0, 60, 120].includes(n.angle); };
+  const fits = (t) => { const s = Math.floor(E.risingLon(sky, t, ask.place) / 30); return !struck("Moon", t) && !struck("Venus", t) && toBenefic(t) && ask.asc.includes(s) && !struck(CW.DOMICILE[s], t); };
+  ok("finder: there are windows, each long enough", W.length > 5 && W.every((w) => w.awake >= 1.5 * HOUR && w.end > w.start), W.length); ok("finder: every promise holds at both ends and inside", W.every((w) => [0.002, 0.25, 0.5, 0.75, 0.998].every((k) => fits(w.start + k * (w.end - w.start)))));
+  ok("finder: it does not hold just outside", W.every((w) => !fits(w.start - 3e4) || !fits(w.end + 3e4) || w.tier < 2)); let missed = 0; for (let t = from; t < to; t += 17 * 6e4) if (fits(t) && !W.some((w) => w.start <= t + 1000 && w.end >= t - 1000)) { let a = t, b = t; while (fits(a - 6e4)) a -= 6e4; while (fits(b + 6e4)) b += 6e4; if (E.awake(D1, a, b) >= 1.6 * HOUR && !W.some((w) => w.start < b && w.end > a)) missed++; } ok("finder: nothing that fits is left out", missed === 0, missed);
+  ok("finder: best first", W.every((w, i) => !i || W[i - 1].tier < w.tier || (W[i - 1].tier === w.tier && W[i - 1].awake >= w.awake)));
+  const noShade = E.find({ ...base, rules: { ...base.rules, shadeInPool: false } }, sky, { pool: ["Moon", "Venus"], min: 1, dayList: D1 }); ok("finder: shaded windows drop out when shaded time does not count", noShade.length > 5 && noShade.every((w) => w.tier === 0));
+  for (const lat of [0, 51.5, -45, 65.9, -65.9]) { const p = { lat, lon: 10 }, G = E.risingSigns(sky, from, from + 3 * DAY, p); ok(`rising signs at latitude ${lat}: in order, no gaps`, G.length >= 36 && G.every((g, i) => (!i || (g.start === G[i - 1].end && g.sign === (G[i - 1].sign + 1) % 12)) && Math.floor(E.risingLon(sky, (g.start + g.end) / 2, p) / 30) === g.sign), G.length); }
+  group("3c finder");
+
+  /* natal */
+  const people = [["2001-02-03", "04:05", 10, 20], ["1977-07-07", "17:07", -30.5, 120.25], ["2010-10-10", "10:10", 55, -3]]; for (const [date, time, lat, lon] of people) {
+    const pts = E.natalPoints(A, { date, time, clockoff: 0, stdoff: 0, lat, lon, gender: "male" }), out = spawnSync(process.execPath, ["chart.js", date, time, "+0", "+0", String(lat), String(lon), "male", "--only", "west"], { cwd: __dirname, encoding: "utf8" }).stdout, f = /Fortune\s+(\d+°\d+′ \w+)/.exec(out);
+    ok(`natal ${date}: the Lot of Fortune is the one chart.js prints`, f && X.fmtSignDegMin(pts.find((p) => p.name === "Lot of Fortune").lon) === f[1], f && f[1]); ok(`natal ${date}: ten points`, pts.length === 10 && pts.every((p) => p.lon >= 0 && p.lon < 360)); }
+  const night = E.natalPoints(A, { date: "2001-02-03", time: "04:05", clockoff: 0, stdoff: 0, lat: 10, lon: 20, gender: "male" }), n1 = E.build({ sky, from, to, natal: night, rules: { natIn: 2, natOut: 2 } });
+  const reach = (m) => n1.strips.Natal.filter((x) => x.what.startsWith(m)); ok("natal: Mars gets no discount in a night chart: same orbs, same mode as Saturn", ["Mars", "Saturn"].every((m) => reach(m).length && reach(m).every((x) => x.kind === "strike" && x.rule === "nat")) && reach("Mars").every((x) => { const pt2 = night.find((p) => x.what.endsWith("natal " + p.name)), o = (t) => { const d = Math.abs(wrap(sky.lon("Mars", t) - pt2.lon)); return Math.min(d, Math.abs(d - 90), Math.abs(d - 180)); }; return o(x.start) < 2.001 && o(x.end) < 2.001; }));
+  ok("natal: without a chart there is no Natal strip", !("Natal" in base.strips));
+  group("3d natal strip");
+}
+
+/* ---------------- 4. the command ---------------- */
+{
+  const run = (...args) => { const r = spawnSync(process.execPath, ["elect.js", ...args], { cwd: __dirname, encoding: "utf8", maxBuffer: 1 << 26 }); return { code: r.status, out: r.stdout, err: r.stderr }; };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "elect-")), file = (n) => path.join(tmp, n), JUNK = /\bNaN\b|undefined|\[object Object\]|Invalid Date|\bnull\b|Infinity/;
+  const good = (name, args, test) => { const r = run(...args); ok(`runs: ${name}`, r.code === 0 && !r.err && !JUNK.test(r.out) && (!test || test(r.out)), r.err || r.out.slice(0, 200)); return r; };
+  const year = good("no arguments: 2027, New York, the money pool", [], (o) => /2027-01-01 to 2027-12-31 · times in America\/New York/.test(o) && /Pool: Moon, Venus, Jupiter/.test(o) && (o.match(/^POOL /gm) || []).length === 12 && /THE POOL, MONTH BY MONTH/.test(o));
+  ok("text: one letter per day in every month", year.out.split("\n").filter((l) => /^(Moon|POOL|Saturn) /.test(l)).every((l, i) => l.slice(37).length === [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Math.floor(i / 3)]));
+  ok("text: no line is wider than 130", year.out.split("\n").every((l) => l.length <= 130), year.out.split("\n").filter((l) => l.length > 130)[0]);
+  good("--from alone runs to the end of its year", ["--from", "2028-11-20"], (o) => /2028-11-20 to 2028-12-31/.test(o) && /^Moon \* .{29}\s+/m.test(o)); good("--to alone starts at the first of its year", ["--to", "2026-01-31"], (o) => /2026-01-01 to 2026-01-31/.test(o)); good("one single day", ["--from", "2027-06-05", "--to", "2027-06-05", "--tz", "+5:30"], (o) => /times in UTC\+5:30/.test(o));
+  for (const s of ["strict", "lenient", "Wide"]) good(`--rules ${s}`, ["--rules", s, "--to", "2027-02-28"], (o) => o.includes(`Rules: ${E.SETS[s.toLowerCase()].name}`)); good("everything on at once", ["--to", "2027-03-31", "--set", E.RULES.filter((r) => r.on).map((r) => `${r.k}=on`).join(","), "--pool", "all", "--natal", "2001-02-03 04:05 +0 +0 10 20 female"], (o) => /Lot of Fortune at 9°04′ Libra/.test(o) && /^Natal \*/m.test(o));
+  good("--set changes one number", ["--to", "2027-01-31", "--set", "orbOut=8, station = shade"], (o) => /Malefic aspects 5° in, 8° out/.test(o) && /Station ±3 days \(shades\)/.test(o)); good("--help names every key", ["--help"], (o) => Object.keys(E.DEFAULTS).every((k) => o.includes(`${k}=`)));
+  const head = fs.readFileSync(path.join(__dirname, "elect.js"), "utf8").split("*/")[0]; ok("the header names every key", Object.keys(E.DEFAULTS).every((k) => new RegExp(`\\b${k}\\b`).test(head)), Object.keys(E.DEFAULTS).filter((k) => !new RegExp(`\\b${k}\\b`).test(head)));
+  const f = good("--find with everything asked", ["--find", "--from", "2027-05-01", "--to", "2027-07-31", "--pool", "Moon,Venus", "--moon-to", "benefic", "--asc", "leo,Tau", "--asc-ruler", "--lat", "51.5", "--lon", "-0.12", "--tz", "Europe/London", "--min", "1", "--top", "4"], (o) => /Leo or Taurus rising|Taurus or Leo rising/.test(o) && /at 51.5, -0.12/.test(o)); ok("--find prints no more than --top", (f.out.match(/^ +\d+ {2}\w{3} /gm) || []).length <= 4 && (f.out.match(/^ +\d+ {2}\w{3} /gm) || []).length > 0);
+  good("--find across a new year prints years", ["--find", "--from", "2027-12-20", "--to", "2028-01-20", "--pool", "moon"], (o) => /20(27|28) \d\d:\d\d to /.test(o)); good("--find that finds nothing says so", ["--find", "--to", "2027-01-31"], (o) => /No window fits\. Of the pool, Jupiter is struck most: 100% of the time/.test(o));
+
+  /* files */
+  good("--csv and --json", ["--to", "2027-03-31", "--csv", file("a.csv"), "--json", file("a.json"), "--natal", "2001-02-03 04:05 +0 +0 10 20 female"], (o) => /csv written/.test(o) && /json written/.test(o));
+  const csv = fs.readFileSync(file("a.csv"), "utf8").trim().split("\n"), js = JSON.parse(fs.readFileSync(file("a.json"), "utf8"));
+  ok("csv: twelve columns in every row", csv[0].split(",").length === 12 && csv.slice(1).every((l) => l.replace(/"[^"]*"/g, "x").split(",").length === 12)); ok("csv: says when a stretch began before the range or runs past it", csv.some((l) => /^Jupiter,strike,retro,R,.*,yes,yes,retrograde$/.test(l)) && csv.some((l) => /^Mars,strike,retro,R,.*,,yes,retrograde$/.test(l)));
+  ok("csv and json hold the same stretches", csv.length - 1 === Object.values(js.strips).flat().length);
+  ok("json: times are whole seconds UTC, kinds are known", Object.values(js.strips).flat().every((x) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x.start) && /Z$/.test(x.end) && ["strike", "shade", "good", "note"].includes(x.kind) && x.rule in E.CODE)); ok("json: a letter for each day and strip", js.days.dates.length === 90 && Object.values(js.days.letters).every((l) => l.length === 90) && Object.keys(js.days.letters).join() === [...E.STRIPS, "Natal", "Pool"].join());
+  const again = E.build({ sky: E.skyOfTable(js.sky), from: Date.parse(js.range.start), to: Date.parse(js.range.end), rules: js.rules, natal: js.natal }); ok("json: a page can rebuild it from the file alone", Object.keys(js.strips).every((s) => again.strips[s].length === js.strips[s].length && again.strips[s].every((x, i) => x.what === js.strips[s][i].what && Math.abs(x.start - Date.parse(js.strips[s][i].start)) < 6e4)));
+  ok("json: the rules block works as a rule set", (() => { fs.writeFileSync(file("mine.json"), JSON.stringify({ orbOut: 8, station: "shade", cazimi: false })); const a = run("--rules", file("mine.json"), "--to", "2027-01-31"), b = run("--rules", file("a.json"), "--to", "2027-01-31"); return a.code === 0 && /5° in, 8° out/.test(a.out) && !/Cazimi/.test(a.out.split("\n").slice(0, 6).join()) && b.code === 0; })());
+  const screen = run("--to", "2027-01-31", "--json", "-"); ok("--json - prints only json", screen.code === 0 && JSON.parse(screen.out).range.to === "2027-01-31"); ok("--csv - prints only csv", run("--to", "2027-01-31", "--csv", "-").out.startsWith("strip,kind,rule"));
+
+  /* bad input: one line on stderr, nothing on stdout, exit 1 */
+  for (const [args, re] of [[["--nope"], /Unknown option --nope \(run node elect.js --help/], [["2027"], /Unexpected argument "2027"/], [["--from"], /--from needs a date/], [["--from", "2027-02-30"], /not a real date/], [["--from", "2027-05-01", "--to", "2027-04-01"], /before/], [["--from", "2020-01-01", "--to", "2040-01-01"], /span too long/], [["--tz", "Mars/Olympus"], /--tz/], [["--tz", "+15"], /--tz/],
+    [["--rules", "constructor"], /not one of/], [["--rules", "nothere.json"], /cannot read/], [["--set", "retro"], /not KEY=VALUE/], [["--set", "retro=maybe"], /retro takes/], [["--set", "retros=off"], /not a rule or a dial/], [["--set", "orbIn=99"], /0 to 15/], [["--set", "orbIn=1,orbin=2"], /more than once/], [["--set", "cazimi=17"], /on or off/], [["--set", "voidBy=moon"], /sign, orb, 30/], [["--set", "wakeFrom=20,wakeTo=9"], /later than/], [["--set", "__proto__=1"], /not a rule/],
+    [["--pool", "Moon,Pluto"], /"Pluto" is not a strip/], [["--min", "2"], /only applies to --find/], [["--asc-ruler"], /only applies to --find/], [["--find", "--min", "0"], /--min needs/], [["--find", "--top", "1.5"], /--top/], [["--find", "--asc", "Ophiuchus"], /not a sign/], [["--find", "--asc", "le"], /not a sign/], [["--find", "--moon-to", "Mars"], /--moon-to/], [["--find", "--lat", "70", "--asc-ruler"], /-66 to 66/], [["--find", "--lon", "east"], /--lon/],
+    [["--natal", "2000-01-01 12:00"], /--natal: needs 7 fields/], [["--natal", "2000-01-01 - +0 +0 51.5 0 female"], /needs a birth time/], [["--from", "2027-01-01", "--from", "2027-01-02"], /more than once/], [["--csv", "-", "--json", "-"], /only one/], [["--to", "2027-01-05", "--csv", file("no/such/dir.csv")], /cannot write/]]) {
+    const r = run(...args); ok(`refuses: ${args.join(" ").slice(0, 60)}`, r.code === 1 && !r.out && r.err.trim().split("\n").length === 1 && re.test(r.err) && !/\bat .*:\d+/.test(r.err), r.err || r.out.slice(0, 100)); }
+  fs.rmSync(tmp, { recursive: true, force: true }); group("4 the command");
+}
+
+/* ---------------- 5. purity, and the page ---------------- */
+{
+  const src = fs.readFileSync(path.join(__dirname, "core-elect.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  ok("engine: no console, process, DOM, clock or chance", !/\bconsole\b|\bprocess\b|\bdocument\b|localStorage|Date\.now|new Date\(\)|Math\.random/.test(src)); ok("engine: asks only for core-west.js and extras.js", [...src.matchAll(/require\(([^)]*)\)/g)].every((m) => ['"./core-west.js"', '"./extras.js"'].includes(m[1])));
+  const ctx = { Intl, Date, Math }; ctx.window = ctx; vm.createContext(ctx); for (const f of ["extras.js", "core-west.js", "core-elect.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f });
+  const P = ctx.SeidanElect, a = P.build({ sky: P.skyOf(A), from, to: from + 40 * DAY }), b = E.build({ sky, from, to: from + 40 * DAY }); ok("engine: loaded as a page would, it gives the same calendar", JSON.stringify(a.strips) === JSON.stringify(b.strips) && a.strips.Moon.length > 10);
+  const R = { ...E.DEFAULTS }; ok("command: turn() sets one key, or says why not", CLI.turn(R, "STATIONdays", "5", "--set") === null && R.stationDays === 5 && /takes a number/.test(CLI.turn(R, "stationDays", "many", "--set")));
+  group("5 purity and page loading");
+}
+
+const med = (l) => l.slice().sort((x, y) => x - y)[l.length >> 1], T = (s) => s < 100 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `${(s / 60).toFixed(1)} min`;
+console.log("\nHow far from Swiss Ephemeris (instants compared, median, worst):");
+for (const k of Object.keys(worst).sort((a, b) => a.split("|")[0].localeCompare(b.split("|")[0]) || E.STRIPS.indexOf(a.split("|")[1]) - E.STRIPS.indexOf(b.split("|")[1]))) { const w = worst[k], [kind, body] = k.split("|"); console.log(`  ${kind.padEnd(30)}${body.padEnd(10)}${String(w.n).padStart(4)}${T(med(w.list)).padStart(10)}${T(Math.max(...w.list)).padStart(10)}`); }
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exitCode = fail ? 1 : 0;
