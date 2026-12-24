@@ -39,6 +39,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
+| tests-golden.js, golden/ | The answer key: about forty invented charts, all four systems, with right answers worked out by outside programs, and the one command that checks seidan against them (golden/README.md explains it) | "the golden tests", "the answer key" |
 | review/ | The independent fresh-eyes harness (Python + pyswisseph); not part of the normal test run | "the review harness" |
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
@@ -105,11 +106,12 @@ node tests-site.js           # 582, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
+node tests-golden.js         # 56192, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
 ```
 
-Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. review/ needs pyswisseph and is not part of the normal run.
+Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. Run tests-golden.js after any change to an engine, libs.js or a vendored library. Its answers are made by the scripts in golden/tools; never type one in by hand or widen a tolerance to get a pass (golden/README.md says how to read a failure). review/ needs pyswisseph and is not part of the normal run.
 
 ### Architecture rules
 

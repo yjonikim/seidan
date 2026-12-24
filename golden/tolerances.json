@@ -1,0 +1,22 @@
+{
+"_about": [
+"How far seidan may sit from the reference before a check fails. Longitudes are in arcseconds, by the year of the moment computed; 'angle' is for sidereal time, and is multiplied by how fast the Ascendant or cusp is moving (large near the polar circles).",
+"1900 to 2050: never wider than the limits written in CLAUDE.md (planets about 18, Sun, Moon, angles and nodes 6 = 0.1 arcminute), and tighter wherever the library does better. One exception, the Moon after 2030: 13, because the two programs guess the Earth's future rotation (Delta-T) differently.",
+"Before 1900 CLAUDE.md gives a figure only for the Moon (up to 45 before 1800). The rest is the largest difference found on any day of the era against the JPL-based Swiss Ephemeris files, rounded up (every day from 1583 to 2050, measured 2026-12-24, astronomy-engine 2.1.19).",
+"The same measurement shows two of the written limits are a little optimistic: Venus reaches 20.6 near its inferior conjunctions (October 2026) and the Moon 57.8 in 1603. They are kept as limits here on purpose. A new chart that lands on such a moment will fail for that reason and no other: move it, or raise the question.",
+"Do not widen a number to make a failing chart pass. Find out why it fails first."
+],
+"longitude": [
+{"from": 1583, "to": 1699, "Sun": 4, "Moon": 45, "Mercury": 20, "Venus": 22, "Mars": 17, "Jupiter": 12, "Saturn": 14, "Uranus": 17, "Neptune": 22, "Pluto": 42, "angle": 2.5},
+{"from": 1700, "to": 1799, "Sun": 3, "Moon": 21, "Mercury": 16, "Venus": 26, "Mars": 17, "Jupiter": 11, "Saturn": 11, "Uranus": 11, "Neptune": 20, "Pluto": 68, "angle": 1},
+{"from": 1800, "to": 1899, "Sun": 3, "Moon": 10, "Mercury": 14, "Venus": 24, "Mars": 15, "Jupiter": 11, "Saturn": 13, "Uranus": 9, "Neptune": 20, "Pluto": 26, "angle": 0.7},
+{"from": 1900, "to": 2030, "Sun": 3, "Moon": 6, "Mercury": 13, "Venus": 18, "Mars": 13, "Jupiter": 11, "Saturn": 14, "Uranus": 13, "Neptune": 18, "Pluto": 5, "angle": 0.5},
+{"from": 2031, "to": 2049, "Sun": 3, "Moon": 13, "Mercury": 11, "Venus": 16, "Mars": 13, "Jupiter": 7, "Saturn": 9, "Uranus": 8, "Neptune": 8, "Pluto": 7, "angle": 0.5},
+{"from": 2050, "to": 2050, "Sun": 3, "Moon": 13, "Mercury": 11, "Venus": 16, "Mars": 13, "Jupiter": 7, "Saturn": 9, "Uranus": 8, "Neptune": 8, "Pluto": 7, "angle": 2.5}
+],
+"obliquity": 0.2,
+"ayanamsa": 0.4,
+"meanAyanamsa": 0.05,
+"node": 0.6,
+"star": 1.5
+}
