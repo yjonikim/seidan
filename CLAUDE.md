@@ -68,7 +68,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The website and the command line disagree on a star or a pillar, or a borrowed library needs updating: libs.js.
 - Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
 - The loud-days calendar: megacal.js only.
-- Da Liu Ren board: dlr.py only. It is Python and separate from everything else. Its day a whole day off, near the date line: `date_line_days` there.
+- Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
 - Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form.
 
 ## Part 2. For agents
@@ -125,7 +125,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
-- dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side. So it has its own copy of the date-line rule (`date_line_days`, the twin of `dateLineDays` in core-chinese.js): change both or neither.
+- dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
 - Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. Renaming a key loses users' saved data.
@@ -144,7 +144,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - After about 2100 the Moon, dashas and later the angles are indicative only (Delta-T guess); before 1800 the Moon drifts 15-45″.
 - BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
 - True solar time takes its date from the longitude, except beside the date line (Samoa, Tonga, Kiritimati, the Chathams, eastern Chukotka, the western Aleutians), where it takes the date the birth clock keeps. The test is an offset more than 20 hours from longitude / 15, in the clock offset and the standard offset alike: real date-line places are 20.5 to 26 hours off (Attu in summer time is the closest), all others about 4 at most. An offset in between belongs to some other zone (a birth typed in New York time for Seoul, a standard offset left at the +9 the site's form opened with until 2026-12-22) and leaves the date to the longitude. So do not date by the standard offset alone; callers of `trueSolarLocal` / `chineseTime` pass both offsets.
-- dlr.py goes by the same 20-hour rule with its one offset, which therefore has to be the one in force at the place. In a clock more than 20 hours away any place is read as a date-line place (Los Angeles typed in New Zealand summer time lands a day late; the JS side is saved by its standard offset); in a nearer clock a date-line place is dated by longitude (Samoa typed in UT, a day early, on the JS side too). At solar 23:00 dlr.py keeps the day, as BaZi does; `--day-boundary zishi` rolls it, as ZWDS does.
+- dlr.py has its own copy of that 20-hour rule (`date_line_days`, the twin of `dateLineDays`: change both or neither). It has only the one offset, which therefore has to be the one in force at the place. In a clock more than 20 hours away any place is read as a date-line place (Los Angeles typed in New Zealand summer time lands a day late; the JS side is saved by its standard offset); in a nearer clock a date-line place is dated by longitude (Samoa typed in UT, a day early, on the JS side too). At solar 23:00 dlr.py keeps the day, as BaZi does; `--day-boundary zishi` rolls it, as ZWDS does.
 - Inside the polar circles, on days without a sunrise or a sunset, there is no planetary hour: "unavailable", and Shadbala leaves Vara, Hora and Tribhaga at zero. A sunrise or sunset is looked for up to two days away.
 - Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Settled by the owner on 2026-12-20: keep that rule. chart.js prints the minute-exact start on a line under the luck pillars whenever the two differ.
 - Inside the polar circles Placidus is undefined; Porphyry cusps print instead (CLI, site, synastry, tree). megacal's `circ` layer is unavailable there.
