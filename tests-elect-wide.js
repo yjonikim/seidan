@@ -171,7 +171,7 @@ table("THE GAP between the library and Swiss Ephemeris, arcseconds: the most see
 if (tight) { console.log(`\nTHE ${tight} THAT USE MOST OF THEIR TOLERANCE`); for (const x of all.sort((a, b) => share(b) - share(a)).slice(0, tight)) console.log(`  ${Math.round(100 * share(x))}%  ${x.what}: ${apart(x.ref, x.mine, x.tol)}`); }
 
 /* The settings are written out in the fixture, so a new default does not fail this test. It would leave the new number unchecked, though. */
-const has = (k, v) => typeof v === "string" || k in { wakeFrom: 1, wakeTo: 1, clearH: 1, partH: 1, shadeInPool: 1 } || F.runs.some((r) => r.set[k] === v);
+const ofTheDay = new Set(E.RULES.filter((r) => r.of === "days").flatMap((r) => r.dials.map((d) => d.k))), has = (k, v) => typeof v === "string" || ofTheDay.has(k) || F.runs.some((r) => r.set[k] === v);
 for (const [name, set] of [["the defaults", E.DEFAULTS], ...Object.values(E.SETS).map((s) => [`the set ${s.name}`, s.set])]) for (const [k, v] of Object.entries(set)) if (!has(k, v)) console.log(`NOTE ${k}=${v}, now in ${name}, is not covered here: add it to RUNS in elect-wide/tools/make_fixture.py`);
 
 console.log(`\n${all.length} instants compared (${new Set(all.map((x) => `${x.body} ${x.ref}`)).size} different ones: an instant counts once for each kind of edge it decides). ${pass} checks passed, ${fail} failed.`);
