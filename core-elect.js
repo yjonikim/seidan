@@ -18,14 +18,20 @@
    two samples something happens; the instant is then solved on the ephemeris itself to well under a second.
    Turning points (stations, and the moment two bodies stop closing in) are solved first, so a planet that
    steps over a line and turns back the same day is not missed. What limits the result is the library's
-   positions, not the solving. Worst difference from Swiss Ephemeris over all of 2027 (tests-elect.js):
-     Moon               31 seconds, typically 6; the edges of a slow Moon 95 seconds; eclipses 7 seconds
-     Sun                30 seconds by sign and bounds, 4.5 minutes in aspects with Mars and Saturn
-     Mercury, Venus     4.5 minutes by sign, bounds, combustion and cazimi, 9 in aspects; stations 4
-     Mars, Jupiter      7 minutes; stations 2
-     Saturn             7 minutes in aspects and combustion; stations 14; where only his own slow motion
-                        counts (bounds, support from Jupiter) up to 55, because the library has him about
-                        10″ behind his place in 2025-2028. No other body is off by more than 8″ in 2027.
+   positions, not the solving. Verified against Swiss Ephemeris for 2026-2031, every edge (tests-elect-wide.js,
+   which prints the whole table; tests-elect.js asks 2027 again of a second reference). By strip:
+                        typically        at worst
+     Moon               7 seconds        1.5 minutes (the edges of a slow Moon; all others 44 seconds)
+     Sun                20 seconds       8 minutes
+     Mercury            40 seconds       15 minutes
+     Venus              40 seconds       24 minutes
+     Mars               40 seconds       37 minutes
+     Jupiter            1.3 minutes      56 minutes
+     Saturn             3 minutes        55 minutes
+     Natal strip        1 minute         1 hour 26 (Saturn on one point)
+   The worst are all slow edges: one body nearly standing still, so that a few arcseconds of position take many
+   minutes to cover. The library is within about 10″ of Swiss Ephemeris in those years, but for Venus in 2026
+   (21″). Other years use the same method and were not checked edge by edge.
 
    DEFINITIONS   Practice varies. The mainstream traditional choice is the default; the numbers, and the
    choices marked (option), are parameters.
@@ -73,6 +79,8 @@
                     benefic must be direct and not combust. (options: each of these)
    Waking hours     Clock hours at the chosen time zone, daylight saving included. Night is counted apart,
                     never struck. A calendar day the zone skipped whole (Samoa, 2011-12-30) is not a day here.
+                    A date it had twice (Kwajalein, 1969-09-30, 47 hours) is one long day with two sets of
+                    waking hours, one for each time round, and a night between them.
    Day letters      What each one means is written above days(). What the hour finder promises, and how it
                     treats a benefic that is itself struck, is written above find(). */
 (function () {
@@ -144,7 +152,7 @@ const RULES = [
   { k: "mSlow", of: "Moon", code: "L", on: "shade", name: "Slow Moon", dials: [num("mSlowSpeed", 11.5, 15, "° a day", "slower than")] },
   { k: "mEcl", of: "Moon and Sun", code: "E", on: "strike", name: "Near an eclipse", dials: [num("eclDays", 0.5, 14, " days", "either side"), yes("eclPen", "penumbral lunar eclipses count")] },
   { k: "nat", of: "natal points", code: "M", on: "strike", name: "Mars or Saturn hard on a natal point", dials: [num("natIn", 0, 15, "°", "orb while applying"), num("natOut", 0, 15, "°", "orb after it perfects")] },
-  { k: "hours", of: "days", plain: true, name: "Waking hours", dials: [num("wakeFrom", 0, 23, "", "from hour"), num("wakeTo", 1, 24, "", "to hour"), num("clearH", 1, 24, "", "clear hours that make a day open"), num("cutH", 0.5, 24, "", "struck waking hours that mark an open day as cut; 24 = never"), num("partH", 0.5, 24, "", "clear hours that make a part day"), yes("shadeInPool", "shaded time counts in the pool")] },
+  { k: "hours", of: "days", plain: true, name: "Waking hours", dials: [num("wakeFrom", 0, 23, "", "from hour"), num("wakeTo", 1, 24, "", "to hour"), num("clearH", 1, 24, "", "clear hours that make a day open"), num("cutH", 0.5, 24, "", "struck waking hours that mark an open or shaded day as cut; 24 = never"), num("partH", 0.5, 24, "", "clear hours that make a part day"), yes("shadeInPool", "shaded time counts in the pool; off: the pool, its letters and its counts are clear time alone")] },
 ];
 const CODE = { cazimi: "Z" }; for (const r of RULES) if (r.code) CODE[r.k] = r.code;
 
@@ -461,36 +469,50 @@ function zone(tz) {
   return { name, off, wall: (t) => new Date(t + off(t)), at };
 }
 
-/* One entry per local day: { date, start, end, wake: [from, to], strips }. A calendar day the zone skipped whole has
-   no entry. For each strip, and for the Pool, the milliseconds left (clear and shaded, awake and overnight), the
-   waking ones struck, whether a benefic supports it, and one letter:
+/* the waking hours of a local day, in pieces [from, to]: one piece, or two on a date the zone had twice. There the clocks
+   go back by about a day, so the second round is found by its own offset, not by the clock alone */
+function waking(z, [y, m, d], start, end, R) {
+  const hours = [R.wakeFrom, R.wakeTo]; if (end - start < 1.5 * DAY) return [hours.map((h) => z.at(y, m, d, h))];
+  const first = z.off(start); let a = start, b = end - 1; while (b - a > 1) { const c = Math.floor((a + b) / 2); if (z.off(c) === first) a = c; else b = c; }
+  return [[start, b, first], [b, end, z.off(b)]].map(([from, to, off]) => hours.map((h) => Math.min(to, Math.max(from, Date.UTC(y, m - 1, d) + h * HOUR - off)))).filter(([p, q]) => q > p);
+}
+/* One entry per local day: { date, start, end, wake: [from, to], wakes, strips }. A calendar day the zone skipped whole has
+   no entry. wakes: the waking hours in pieces (see waking); wake is the first of them, on nearly every day the only one.
+   For each strip, and for the Pool: the milliseconds clear and shaded (awake and overnight), the waking ones struck, whether
+   a benefic supports it in waking hours, whether it is cut, and one letter:
      .  open: clearH waking hours or more left    /  open but cut: as many left, yet cutH or more are struck
-     a small letter: open, but more than half of what is left is shaded (some may be struck too)
+     a small letter: open, but more than half of what is left is shaded; on the Pool s, or % when it is cut as well
      P  part of the day only    N  only overnight    Z  a cazimi that nothing else strikes falls in its waking hours
-     any other capital: too little left; the rule that strikes most of it (for the Pool just - and s) */
+     any other capital: too little left; the rule that strikes most of it (for the Pool just -)
+   LEFT is clear and shaded time together. On the Pool with shadeInPool off it is clear time alone: shaded time is no pool
+   then, so it is lost like struck time, there is no s and no %, and cutH counts struck and shaded hours. That way the
+   letters, what is counted from them, pieces() and find() say the same under both settings. The strips' own rows do not
+   change with it: they say how each body stands, not what counts.
+   cut: an open day, shaded or not, with cutH waking hours or more lost. A strip's small letter has no second form for it. */
 function days(res, z, pool) {
   const R = res.rules, out = [], T = {}, lists = { ...res.strips, Pool: pool.flatMap((s) => res.strips[s] || []) }, seen = {};
   for (const s in lists) T[s] = tiers(lists[s], res.from, res.to);
-  const need = Math.min(R.clearH, R.wakeTo - R.wakeFrom) * HOUR, part = R.partH * HOUR;
+  const need = Math.min(R.clearH, R.wakeTo - R.wakeFrom) * HOUR, part = R.partH * HOUR, hole = R.cutH < 24 ? R.cutH * HOUR : Infinity;
   const w = z.wall(res.from); let ymd = [w.getUTCFullYear(), w.getUTCMonth() + 1, w.getUTCDate()];
   for (;;) {
     const [y, m, d] = ymd, start = z.at(y, m, d), end = z.at(y, m, d + 1), n = new Date(Date.UTC(y, m - 1, d + 1)); if (start >= res.to) return out;
-    ymd = [n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate()]; if (end <= start) continue;
-    const wake = [z.at(y, m, d, R.wakeFrom), z.at(y, m, d, R.wakeTo)], day = { date: new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10), start, end, wake, strips: {} };
+    const wakes = end > start ? waking(z, ymd, start, end, R) : null; ymd = [n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate()]; if (!wakes) continue;
+    const day = { date: new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10), start, end, wake: wakes[0], wakes, strips: {} };
+    const up = (a, b) => wakes.reduce((t, [p, q]) => t + overlap(a, b, p, q), 0), long = up(start, end);
     for (const s in lists) {
-      const h = { clear: 0, shaded: 0, clearNight: 0, shadedNight: 0 }, free = []; let i = seen[s] || 0;
+      const pooled = s === "Pool", counts = !pooled || R.shadeInPool, h = { clear: 0, shaded: 0, clearNight: 0, shadedNight: 0 }, free = []; let i = seen[s] || 0;
       while (i < T[s].length && T[s][i].end <= start) i++;
       seen[s] = i;
       for (; i < T[s].length && T[s][i].start < end; i++) { const x = T[s][i]; if (x.tier === 2) continue;
-        const up = overlap(x.start, x.end, ...wake), night = overlap(x.start, x.end, start, end) - up; free.push(x);
-        if (x.tier) { h.shaded += up; h.shadedNight += night; } else { h.clear += up; h.clearNight += night; } }
-      const today = lists[s].filter((x) => x.end > start && x.start < end), left = h.clear + h.shaded;
-      const most = (kind) => { const sum = {}; for (const x of today) if (x.kind === kind) sum[x.code] = (sum[x.code] || 0) + overlap(x.start, x.end, ...wake); return Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; };
-      const during = (rule, a, b) => today.some((x) => x.rule === rule && x.kind === "good" && free.some((f) => overlap(Math.max(f.start, a), Math.min(f.end, b), x.start, x.end) > 0));
-      const struck = wake[1] - wake[0] - left, open = struck >= R.cutH * HOUR ? "/" : ".";
-      const code = s !== "Pool" && during("cazimi", ...wake) ? "Z" : left >= need ? (h.shaded <= left / 2 ? open : s === "Pool" ? "s" : most("shade").toLowerCase()) : left >= part ? "P"
-        : h.clearNight + h.shadedNight >= part ? "N" : s === "Pool" ? "-" : most("strike") || "N";
-      day.strips[s] = { code, ...h, struck, supported: during("sup", start, end) };
+        const awakeToo = up(x.start, x.end), night = overlap(x.start, x.end, start, end) - awakeToo; if (!x.tier || counts) free.push(x);
+        if (x.tier) { h.shaded += awakeToo; h.shadedNight += night; } else { h.clear += awakeToo; h.clearNight += night; } }
+      const today = lists[s].filter((x) => x.end > start && x.start < end), left = h.clear + (counts ? h.shaded : 0), night = h.clearNight + (counts ? h.shadedNight : 0);
+      const most = (kind) => { const sum = {}; for (const x of today) if (x.kind === kind) sum[x.code] = (sum[x.code] || 0) + up(x.start, x.end); return Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; };
+      const during = (rule) => today.some((x) => x.rule === rule && x.kind === "good" && free.some((f) => up(Math.max(f.start, x.start), Math.min(f.end, x.end)) > 0));
+      const wide = left >= need, cut = wide && long - left >= hole, dim = counts && h.shaded > left / 2;
+      const code = !pooled && during("cazimi") ? "Z" : wide ? (!dim ? (cut ? "/" : ".") : !pooled ? most("shade").toLowerCase() : cut ? "%" : "s") : left >= part ? "P"
+        : night >= part ? "N" : pooled ? "-" : most("strike") || "N";
+      day.strips[s] = { code, ...h, struck: long - h.clear - h.shaded, cut: cut && code !== "Z", supported: during("sup") };
     }
     out.push(day);
   }
@@ -498,10 +520,10 @@ function days(res, z, pool) {
 /* the day numbers before a date in its month, for the columns of a calendar: without one the zone skipped */
 const daysBefore = (z, date) => { const [y, m, d] = date.split("-").map(Number), L = []; for (let k = 1; k < d; k++) if (z.at(y, m, k + 1) > z.at(y, m, k)) L.push(k); return L; };
 /* how much of [a, b] falls in waking hours, and the longest unbroken piece of that (two days with no night between them are one piece) */
-const awake = (dayList, a, b) => dayList.reduce((s, d) => s + (d.end > a && d.start < b ? overlap(a, b, ...d.wake) : 0), 0);
+const awake = (dayList, a, b) => dayList.reduce((s, d) => s + (d.end > a && d.start < b ? d.wakes.reduce((t, [p, q]) => t + overlap(a, b, p, q), 0) : 0), 0);
 function awakePiece(dayList, a, b) {
   let best = 0, from = null, to = null;
-  for (const { wake: [x, y] } of dayList) { if (x === to) to = y; else { from = x; to = y; } best = Math.max(best, overlap(a, b, from, to)); }
+  for (const d of dayList) for (const [x, y] of d.wakes) { if (x === to) to = y; else { from = x; to = y; } best = Math.max(best, overlap(a, b, from, to)); }
   return best;
 }
 
@@ -571,6 +593,12 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb
 const pad = (n) => String(n).padStart(2, "0"), early = (t) => Math.floor(t / MINUTE) * MINUTE, late = (t) => Math.ceil(t / MINUTE) * MINUTE;
 const clock = (z, t) => { const d = z.wall(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }, wday = (z, t) => WD[z.wall(t).getUTCDay()];
 const stamp = (z, t) => { const d = z.wall(t); return `${wday(z, t)} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} ${clock(z, t)}`; };
+/* the same with the year in it: "Sat Jan 1 2028 00:00"; and only when that is not the year of another moment */
+const yearOf = (z, t) => z.wall(t).getUTCFullYear(), dated = (z, t) => { const s = stamp(z, t); return `${s.slice(0, -6)} ${yearOf(z, t)}${s.slice(-6)}`; }, stampBy = (z, t, by) => (yearOf(z, t) === yearOf(z, by) ? stamp : dated)(z, t);
+/* "Wed May 12 10:31 to 13:02", or with the second day too. With years when asked for, and always when it begins in one year and ends in another */
+function fromTo(z, s, e, years) {
+  const day = (t) => (years || yearOf(z, s) !== yearOf(z, e) ? dated : stamp)(z, t).slice(0, -6); return `${day(s)} ${clock(z, s)} to ${day(s) === day(e) ? "" : day(e) + " "}${clock(z, e)}`;
+}
 /* what the rules hold against the benefic of an entry of the Moon's road, from moment a to the exact aspect: the strikes, or
    when there are none the shades. In words: ", but Jupiter is retrograde", ", but Venus is shaded: in fall (Virgo) until Tue 09:12" */
 const against = (x, a) => { const all = (x.marks || []).filter((y) => y.end > a), hard = all.filter((y) => y.kind === "strike"); return hard.length ? hard : all; };
@@ -589,16 +617,19 @@ function moonLine(res, z, a, b) {
 }
 /* how a window of find() or pieces() hangs together with the time around it: no line when nothing touches it, else e.g.
    "continues shaded until Tue Sep 28 21:14", "follows clear time from Mon Sep 27 10:28". Two parts are named, more are
-   summed up after the first ("then clear and shaded by turns until ..."); the last time is always where the stretch ends */
+   summed up after the first ("then clear and shaded by turns until ..."); the last time is always where the stretch ends.
+   A time in another year than the window's own start carries its year */
 const tierWord = (x) => x.tier ? "shaded" : "clear";
 function joins(z, w) {
   const few = (list, say, link) => (list.length > 2 ? [say(tierWord(list[0]), list[0]), say("clear and shaded by turns", list[list.length - 1])] : list.map((x) => say(tierWord(x), x))).join(link), L = [];
-  const until = (list) => few(list, (word, x) => `${word} until ${stamp(z, early(x.end))}`, ", then ");
+  const until = (list) => few(list, (word, x) => `${word} until ${stampBy(z, early(x.end), w.start)}`, ", then ");
   if (w.parts.length > 1) L.push(until(w.parts));
-  if (w.before.length) L.push("follows " + few(w.before.slice().reverse(), (word, x) => `${word.includes(" ") ? `time ${word}` : `${word} time`} from ${stamp(z, late(x.start))}`, ", and before that "));
+  if (w.before.length) L.push("follows " + few(w.before.slice().reverse(), (word, x) => `${word.includes(" ") ? `time ${word}` : `${word} time`} from ${stampBy(z, late(x.start), w.start)}`, ", and before that "));
   if (w.after.length) L.push("continues " + until(w.after));
   return L;
 }
+/* where a window, or the stretch it is part of, is cut off by the range and not by the sky: it was open before, or goes on. No line otherwise */
+const beyond = (res, w) => [...([...w.before, w][0].start <= res.from ? ["already open before these dates begin"] : []), ...([w, ...w.after].pop().end >= res.to ? ["still open when these dates end"] : [])];
 /* "clear", "shaded", or "partly shaded" for a window of several parts */
 const tierName = (w) => w.parts.length > 1 ? "partly shaded" : tierWord(w);
 
@@ -610,6 +641,6 @@ function natalPoints(A, person) {
 }
 
 const API = { STRIPS, PLANETS, MALEFICS, BENEFICS, ASPECT, PURPOSES, STARS, DEFAULTS, SETS, RULES, CODE, PAD,
-  skyOf, tableOf, skyOfTable, build, tiers, poolTiers, pieces, zone, days, daysBefore, awake, awakePiece, find, risingSigns, risingLon, natalPoints, overlap, clock, wday, stamp, moonLine, joins, tierName };
+  skyOf, tableOf, skyOfTable, build, tiers, poolTiers, pieces, zone, days, daysBefore, awake, awakePiece, find, risingSigns, risingLon, natalPoints, overlap, clock, wday, stamp, stampBy, fromTo, moonLine, joins, beyond, tierName };
 if (IS_NODE) module.exports = API; else window.SeidanElect = API;
 })();

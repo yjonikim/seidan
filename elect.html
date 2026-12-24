@@ -7,9 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* the palette, fonts and plain square boxes of index.html; the strips keep the look of the strike calendar */
+/* the palette, fonts and plain square boxes of index.html; the strips keep the look of the strike calendar. The grey is a
+   shade darker than there: 5:1 on the paper, because it carries small print here */
 :root{
-  --paper:#F2F1EC;--ink:#1E2438;--ink-faded:#6B7080;--seal:#A63A2E;--thread:#8C7A45;--rule:#C9C7BE;
+  --paper:#F2F1EC;--ink:#1E2438;--ink-faded:#626777;--seal:#A63A2E;--thread:#8C7A45;--rule:#C9C7BE;
   --pool:#2F6F5E;--pool-bg:#CDE3D8;
   --f-gray:#C6C5BE;--f-amber:#EBD09A;--f-red:#E8B9B0;--f-violet:#D2CCE6;
   --mono:ui-monospace,Menlo,Consolas,monospace;
@@ -37,7 +38,10 @@ input,select{font:inherit;font-size:.95rem;color:var(--ink);background:transpare
 input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--ink);flex:none}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 button{font:inherit;font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--ink);padding:.35rem .8rem;cursor:pointer;border-radius:0}
-button:hover{background:var(--ink);color:var(--paper)}
+/* a day's cell keeps its colours and its corner under the pointer: after a tap the hover stays on it */
+button:hover:where(:not(.dc,:disabled)){background:var(--ink);color:var(--paper)}
+button:disabled{border-color:var(--rule);color:var(--ink-faded);background:none;cursor:default}
+::placeholder{color:var(--ink-faded);opacity:1}
 button.seal{border-color:var(--seal);color:var(--seal)}
 button.seal:hover{background:var(--seal);color:var(--paper)}
 .note{font-size:.85rem;color:var(--ink-faded)}
@@ -46,7 +50,7 @@ button.seal:hover{background:var(--seal);color:var(--paper)}
 .bar-row{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:end}
 .bar-row>div{min-width:0}
 .bar-row label{display:block;margin-bottom:.15rem}
-.step{display:flex;gap:.3rem;align-items:end}
+.step{display:flex;flex-wrap:wrap;gap:.3rem;align-items:end}
 .step button{padding:.15rem .55rem}
 #year{width:4.6rem;text-align:center}
 #tz{width:13rem}
@@ -56,13 +60,18 @@ button.seal:hover{background:var(--seal);color:var(--paper)}
 .pre{padding:.2rem .7rem;font-size:.85rem;border-color:var(--rule)}
 .pre[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .cap{font-size:.78rem;color:var(--ink-faded);margin-right:.2rem}
+[aria-invalid="true"]{border-bottom:2px solid var(--seal)}
+#viewNote,.moved{border:1px solid var(--thread);padding:.4rem .6rem;margin:.6rem 0 0;color:var(--ink)}
+#viewNote .pre,.moved .pre{display:block;margin-top:.35rem;border-color:var(--ink)}
+#viewErr{margin:.6rem 0 0}
 
 /* rules */
 .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:-.3rem 0 .6rem}
-.chip{font-size:.78rem;padding:.05rem .5rem;border:1px solid var(--rule);color:var(--ink);display:inline-flex;align-items:center;gap:.35rem}
-.chip button{border:none;padding:0 .15rem;font-size:.95rem;line-height:1;color:var(--ink-faded)}
+.chip{font-size:.78rem;padding:0 .5rem;border:1px solid var(--rule);color:var(--ink);display:inline-flex;align-items:center;gap:.1rem;min-height:26px;max-width:100%}
+.chip:has(button){padding-right:0}
+.chip button{border:none;padding:0;width:30px;min-height:26px;flex:none;font-size:1rem;line-height:1;color:var(--ink-faded)}
 .chip button:hover{background:none;color:var(--seal)}
-.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:0 1.5rem}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:0 1.5rem}
 .rule{padding:.4rem 0;border-bottom:1px solid var(--rule);min-width:0}
 .rule .top{display:flex;gap:.5rem;align-items:flex-start}
 .rule .top input{margin-top:.25rem}
@@ -71,18 +80,20 @@ button.seal:hover{background:var(--seal);color:var(--paper)}
 .rule .rl{flex:1;font-size:.92rem;color:var(--ink);min-width:0}
 .rule .rl small{display:block;color:var(--ink-faded);font-size:.78rem;line-height:1.35}
 .rule.off .rl,.rule.off .lt{color:var(--ink-faded)}
-.adj{border:none;padding:.1rem .2rem;font-size:.8rem;color:var(--seal);white-space:nowrap}
+.adj{border:none;padding:.1rem .2rem;min-height:26px;font-size:.8rem;color:var(--seal);white-space:nowrap}
 .adj:hover{background:none;text-decoration:underline;color:var(--seal)}
 .adv{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.4rem 0 .2rem 1.5rem}
 .adv[hidden]{display:none}
-.fld{display:inline-flex;flex-wrap:wrap;gap:.3rem;align-items:baseline;font-size:.82rem;color:var(--ink-faded)}
+.fld{display:inline-flex;flex-wrap:wrap;gap:.3rem;align-items:baseline;font-size:.82rem;color:var(--ink-faded);min-width:0;max-width:100%}
 .fld input[type=number]{width:3.6rem;text-align:right}
-.fld.tick{color:var(--ink);align-items:center}
+.fld.tick{color:var(--ink);align-items:flex-start;flex-wrap:nowrap}
+.fld.tick input{margin-top:.2rem}
 .nw{white-space:nowrap;color:var(--ink)}
 
 /* summary, months at a glance, legend */
 #status{font-size:.85rem;color:var(--ink-faded);margin:.2rem 0 .6rem;min-height:1.4em}
 #status.busy{color:var(--seal);font-weight:700}
+#status.bad{border:1px solid var(--seal);color:var(--seal);padding:.6rem .8rem}
 body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .sum{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;align-items:baseline;margin-bottom:.5rem}
 .sum b{font-size:1.7rem;font-weight:700;line-height:1.1}
@@ -92,25 +103,27 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .mb{display:flex;flex-direction:column;align-items:center;text-decoration:none;border:1px solid var(--rule);padding:.2rem 0 0;font-size:.72rem;color:var(--ink-faded);min-width:0}
 .mb b{font-size:1.05rem;color:var(--ink);line-height:1.2}
 .mb{overflow:hidden}
-.mb small{font-size:.6rem;line-height:1.2;white-space:nowrap}
+.mb small{font-size:11px;line-height:1.2;white-space:nowrap;letter-spacing:-.02em}
 .lgbox{margin:0 0 .8rem}
 .mbar{display:flex;width:100%;height:6px;border-top:1px solid var(--rule);margin-top:.15rem}
 .mbar i{display:block;height:100%}
-.mo1{background:var(--pool)}.mo4{background:repeating-linear-gradient(90deg,var(--pool) 0 2px,var(--paper) 2px 4px)}.mo2{background:var(--pool-bg)}.mo3{background-image:var(--hatch)}
+.mo1{background:var(--pool)}.mo4{background:repeating-linear-gradient(90deg,var(--pool) 0 2px,var(--paper) 2px 4px)}.mo2{background:var(--pool-bg)}.mo5{background:repeating-linear-gradient(90deg,var(--pool-bg) 0 2px,var(--ink-faded) 2px 3px)}.mo3{background-image:var(--hatch)}
 @media (max-width:520px){.jump{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:359px){.jump{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lg{display:flex;flex-wrap:wrap;gap:.25rem .9rem;font-size:.78rem;color:var(--ink-faded);margin-bottom:.3rem}
 .lg span{display:inline-flex;align-items:center;gap:.35rem}
 .lg.letters span{display:block}
 .lg b{font-family:var(--mono);color:var(--ink)}
 
-/* the strips */
-.sw,.cell{font:500 11px/1 var(--mono);display:flex;align-items:center;justify-content:center;border:1px solid transparent;color:var(--ink-faded);background:none;position:relative;border-radius:0}
+/* the strips. dc: a day's cell on any row */
+.sw,.dc{font:500 11px/1 var(--mono);display:flex;align-items:center;justify-content:center;border:1px solid transparent;color:var(--ink-faded);background:none;position:relative;border-radius:0}
 .sw{width:19px;height:19px;flex:none;font-style:normal}
 .sw.wide{width:60px;height:8px;border:none}
 .sw.wide .bar{height:8px}
-.cell{height:27px;width:100%;padding:0 0 7px;cursor:pointer;min-width:0}
-.cell:hover{background:none;color:inherit;box-shadow:0 0 0 1px var(--ink)}
-.cell.sel{box-shadow:0 0 0 2px var(--seal);z-index:1}
+.dc{height:27px;width:100%;padding:0 0 7px;cursor:pointer;min-width:0}
+.dc:hover{box-shadow:0 0 0 1px var(--ink)}
+.dc.sel{box-shadow:0 0 0 2px var(--seal);z-index:1}
+.dc:focus-visible{outline:3px solid var(--ink);outline-offset:0;z-index:1}
 .bar{position:absolute;left:-1px;right:-1px;bottom:-1px;height:6px;--b0:var(--paper);--b2:var(--ink);background-image:var(--g),var(--hatch);border-top:1px solid var(--rule);pointer-events:none}
 .bar.none{background:none}
 .st{color:var(--ink);font-weight:700}
@@ -129,18 +142,20 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .mo{border:1px solid var(--rule);padding:.7rem .8rem;margin-bottom:.9rem;scroll-margin-top:.4rem}
 .mh{display:flex;justify-content:space-between;align-items:baseline;gap:.2rem 1rem;flex-wrap:wrap;margin-bottom:.4rem}
 .mh span{font-size:.8rem;color:var(--ink-faded)}
-.scroll{overflow-x:auto;padding:3px 3px 3px 0;margin:-3px -3px -3px 0}
+.scroll{overflow-x:auto;padding:3px 3px 3px 0;margin:-3px -3px -3px 0;scroll-padding:0 6px 0 4.4rem}
 .grid{min-width:39rem;display:flex;flex-direction:column;gap:2px}
 .row{display:grid;grid-template-columns:3.9rem repeat(31,minmax(0,1fr));gap:2px;align-items:center}
+/* fingers: cells at least 24 px wide, and the month slides sideways under its row names */
+@media (max-width:640px),(pointer:coarse){.grid{min-width:55.5rem}}
 .lab{font-size:.76rem;color:var(--ink-faded);position:sticky;left:0;background:var(--paper);z-index:2;align-self:stretch;display:flex;align-items:center;gap:.1rem}
 .lab abbr{text-decoration:none;color:var(--pool);font-weight:700}
 .row.pool .lab{color:var(--ink);font-weight:700}
 .row.pool{margin-top:2px;padding-top:2px;border-top:1px solid var(--rule)}
-.dn{font:400 9.5px/1.15 var(--mono);color:var(--ink-faded);text-align:center}
+.dn{font:400 11px/1.15 var(--mono);color:var(--ink-faded);text-align:center}
 .dn.we{color:var(--ink);font-weight:700}
 .dn.today{outline:1px solid var(--seal);color:var(--seal)}
 .win{font-size:.8rem;color:var(--ink-faded);margin-top:.45rem}
-.lnk{border:none;padding:0;font-size:inherit;color:var(--ink);text-align:left;text-decoration:underline;text-decoration-color:var(--rule);display:block}
+.lnk{border:none;padding:.15rem 0;font-size:inherit;color:var(--ink);text-align:left;text-decoration:underline;text-decoration-color:var(--rule);display:block}
 .lnk:hover{background:none;color:var(--seal)}
 
 /* one day */
@@ -148,7 +163,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .dh h3{font-size:1.05rem;font-weight:700;color:var(--ink);margin:0}
 .dnav{display:flex;gap:.3rem}
-.dnav button{padding:.05rem .55rem}
+.dnav button{padding:.05rem .55rem;min-width:30px;min-height:28px}
 .verdict{font-size:.88rem;margin:.3rem 0 .5rem}
 .tls{display:flex;flex-direction:column;gap:3px;margin-bottom:.6rem}
 .tr{display:grid;grid-template-columns:3.9rem minmax(0,1fr);gap:.4rem;align-items:center;font-size:.76rem;color:var(--ink-faded)}
@@ -162,7 +177,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .tl .nt,.ntk{background-image:radial-gradient(var(--thread) 1px,transparent 1.2px);background-size:4px 4px;border-right:1px dashed var(--thread);border-left:1px dashed var(--thread)}
 .ntk{display:inline-block;width:18px;height:10px;vertical-align:-1px}
 .ax{position:relative;height:1em}
-.ax i{position:absolute;transform:translateX(-50%);font-style:normal;font-family:var(--mono);font-size:10px}
+.ax i{position:absolute;transform:translateX(-50%);font-style:normal;font-family:var(--mono);font-size:11px}
 .ax i:first-child{transform:none}.ax i:last-child{transform:translateX(-100%)}
 .tr.key div{font-size:.74rem;line-height:1.4}
 .why h4{font-size:.9rem;margin-top:.5rem}
@@ -194,6 +209,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .fw b{display:block;font-weight:700}
 .fw small{display:block;color:var(--ink-faded);font-size:.8rem}
 #fMore{margin-top:.6rem}
+#fOut.old{opacity:.55}
 footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-size:.75rem;color:var(--ink-faded)}
 @media (max-width:480px){
   body{padding:.7rem}
@@ -216,7 +232,8 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
   <summary>What am I looking at?</summary>
   <p class="note">A year for choosing when to begin something, by elimination. Each row is one body. Time that breaks one of your rules is struck out, doubtful time is shaded, and what is left on the rows you count is the pool: the hours still worth searching. Each little cell is one day, and the strip under it shows that day from midnight to midnight, so a change at four in the afternoon looks like a change at four in the afternoon. Tap any day for the exact clock times and the reason for each.</p>
   <p class="note">The rules are your own standards, not ours: every switch, orb and number can be changed, and saved as your own set. The page does not choose an election and knows nothing about the matter in hand.</p>
-  <p class="note">Limits: every edge is solved to the second, but only as exactly as the planet positions allow. The Moon's edges are good to about half a minute, the faster planets to a few minutes. Edges that depend on a slow planet's own motion, Saturn above all, can be off by up to about an hour. Checked against Swiss Ephemeris for 2027; other years use the same method but were not checked edge by edge. Everything is worked out in this browser, and nothing you type leaves it.</p>
+  <p class="note">Limits: every edge is solved to the second, but only as exactly as the planet positions allow. Verified against Swiss Ephemeris for 2026–2031, edge by edge. Typically an edge is off by 7 seconds for the Moon, 20 seconds for the Sun, 40 seconds for Mercury, Venus and Mars, a minute and a half for Jupiter and 3 minutes for Saturn. Where a planet hardly moves, at a station above all, the same small error in its place takes far longer to cover: at worst it was 56 minutes for Jupiter, 55 for Saturn, 37 for Mars, 24 for Venus, 15 for Mercury, 8 for the Sun and one and a half for the Moon (with a natal chart, up to an hour and a half when Saturn turns on one of its points). Other years use the same method but were not checked edge by edge.</p>
+  <p class="note">Everything is worked out in this browser, and nothing you type leaves it.</p>
 </details>
 
 <fieldset>
@@ -237,13 +254,15 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
     <label><input type="checkbox" id="custom"> Other dates than a whole year</label>
     <button type="button" class="pre" id="todayBtn">Go to today</button>
   </div>
+  <p class="err" id="viewErr" hidden></p>
+  <p class="note" id="viewNote" hidden></p>
   <h3>The pool: which rows must be free</h3>
   <div class="inline" style="margin-top:0"><span class="cap">For</span><span id="purposes" class="inline" style="margin:0;gap:.3rem"></span></div>
-  <div class="inline picks" id="poolChk" aria-label="Rows that count in the pool"></div>
+  <div class="inline picks" id="poolChk" role="group" aria-label="Rows that count in the pool"></div>
   <div class="inline"><label><input type="checkbox" id="shadeInPool"> Shaded time still counts as pool</label></div>
 </fieldset>
 
-<div class="chips" id="chips" aria-label="Rules switched on"></div>
+<div class="chips" id="chips" role="group" aria-label="Rules switched on" tabindex="-1"></div>
 <details class="box" data-fold="rules">
   <summary>Rules: your standards</summary>
   <p class="note">Tick a rule and it is applied the usual way. <b>Adjust</b> opens its numbers: orbs, how many days, and whether it strikes or only shades.</p>
@@ -266,14 +285,15 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
     <div><label for="fMin">Shortest length, in waking hours in one piece</label><input id="fMin" type="number" min="0.1" max="1000" step="0.5" inputmode="decimal"></div>
     <div><label for="fMoon">Moon's next aspect is a conjunction, sextile or trine with</label><select id="fMoon"><option value="">no matter</option><option value="benefic">Venus or Jupiter</option><option value="Venus">Venus</option><option value="Jupiter">Jupiter</option></select></div>
     <div class="wide"><label class="tick"><input type="checkbox" id="fStruck"> Also when that benefic is itself struck (retrograde, combust and so on)</label></div>
-    <div class="wide"><label>Rows that must not be struck</label><div class="picks" id="fPool"></div></div>
-    <div class="wide"><label>Rising sign (none ticked = any)</label><div class="picks" id="fAsc"></div></div>
+    <div class="wide"><div class="cap">Rows that must not be struck <button type="button" class="adj" id="fSame" hidden>Same as the pool</button></div><div class="picks" id="fPool" role="group" aria-label="Rows that must not be struck"></div></div>
+    <div class="wide"><div class="cap">Rising sign (none ticked = any)</div><div class="picks" id="fAsc" role="group" aria-label="Rising sign"></div></div>
     <div class="wide"><label class="tick"><input type="checkbox" id="fRuler"> The ruler of the rising sign is not struck either</label></div>
     <div><label for="lat">Latitude (° north), for rising signs</label><input id="lat" type="number" step="0.0001" min="-66" max="66" inputmode="decimal" placeholder="not set"></div>
     <div><label for="lon">Longitude (° east)</label><input id="lon" type="number" step="0.0001" min="-180" max="180" inputmode="decimal" placeholder="not set"></div>
   </div>
   <p class="note" id="placeNote" style="margin-top:.4rem"></p>
   <div class="btnrow"><button type="button" id="fGo" class="seal">Find windows</button></div>
+  <p class="err" id="fOld" hidden>The rules, the zone or the dates have changed since this search. Press Find windows to search again.</p>
   <div id="fOut" aria-live="polite"></div>
 </details>
 
@@ -299,21 +319,22 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
 <p id="status" role="status" aria-live="polite">Working…</p>
 <div class="sum" id="sum"></div>
 <nav class="jump" id="jump" aria-label="Months"></nav>
-<details class="sub lgbox" data-fold="legend" open><summary>How to read the strips</summary><div id="legend"></div></details>
+<details class="sub lgbox" id="legendBox" data-fold="legend" open><summary>How to read the strips</summary><div id="legend"></div></details>
 <div id="cal"></div>
 <div id="detail" hidden aria-live="polite"></div>
 
 <div class="btnrow">
-  <button type="button" id="csvBtn" title="Every struck, shaded and marked stretch of the dates shown, one row each">Download CSV</button>
-  <button type="button" id="icsBtn" title="The pool's windows of an hour or more, for a phone or desktop calendar">Download pool windows (.ics)</button>
+  <button type="button" id="csvBtn" disabled title="Every struck, shaded and marked stretch of the dates shown, one row each">Download CSV</button>
+  <button type="button" id="icsBtn" disabled title="The pool's windows of an hour or more, for a phone or desktop calendar">Download pool windows (.ics)</button>
 </div>
+<p class="note" id="fileNote" role="status"></p>
 
 <footer>Engine: core-elect.js on astronomy-engine. Geocentric, tropical, by longitude. All calculation runs in your browser; rules, saved sets and the optional chart live in this device's localStorage only.</footer>
 
 <script src="astronomy.browser.min.js?v=2.1.19"></script>
 <script src="extras.js?v=12"></script>
 <script src="core-west.js?v=2"></script>
-<script src="core-elect.js?v=2"></script>
-<script src="elect-app.js?v=2"></script>
+<script src="core-elect.js?v=3"></script>
+<script src="elect-app.js?v=3"></script>
 </body>
 </html>

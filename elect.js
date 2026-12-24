@@ -34,10 +34,15 @@
    OUTPUT  text           per month: hours left on each strip, one letter per day, and the three longest windows of
                           the pool. Windows are printed rounded inward to the minute, so they are never too long.
                           A dot is an open day (clearH waking hours or more left). A slash is one with a hole in it:
-                          as many hours left, but cutH waking hours or more struck. Z needs some of the cazimi in
-                          waking hours. A day the zone skipped (Samoa, 2011-12-30) has no column. An aspect that
-                          never became exact is not "separating": the words are "moving away from ... without
-                          reaching it". The other letters are explained under the calendar.
+                          as many hours left, but cutH waking hours or more struck. On the POOL row s is an open day
+                          that is mostly shaded, and % one that is cut as well. Z and + need some of the cazimi, or of
+                          the support, in waking hours. With --set shadeInPool=off shaded time is no pool: the POOL
+                          row, the day counts and the windows then go by clear time alone, and s and % do not occur.
+                          A day the zone skipped (Samoa, 2011-12-30) has no column; a date it had twice (Kwajalein,
+                          1969-09-30) has one, with the waking hours of both rounds. A window that crosses into
+                          another year names the years. An aspect that never became exact is not "separating": the
+                          words are "moving away from ... without reaching it". The other letters are explained
+                          under the calendar.
            --csv FILE     every stretch as a row. --json FILE: the same, plus the day letters, the exact events and
                           the raw measurements (positions and speeds) from which a page can redo every rule with
                           its own dials (skyOfTable and build in core-elect.js). FILE may be - for the screen.
@@ -55,7 +60,8 @@
            least --min), then the most waking time. A struck or shaded benefic is named as such on the Moon's line.
            Where unstruck time turns from clear to shaded it is listed as two windows, so that the clear part keeps
            its place at the top, and each says how it goes on ("continues shaded until ..."). Parts too short alone
-           are listed together, as partly shaded, if they are long enough together.
+           are listed together, as partly shaded, if they are long enough together. A window cut off by the range
+           itself says so ("already open before these dates begin").
            The last two split windows at each change of rising sign and stop at 66° latitude.
    --natal adds a strip for one chart: Mars or Saturn, treated alike (no sect discount for Mars), in hard aspect
            to a natal planet, the Ascendant, the Midheaven or the Lot of Fortune. It counts in the pool. At the
@@ -68,7 +74,7 @@ const { A } = require("./libs.js");
 const CW = require("./core-west.js"), X = require("./extras.js"), CA = require("./cliargs.js"), E = require("./core-elect.js");
 
 const MINUTE = 60e3, HOUR = 36e5, DAY = 864e5, PLACE = { lat: 40.74, lon: -73.95 };
-const { clock, stamp } = E, MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const { stamp, fromTo } = E, MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 
 /* ---------- rules from the command line ---------- */
@@ -123,8 +129,8 @@ const inward = (w) => [Math.ceil(w.start / MINUTE) * MINUTE, Math.floor(w.end / 
 /* "2 h 31 m"; from ten hours up whole hours, from two days up days and hours */
 const span = (ms) => { const m = Math.floor(ms / MINUTE), h = Math.floor(m / 60); return h >= 48 ? `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ""}` : h >= 10 ? `${h} h` : h ? `${h} h${m % 60 ? ` ${m % 60} m` : ""}` : `${m} m`; };
 const hours = (ms) => `${Math.floor(ms / HOUR + 1e-6)} h`, awake = (ms) => (ms >= 10 * HOUR ? hours(ms) : span(ms)) + " awake";
-/* "Wed May 12 10:31 to 13:02", or with the second day too */
-const fromTo = (z, s, e, year) => { const a = stamp(z, s), b = stamp(z, e), y = (t) => year ? ` ${z.wall(t).getUTCFullYear()}` : ""; return a.slice(0, -6) === b.slice(0, -6) && y(s) === y(e) ? `${a.slice(0, -6)}${y(s)} ${clock(z, s)} to ${clock(z, e)}` : `${a.slice(0, -6)}${y(s)} ${clock(z, s)} to ${b.slice(0, -6)}${y(e)} ${clock(z, e)}`; };
+/* what keeps an hour out of the pool: a strike, and shade too when shaded time does not count */
+const barred = (R) => R.shadeInPool ? "struck" : "struck or shaded";
 const moonSigns = (c, a, b) => { const s = [...new Set(c.res.next.filter((x) => x.end > a && x.start < b).map((x) => CW.SIGNS[x.sign]))]; return s.length > 2 ? "" : `Moon in ${s.join(", then ")}`; };
 const marks = (c, strips, kinds, a, b) => [...new Set(strips.flatMap((s) => c.res.strips[s].filter((x) => kinds.includes(x.kind) && x.end > a && x.start < b).map((x) => (s === "Natal" ? "" : s + " ") + x.what)))];
 /* the lines under a window: why it is shaded, and what is good about it */
@@ -140,8 +146,10 @@ function head(c, what) {
   return L;
 }
 function toText(c) {
-  const { res, z, pool, dayList } = c, names = Object.keys(res.strips), L = head(c, "election strike calendar"), year = [];
-  L.push(`Pool: ${pool.join(", ")} (marked *). It is what is left when none of them is struck.`, "");
+  const { res, z, pool, dayList } = c, R = res.rules, names = Object.keys(res.strips), L = head(c, "election strike calendar"), year = [];
+  /* the kinds of pool day that get a column of their own. With shaded time out of the pool there are no shaded ones */
+  const KINDS = [["open", "."], ["cut", "/"], ...(R.shadeInPool ? [["shaded", "s"], ["both", "%"]] : []), ["part", "P"]];
+  L.push(`Pool: ${pool.join(", ")} (marked *). It is what is left when none of them is ${barred(R)}.`, "");
   const row = (a, b, d, e, f) => a.padEnd(10) + b.padStart(8) + d.padStart(8) + e.padStart(8) + "   " + f;
   for (let i = 0; i < dayList.length;) {
     let j = i; const key = dayList[i].date.slice(0, 7); while (j < dayList.length && dayList[j].date.startsWith(key)) j++;
@@ -152,32 +160,34 @@ function toText(c) {
     for (const s of [...names, "Pool"]) L.push(row(s === "Pool" ? "POOL" : s + (pool.includes(s) ? " *" : ""), hours(total(s, "clear", "clearNight")), hours(total(s, "clear")), hours(total(s, "shaded", "shadedNight")),
       lead + D.map((d) => { const x = d.strips[s]; return x.code === "." && x.supported ? "+" : x.code; }).join("")).trimEnd());
     const a = D[0].start, b = D[D.length - 1].end, codes = D.map((d) => d.strips.Pool.code), n = (x) => codes.filter((y) => y === x).length;
-    const W = E.pieces(res, pool).filter((x) => x.end > a && x.start < b).map((x) => ({ ...x, start: Math.max(x.start, a), end: Math.min(x.end, b), more: [x.start < a, x.end > b] }))
-      .map((x) => ({ ...x, awake: E.awake(D, x.start, x.end) })).sort((p, q) => p.tier - q.tier || q.awake - p.awake || p.start - q.start).filter((x) => E.awakePiece(D, x.start, x.end) >= Math.min(1, res.rules.partH) * HOUR);
+    const W = E.pieces(res, pool).filter((x) => x.end > a && x.start < b).map((x) => ({ ...x, start: Math.max(x.start, a), end: Math.min(x.end, b), more: [x.start < a || x.start <= res.from, x.end > b || x.end >= res.to] }))
+      .map((x) => ({ ...x, awake: E.awake(D, x.start, x.end) })).sort((p, q) => p.tier - q.tier || q.awake - p.awake || p.start - q.start).filter((x) => E.awakePiece(D, x.start, x.end) >= Math.min(1, R.partH) * HOUR);
     if (!W.length) L.push("  Nothing left in the pool for an hour or more of waking time.");
     else { L.push(`  Longest in the pool${W.length > 3 ? ` (of ${W.length})` : ""}:`);
       for (const w of W.slice(0, 3)) { const [s, e] = inward(w);
         L.push(`    ${[fromTo(z, s, e) + (w.more[0] ? ", open since before" : "") + (w.more[1] ? ", and on" : ""), awake(w.awake), [E.tierName(w), ...E.joins(z, w)].join(", "), moonSigns(c, s, e)].filter(Boolean).join(" · ")}`); } }
-    L.push(""); year.push([title, hours(total("Pool", "clear", "clearNight")), hours(total("Pool", "clear")), hours(total("Pool", "shaded", "shadedNight")), n("."), n("/"), n("s"), n("P"), W.length && !W[0].tier ? `${awake(W[0].awake)}, from ${stamp(z, inward(W[0])[0])}` : "none"]);
+    L.push(""); year.push([title, hours(total("Pool", "clear", "clearNight")), hours(total("Pool", "clear")), hours(total("Pool", "shaded", "shadedNight")), ...KINDS.map(([, x]) => n(x)), W.length && !W[0].tier ? `${awake(W[0].awake)}, from ${stamp(z, inward(W[0])[0])}` : "none"]);
   }
-  const line = (r) => r[0].padEnd(16) + r.slice(1, 8).map((x) => String(x).padStart(8)).join("") + "   " + r[8];
-  L.push("THE POOL, MONTH BY MONTH", `${"".padEnd(16)}${"hours".padStart(16)}${"days".padStart(29)}`, line(["", "clear", "awake", "shaded", "open", "cut", "shaded", "part", "longest clear window"]), ...year.map(line));
+  const line = (r) => r[0].padEnd(16) + r.slice(1, -1).map((x) => String(x).padStart(8)).join("") + "   " + r[r.length - 1];
+  L.push("THE POOL, MONTH BY MONTH", `${"".padEnd(16)}${"hours".padStart(16)}${"days".padStart(29)}`, line(["", "clear", "awake", "shaded", ...KINDS.map(([x]) => x), "longest clear window"]), ...year.map(line));
   const t = (k) => dayList.filter((d) => d.strips.Pool.code === k).length, H = (...k) => hours(sum(dayList.map((d) => sum(k.map((x) => d.strips.Pool[x])))));
-  L.push(line(["All", H("clear", "clearNight"), H("clear"), H("shaded", "shadedNight"), t("."), t("/"), t("s"), t("P"), ""]).trimEnd(), "", ...legend(res));
+  L.push(line(["All", H("clear", "clearNight"), H("clear"), H("shaded", "shadedNight"), ...KINDS.map(([, x]) => t(x)), ""]).trimEnd(), "", ...legend(res));
   return L.join("\n");
 }
 function legend(res) {
   const R = res.rules, letters = (of) => E.RULES.filter((r) => r.code && r.code !== "+" && of.includes(r.of) && R[r.k] !== "off").map((r) => `${r.code} ${r.name.toLowerCase().replace("mars", "Mars").replace("saturn", "Saturn").replace("moon", "Moon").replace("scorpio", "Scorpio").replace("capricorn", "Capricorn").replace("sun", "Sun")}`);
-  const L = [`Letters: . open, ${R.clearH} waking hours or more left${R.sup !== "off" ? " (+ and supported)" : ""}${R.cutH <= R.wakeTo - R.wakeFrom ? ` · / open but cut: ${R.cutH} waking hours or more of it struck` : ""}`,
-    `  small letter: open but mostly shaded · P part, ${R.partH} h or more · N only overnight`,
+  const cuts = R.cutH < 24 && R.cutH <= R.wakeTo - R.wakeFrom, L = [`Letters: . open, ${R.clearH} waking hours or more left${R.sup !== "off" ? " (+ and supported in waking hours)" : ""}${cuts ? ` · / open but cut: ${R.cutH} waking hours or more of it struck` : ""}`,
+    `  small letter: open but mostly shaded${cuts ? ", whatever is struck besides" : ""} · P part, ${R.partH} h or more · N only overnight`,
     `  planets: ${[...letters(["planets"]), ...(R.cazimi ? ["Z a cazimi in its waking hours"] : [])].join(" · ")}`, `  Moon: ${letters(["Moon", "Moon and Sun"]).join(" · ")}${R.mEcl !== "off" ? " (the Sun too)" : ""}`];
   if (res.strips.Natal) L.push(`  Natal: ${letters(["natal points"]).join("") || "off"}`);
-  return L.concat("  POOL: s mostly shaded · - nothing worth having left. Hours: clear in all, clear while awake, shaded in all.");
+  L.push(R.shadeInPool ? `  POOL: s mostly shaded${cuts ? " · % both: mostly shaded, and cut" : ""} · - nothing worth having left`
+    : `  POOL: only clear time counts (shadeInPool=off)${cuts ? `: / is ${R.cutH} waking hours or more struck or shaded` : ""} · - nothing worth having left`);
+  return L.concat(`  Hours: clear in all, clear while awake, shaded in all${R.shadeInPool ? "" : " (shaded time is not in the pool)"}.`);
 }
-/* which strip of the pool is struck most */
+/* which strip of the pool is in the way most */
 function inTheWay(c) {
-  const { from, to, strips } = c.res, [s, x] = c.pool.map((p) => [p, sum(E.tiers(strips[p], from, to).filter((t) => t.tier === 2).map((t) => t.end - t.start)) / (to - from)]).sort((a, b) => b[1] - a[1])[0];
-  return `Of the pool, ${s === "Moon" || s === "Sun" ? "the " : ""}${s === "Natal" ? "the natal strip" : s} is struck most: ${Math.round(x * 100)}% of the time.`;
+  const { from, to, strips, rules } = c.res, [s, x] = c.pool.map((p) => [p, sum(E.tiers(strips[p], from, to).filter((t) => t.tier > (rules.shadeInPool ? 1 : 0)).map((t) => t.end - t.start)) / (to - from)]).sort((a, b) => b[1] - a[1])[0];
+  return `Of the pool, ${s === "Moon" || s === "Sun" ? "the " : ""}${s === "Natal" ? "the natal strip" : s} is ${barred(rules)} most: ${Math.round(x * 100)}% of the time.`;
 }
 /* the windows for o (see find in core-elect.js), and how many more there would be if a struck benefic counted -> [found, { ...o, leftOut }] */
 function search(c, o) {
@@ -185,15 +195,15 @@ function search(c, o) {
   return [found, { ...o, leftOut: o.moonTo && !o.moonToStruck ? E.find(c.res, c.sky, { ...ask, moonToStruck: true }).filter((w) => !w.toBenefic).length : 0 }];
 }
 function toFindText(c, found, o) {
-  const { z } = c, L = head(c, "windows"), asked = [`${c.pool.join(", ")} not struck`, `${o.min} h or more awake in one piece`];
+  const { z } = c, L = head(c, "windows"), no = barred(c.res.rules), asked = [`${c.pool.join(", ")} not ${no}`, `${o.min} h or more awake in one piece`];
   if (o.moonTo) asked.push(`Moon applying to ${o.moonTo.join(" or ")}, ${o.moonToStruck ? "struck or not" : "itself not struck"}`);
-  if (o.asc) asked.push(`${o.asc.map((s) => CW.SIGNS[s]).join(" or ")} rising`); if (o.ascRuler) asked.push("ruler of the Ascendant not struck");
+  if (o.asc) asked.push(`${o.asc.map((s) => CW.SIGNS[s]).join(" or ")} rising`); if (o.ascRuler) asked.push(`ruler of the Ascendant not ${no}`);
   if (o.asc || o.ascRuler) asked.push(`at ${o.place.lat}, ${o.place.lon}`);
   L.push(`Asked: ${asked.join(" · ")}`, found.length ? `${found.length} window${found.length === 1 ? "" : "s"}${found.length > o.top ? `, best ${o.top}` : ", best first"} (clear, then Moon to a benefic that is not struck, then waking time)` : `No window fits. ${inTheWay(c)}`);
   if (o.leftOut) L.push(`${o.leftOut}${found.length ? " more" : ""} would fit, but the benefic is itself struck (--moon-to-struck lists ${o.leftOut === 1 ? "it" : "them"} too)`); L.push("");
   found.slice(0, o.top).forEach((w, i) => { const [s, e] = inward(w), years = c.from.slice(0, 4) !== c.to.slice(0, 4);
     L.push(`${String(i + 1).padStart(3)}  ${fromTo(z, s, e, years)} · ${span(e - s)}${w.awake < e - s ? `, ${awake(w.awake)}` : ""} · ${E.tierName(w)}${w.asc != null ? ` · ${CW.SIGNS[w.asc]} rising, ruler ${w.ruler}` : ""}`);
-    for (const x of [...E.joins(z, w), E.moonLine(c.res, z, s, e), ...because(c, [...new Set([...c.pool, ...(o.ascRuler ? [w.ruler] : [])])], w, s, e)]) if (x) L.push("     " + x); });
+    for (const x of [...E.joins(z, w), ...E.beyond(c.res, w), E.moonLine(c.res, z, s, e), ...because(c, [...new Set([...c.pool, ...(o.ascRuler ? [w.ruler] : [])])], w, s, e)]) if (x) L.push("     " + x); });
   return L.join("\n");
 }
 
@@ -265,6 +275,13 @@ function selftest() {
   ok("F6: Jupiter and Mars turn from each other on 2027-03-28 before they meet, so nothing separates", S.Jupiter.some((x) => x.what.startsWith("moving away from conjunction with Mars without reaching it")) && !S.Jupiter.some((x) => x.what.startsWith("separating from conjunction with Mars")));
   const apia = run({ from: "2011-12-01", to: "2011-12-31", z: E.zone("Pacific/Apia"), rules: { ...E.DEFAULTS }, name: "Common defaults", pool: E.PURPOSES.money, natal: null }), rows = toText(apia).split("\n").filter((l) => /^(Moon|POOL) /.test(l));
   ok("F7: December 2011 in Samoa, which skipped the 30th, has thirty days and thirty columns", apia.dayList.length === 30 && rows.every((l) => l.slice(37).length === 30));
+  /* and those of REVIEW-ELECT-2.md that the engine had a part in */
+  const bare = run({ from: "2027-01-01", to: "2027-12-31", z: NY, rules: { ...E.DEFAULTS, shadeInPool: false }, name: "x", pool: E.PURPOSES.money, natal: null }), pools = bare.dayList.map((d) => d.strips.Pool), left = (x) => x.clear / HOUR;
+  ok("R1: with shadeInPool=off every open pool day has 8 clear waking hours, a part day 2, and none is lettered as shaded", pools.every((x) => (left(x) >= 8) === (x.code === "." || x.code === "/") && (left(x) >= 2 && left(x) < 8) === (x.code === "P") && !/[s%]/.test(x.code)) && pools.some((x) => x.code === "."));
+  ok("a shaded pool day with 4 waking hours or more struck is %, not s", c.dayList.every((d) => { const x = d.strips.Pool; return x.code === "s" ? x.struck < 4 * HOUR : x.code !== "%" || x.struck >= 4 * HOUR; }) && c.dayList.some((d) => d.strips.Pool.code === "%"));
+  const twice = E.days({ from: E.zone("Pacific/Kwajalein").at(1969, 9, 29), to: E.zone("Pacific/Kwajalein").at(1969, 10, 2), strips: {}, rules: E.DEFAULTS }, E.zone("Pacific/Kwajalein"), []);
+  ok("R10: 1969-09-30, which Kwajalein had twice, is 47 hours with 32 waking ones, and no 16 of them run into the next", twice.length === 3 && (twice[1].end - twice[1].start) / HOUR === 47 && twice[1].strips.Pool.clear === 32 * HOUR && E.awakePiece(twice, twice[1].start, twice[1].end) === 16 * HOUR);
+  ok("R10: a window from one year into another names both", fromTo(NY, Date.parse("2027-12-30T15:00:00Z"), Date.parse("2028-01-01T05:00:00Z")) === "Thu Dec 30 2027 10:00 to Sat Jan 1 2028 00:00" && fromTo(NY, res.from, res.from + HOUR) === "Fri Jan 1 00:00 to 01:00");
   let bad = 0; for (const [name, pass] of checks) { console.log(`${pass ? "ok  " : "FAIL"} ${name}`); if (!pass) bad++; }
   console.log(`${checks.length - bad}/${checks.length} checks pass`);
   process.exitCode = bad ? 1 : 0;
@@ -294,11 +311,16 @@ function help() {
       for (const d of r.dials) L.push(`    ${`${d.k}=${val(D[d.k])}`.padEnd(22)}   ${d.help}${d.yes ? "" : d.pick ? ` (${d.pick.join(", ")})` : ` (${d.min} to ${d.max}${d.unit})`}`); } }
   L.push("", "SETS"); for (const k in E.SETS) L.push(`  ${k.padEnd(9)} ${E.SETS[k].name}${Object.keys(E.SETS[k].set).length ? ": " + Object.entries(E.SETS[k].set).map(([a, b]) => `${a}=${val(b)}`).join(" ") : ""}`);
   L.push("", "THE CALENDAR", "  .  open: clearH waking hours or more left. /  open but cut: as many left, yet cutH waking hours or more struck (cutH=24: never marked)",
-    "  Z  a cazimi, if some of it falls in waking hours; otherwise the day has the letter it would have without", "  A day the zone skipped whole has no column. An aspect that never became exact reads \"moving away from ... without reaching it\".",
+    "  s  (POOL) open, but mostly shaded. %  the same, and cut as well: cutH waking hours or more struck",
+    "  Z  a cazimi, if some of it falls in waking hours; otherwise the day has the letter it would have without. + needs its support in waking hours too",
+    "  shadeInPool=off: shaded time is no pool, so the POOL row, the day counts and the windows go by clear time alone; no day is s or %,",
+    "  and / counts shaded hours with the struck ones. The other rows stay as they are: they say how each body stands",
+    "  A day the zone skipped whole has no column; a date it had twice has one, with the waking hours of both rounds. A window from one year",
+    "  into another names the years. An aspect that never became exact reads \"moving away from ... without reaching it\".",
     "", "THE WINDOWS OF --find", "  --min            that many waking hours in one unbroken piece; an evening and the next morning are not added up",
     "  --moon-to        the Moon's next aspect is a conjunction, sextile or trine with Venus or Jupiter, and nothing strikes that benefic", "                   before the aspect is exact, whether or not it is in the pool. Only shaded is enough, and is said",
     "  --moon-to-struck lists the ones with a struck benefic too, and says what strikes it", "  Unstruck time that turns from clear to shaded is two windows, each saying how it goes on; parts too short alone are listed",
-    "  together as partly shaded when they are long enough together.",
+    "  together as partly shaded when they are long enough together. A window the range itself cuts off says that it began before or goes on.",
     "", "What each rule means exactly is in the header of core-elect.js; ranges, pool, output and --find in the header of elect.js."); return L.join("\n");
 }
 function main() {
