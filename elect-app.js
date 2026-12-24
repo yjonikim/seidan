@@ -19,7 +19,9 @@
    calculador.profiles.v1 (the main site's saved charts) is read to offer them in the natal box, never written.
 
    TEXT   The window lines (clock, span, "Wed May 12 10:31 to 13:02") are the same as elect.js prints, so a
-   window found here reads the same as one found on the command line. Orbs print through fmtDegMin. */
+   window found here reads the same as one found on the command line; the Moon's line and the lines on how a
+   window goes on come from core-elect.js for both. Orbs print through fmtDegMin, from the numbers the engine
+   gives with each aspect (asp); no text of the engine is taken apart here. */
 (function () {
 "use strict";
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
@@ -27,15 +29,15 @@ const E = IS_NODE ? require("./core-elect.js") : window.SeidanElect;
 const CW = IS_NODE ? require("./core-west.js") : window.SeidanWest;
 const X = IS_NODE ? require("./extras.js") : window.SeidanExtras;
 
-const MINUTE = 60e3, HOUR = 36e5, DAY = 864e5;
+const MINUTE = 60e3, HOUR = 36e5, DAY = 864e5, { clock, stamp } = E;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MO = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const pad = (n) => String(n).padStart(2, "0"), sum = (a) => a.reduce((x, y) => x + y, 0);
+const sum = (a) => a.reduce((x, y) => x + y, 0);
 const wrap = (x) => { const y = (x + 180) % 360; return y < 0 ? y + 180 : y - 180; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ---------------- the rules as the page shows them ---------------- */
 const MAIN = ["retro", "combust", "mal", "debil", "mVoid", "mBeams", "mHard", "mFall"];        /* up front; the rest is under More rules */
-const DAYKEYS = ["wakeFrom", "wakeTo", "clearH", "partH", "shadeInPool"];                         /* the visitor's day, kept when a named set is picked */
+const DAYKEYS = ["wakeFrom", "wakeTo", "clearH", "cutH", "partH", "shadeInPool"];                         /* the visitor's day, kept when a named set is picked */
 const LABEL = { sup: "Supported", mal: "Hard aspect from Mars or Saturn", nat: "Mars or Saturn hard on a natal point" };
 const DESC = {
   retro: "The planet is moving backward, so what it promises stalls or reverses.",
@@ -114,20 +116,11 @@ function compute(o) {
 }
 
 /* ---------------- text, as elect.js prints it ---------------- */
-const clock = (z, t) => { const d = z.wall(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
-const wday = (z, t) => WD[z.wall(t).getUTCDay()];
-const stamp = (z, t) => { const d = z.wall(t); return `${wday(z, t)} ${MO[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()} ${clock(z, t)}`; };
 const inward = (w) => [Math.ceil(w.start / MINUTE) * MINUTE, Math.floor(w.end / MINUTE) * MINUTE];
 const span = (ms) => { const m = Math.floor(ms / MINUTE), h = Math.floor(m / 60); return h >= 48 ? `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ""}` : h >= 10 ? `${h} h` : h ? `${h} h${m % 60 ? ` ${m % 60} m` : ""}` : `${m} m`; };
 const hours = (ms) => `${Math.floor(ms / HOUR + 1e-6)} h`, awakeText = (ms) => (ms >= 10 * HOUR ? hours(ms) : span(ms)) + " awake";
 const fromTo = (z, s, e, year) => { const a = stamp(z, s), b = stamp(z, e), y = (t) => year ? ` ${z.wall(t).getUTCFullYear()}` : ""; return a.slice(0, -6) === b.slice(0, -6) && y(s) === y(e) ? `${a.slice(0, -6)}${y(s)} ${clock(z, s)} to ${clock(z, e)}` : `${a.slice(0, -6)}${y(s)} ${clock(z, s)} to ${b.slice(0, -6)}${y(e)} ${clock(z, e)}`; };
 const dateOf = (z, t) => z.wall(t).toISOString().slice(0, 10);
-function moonLine(c, a, b) {
-  const N = c.res.next.filter((x) => x.end > a && x.start < b), signs = [...new Set(N.map((x) => CW.SIGNS[x.sign]))], asp = N.filter((x) => x.body);
-  if (signs.length > 2) return "";
-  const show = asp.slice(0, 4).map((x) => `${E.ASPECT[x.angle]} ${x.body} (${wday(c.z, x.end)} ${clock(c.z, x.end)})`);
-  return `Moon in ${signs.join(", then ")}${show.length ? ": " + show.join(", ") : ", void"}${asp.length > 4 ? `, ${asp.length - 4} more` : ""}`;
-}
 const moonSigns = (c, a, b) => { const s = [...new Set(c.res.next.filter((x) => x.end > a && x.start < b).map((x) => CW.SIGNS[x.sign]))]; return s.length > 2 ? "" : `Moon in ${s.join(", then ")}`; };
 const marks = (c, strips, kinds, a, b) => [...new Set(strips.flatMap((s) => (c.res.strips[s] || []).filter((x) => kinds.includes(x.kind) && x.end > a && x.start < b).map((x) => (s === "Natal" ? "" : s + " ") + x.what)))];
 function because(c, strips, w, a, b) {
@@ -156,30 +149,31 @@ function barCss(segs) {
 /* what a day letter means, in words */
 function letterMeaning(strip, code, R) {
   if (code === ".") return `open: ${R.clearH} waking hours or more left`;
+  if (code === "/") return `open but cut: ${R.cutH} waking hours or more of it struck`;
   if (code === "P") return `part of the day: ${R.partH} waking hours or more left`;
   if (code === "N") return "only overnight hours left";
-  if (code === "Z") return "a cazimi falls in it";
+  if (code === "Z") return "a cazimi falls in its waking hours";
   if (strip === "Pool") return code === "s" ? "open, but shaded for more than half of it" : "nothing worth having left";
   const r = E.RULES.find((x) => x.code === code.toUpperCase() && (strip === "Natal" ? x.of === "natal points" : strip === "Moon" ? x.of !== "planets" && x.of !== "natal points" : x.of === "planets" || x.of === "Moon and Sun"));
   const name = r ? ruleName(r.k).toLowerCase().replace("mars", "Mars").replace("saturn", "Saturn").replace("moon", "Moon").replace("scorpio", "Scorpio").replace("capricorn", "Capricorn").replace("sun", "Sun").replace("venus", "Venus").replace("jupiter", "Jupiter") : code;
   return code === code.toUpperCase() ? `too little left; mostly ${name}` : `open, but mostly shaded: ${name}`;
 }
-const cellClass = (strip, code) => strip === "Pool" ? ({ ".": "in", s: "half", P: "p", N: "n", "-": "out" }[code] || "out")
-  : code === "." ? "o" : code === "Z" ? "z" : code === "P" ? "p" : code === "N" ? "n" : (code === code.toUpperCase() ? "st" : "sh") + " f-" + (FAM[code.toUpperCase()] || "gray");
-/* months of the range: [{ key "2027-03", title, days, rows: [{ strip, inPool, cells: [{ date, code, cls, bar, sup }] }], counts, longest }] */
+const cellClass = (strip, code) => strip === "Pool" ? ({ ".": "in", "/": "in cut", s: "half", P: "p", N: "n", "-": "out" }[code] || "out")
+  : code === "." ? "o" : code === "/" ? "o cut" : code === "Z" ? "z" : code === "P" ? "p" : code === "N" ? "n" : (code === code.toUpperCase() ? "st" : "sh") + " f-" + (FAM[code.toUpperCase()] || "gray");
+/* months of the range: [{ key "2027-03", title, lead, days, rows: [{ strip, inPool, cells: [{ date, code, cls, bar, sup }] }], counts, longest }]
+   lead: how many days of the month come before the first one shown. A day the zone skipped is in neither */
 function months(c) {
-  const names = [...Object.keys(c.res.strips), "Pool"], out = [], at = {}; for (const s of names) at[s] = {};
-  const ok = c.res.rules.shadeInPool ? 1 : 0;
+  const names = [...Object.keys(c.res.strips), "Pool"], out = [], at = {}, P = E.pieces(c.res, c.pool); for (const s of names) at[s] = {};
   for (let i = 0; i < c.dayList.length;) {
     let j = i; const key = c.dayList[i].date.slice(0, 7); while (j < c.dayList.length && c.dayList[j].date.startsWith(key)) j++;
     const D = c.dayList.slice(i, j); i = j;
     const rows = names.map((s) => ({ strip: s, inPool: c.pool.includes(s), cells: D.map((d) => { const x = d.strips[s]; return { date: d.date, code: x.code, cls: cellClass(s, x.code), bar: barCss(segments(c.T[s], d, at[s])), sup: x.supported }; }) }));
     const codes = D.map((d) => d.strips.Pool.code), n = (x) => codes.filter((y) => y === x).length, a = D[0].start, b = D[D.length - 1].end;
-    const W = c.T.Pool.filter((x) => x.tier <= ok && x.end > a && x.start < b).map((x) => ({ ...x, start: Math.max(x.start, a), end: Math.min(x.end, b), more: [x.start < a, x.end > b] }))
-      .map((x) => ({ ...x, awake: E.awake(D, x.start, x.end) })).sort((p, q) => p.tier - q.tier || q.awake - p.awake || p.start - q.start).filter((x) => x.awake >= Math.min(1, c.res.rules.partH) * HOUR);
-    out.push({ key, title: `${MO[+key.slice(5) - 1]} ${key.slice(0, 4)}`, short: MO[+key.slice(5) - 1].slice(0, 3), first: +D[0].date.slice(8), days: D, rows,
-      counts: { open: n("."), shaded: n("s"), part: n("P"), night: n("N"), none: n("-"), clearAwake: sum(D.map((d) => d.strips.Pool.clear)), shadedAwake: sum(D.map((d) => d.strips.Pool.shaded)) },
-      windows: W.length, longest: W.slice(0, 3).map((w) => { const [s, e] = inward(w); return { ...w, s, e, date: dateOf(c.z, s), text: [fromTo(c.z, s, e) + (w.more[0] ? ", open since before" : "") + (w.more[1] ? ", and on" : ""), awakeText(w.awake), w.tier ? "shaded" : "clear", moonSigns(c, s, e)].filter(Boolean).join(" · ") }; }) });
+    const W = P.filter((x) => x.end > a && x.start < b).map((x) => ({ ...x, start: Math.max(x.start, a), end: Math.min(x.end, b), more: [x.start < a, x.end > b] }))
+      .map((x) => ({ ...x, awake: E.awake(D, x.start, x.end) })).sort((p, q) => p.tier - q.tier || q.awake - p.awake || p.start - q.start).filter((x) => E.awakePiece(D, x.start, x.end) >= Math.min(1, c.res.rules.partH) * HOUR);
+    out.push({ key, title: `${MO[+key.slice(5) - 1]} ${key.slice(0, 4)}`, short: MO[+key.slice(5) - 1].slice(0, 3), lead: E.daysBefore(c.z, D[0].date).length, days: D, rows,
+      counts: { open: n("."), cut: n("/"), shaded: n("s"), part: n("P"), night: n("N"), none: n("-"), clearAwake: sum(D.map((d) => d.strips.Pool.clear)), shadedAwake: sum(D.map((d) => d.strips.Pool.shaded)) },
+      windows: W.length, longest: W.slice(0, 3).map((w) => { const [s, e] = inward(w); return { ...w, s, e, date: dateOf(c.z, s), text: [fromTo(c.z, s, e) + (w.more[0] ? ", open since before" : "") + (w.more[1] ? ", and on" : ""), awakeText(w.awake), [E.tierName(w), ...E.joins(c.z, w)].join(", "), moonSigns(c, s, e)].filter(Boolean).join(" · ") }; }) });
   }
   return out;
 }
@@ -188,13 +182,8 @@ function months(c) {
 /* the number that goes with a stretch: how far from exact, or from the Sun, at the two ends of [a, b] */
 function specific(c, strip, x, a, b) {
   const lon = c.sky.lon, f = (v) => X.fmtDegMin(Math.abs(v)), two = (g, tail) => { const p = f(g(a + 1)), q = f(g(b - 1)); return (p === q ? p : `${p} → ${q}`) + tail; };
-  try {
-    if (["combust", "beams", "cazimi", "mBeams"].includes(x.rule)) return two((t) => wrap(lon(strip, t) - lon("Sun", t)), " from the Sun");
-    const m = /^(?:(Mars|Saturn) )?(?:supported: )?(?:applying to|separating from) (\w+) with (natal )?(.+?)(?:, wider zone)?$/.exec(x.what); if (!m) return "";
-    const angle = +Object.keys(E.ASPECT).find((k) => E.ASPECT[k] === m[2]), mover = m[1] || strip;
-    const other = m[3] ? (c.natal.find((p) => p.name === m[4]) || {}).lon : null; if (m[3] && other == null) return "";
-    return two((t) => Math.abs(wrap(lon(mover, t) - (m[3] ? other : lon(m[4], t)))) - angle, "");
-  } catch (e) { return ""; }
+  if (["combust", "beams", "cazimi", "mBeams"].includes(x.rule)) return two((t) => wrap(lon(strip, t) - lon("Sun", t)), " from the Sun");
+  return x.asp ? two((t) => Math.abs(wrap(lon(x.asp.body, t) - (x.asp.lon === undefined ? lon(x.asp.to, t) : x.asp.lon))) - x.asp.angle, "") : "";
 }
 /* "08:14 to 13:02" inside the day, with where it really starts and ends when that is another day. Struck and
    shaded time is rounded outward to the minute and good time inward, so nothing looks better than it is. */
@@ -231,13 +220,15 @@ function detail(c, date) {
 }
 
 /* ---------------- the hour finder ----------------
-   o: { pool, min, moonTo, asc, ascRuler, place, top } as find() in core-elect.js takes them
-   -> { count, list: [{ start, end, s, e (to the minute, inward), date, head, lines }] }, head as elect.js --find prints it */
+   o: { pool, min, moonTo, moonToStruck, asc, ascRuler, place, top } as find() in core-elect.js takes them
+   -> { count, leftOut, list: [{ start, end, s, e (to the minute, inward), date, head, lines }] }, head and lines as elect.js
+   --find prints them. leftOut: how many more there would be if a struck benefic counted */
 function finder(c, o) {
-  const found = E.find(c.res, c.sky, { pool: o.pool, min: o.min, moonTo: o.moonTo || null, asc: o.asc || null, ascRuler: !!o.ascRuler, place: o.place, dayList: c.dayList }), years = c.from.slice(0, 4) !== c.to.slice(0, 4);
-  return { count: found.length, list: found.slice(0, o.top || found.length).map((w) => { const [s, e] = inward(w);
-    return { ...w, s, e, date: dateOf(c.z, s), head: `${fromTo(c.z, s, e, years)} · ${span(e - s)}${w.awake < e - s ? `, ${awakeText(w.awake)}` : ""} · ${w.tier ? "shaded" : "clear"}${w.asc != null ? ` · ${CW.SIGNS[w.asc]} rising, ruler ${w.ruler}` : ""}`,
-      lines: [moonLine(c, s, e), ...because(c, [...new Set([...o.pool, ...(o.ascRuler ? [w.ruler] : [])])], w, s, e)].filter(Boolean) }; }) };
+  const ask = { pool: o.pool, min: o.min, moonTo: o.moonTo || null, moonToStruck: !!o.moonToStruck, asc: o.asc || null, ascRuler: !!o.ascRuler, place: o.place, dayList: c.dayList };
+  const found = E.find(c.res, c.sky, ask), years = c.from.slice(0, 4) !== c.to.slice(0, 4);
+  return { count: found.length, leftOut: ask.moonTo && !ask.moonToStruck ? E.find(c.res, c.sky, { ...ask, moonToStruck: true }).filter((w) => !w.toBenefic).length : 0, list: found.slice(0, o.top || found.length).map((w) => { const [s, e] = inward(w);
+    return { ...w, s, e, date: dateOf(c.z, s), head: `${fromTo(c.z, s, e, years)} · ${span(e - s)}${w.awake < e - s ? `, ${awakeText(w.awake)}` : ""} · ${E.tierName(w)}${w.asc != null ? ` · ${CW.SIGNS[w.asc]} rising, ruler ${w.ruler}` : ""}`,
+      lines: [...E.joins(c.z, w), E.moonLine(c.res, c.z, s, e), ...because(c, [...new Set([...o.pool, ...(o.ascRuler ? [w.ruler] : [])])], w, s, e)].filter(Boolean) }; }) };
 }
 /* which strip of the asked pool is struck most, for "nothing fits" */
 function inTheWay(c, pool) {
@@ -255,17 +246,14 @@ function toCsv(c) {
   for (const s in c.res.strips) for (const x of c.res.strips[s]) L.push([s, x.kind, x.rule, x.code, utc(x.start), utc(x.end), at(x.start), at(x.end), ((x.end - x.start) / HOUR).toFixed(2), x.open[0] ? "yes" : "", x.open[1] ? "yes" : "", csvCell(x.what)].join(","));
   return L.join("\n") + "\n";
 }
-/* the windows of the pool with an hour or more awake, as calendar events (UTC instants, rounded inward) */
-function poolWindows(c) {
-  const ok = c.res.rules.shadeInPool ? 1 : 0;
-  return c.T.Pool.filter((x) => x.tier <= ok).map((x) => ({ ...x, awake: E.awake(c.dayList, x.start, x.end) })).filter((x) => x.awake >= Math.min(1, c.res.rules.partH) * HOUR);
-}
+/* the windows of the pool with an hour or more awake in one piece, as calendar events (UTC instants, rounded inward) */
+const poolWindows = (c) => E.pieces(c.res, c.pool).filter((x) => E.awakePiece(c.dayList, x.start, x.end) >= Math.min(1, c.res.rules.partH) * HOUR).map((x) => ({ ...x, awake: E.awake(c.dayList, x.start, x.end) }));
 function toIcs(c) {
   const t = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", text = (s) => s.replace(/([\\;,])/g, "\\$1");
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//seidan//elect page v1//EN", "CALSCALE:GREGORIAN"];
   for (const w of poolWindows(c)) { const [s, e] = inward(w); if (e <= s) continue;
     L.push("BEGIN:VEVENT", `UID:elect-${t(s)}-${t(e)}@seidan`, `DTSTAMP:${t(s)}`, `DTSTART:${t(s)}`, `DTEND:${t(e)}`, `SUMMARY:${text(`Pool ${w.tier ? "shaded" : "clear"} (${c.pool.join(", ") || "no strips"})`)}`,
-      `DESCRIPTION:${text([awakeText(w.awake), moonSigns(c, s, e), ...because(c, c.pool, w, s, e)].filter(Boolean).join(". "))}`, "END:VEVENT"); }
+      `DESCRIPTION:${text([awakeText(w.awake), ...E.joins(c.z, w), moonSigns(c, s, e), ...because(c, c.pool, w, s, e)].filter(Boolean).join(". "))}`, "END:VEVENT"); }
   return L.concat("END:VCALENDAR").join("\r\n") + "\r\n";
 }
 
@@ -292,7 +280,7 @@ function natalOf(f) {
   return { person: p };
 }
 
-const PAGE = { MAIN, DAYKEYS, DESC, FAM, STEP, DIAL, ruleName, modesOf, cleanRules, builtIn, setName, chips, compute, clock, stamp, span, fromTo, inward, awakeText, moonLine,
+const PAGE = { MAIN, DAYKEYS, DESC, FAM, STEP, DIAL, ruleName, modesOf, cleanRules, builtIn, setName, chips, compute, span, fromTo, inward, awakeText,
   segments, barCss, letterMeaning, cellClass, months, specific, detail, finder, inTheWay, toCsv, toIcs, poolWindows, rangeOf, natalOf, okDate, esc };
 if (IS_NODE) { module.exports = PAGE; return; }
 window.SeidanElectPage = PAGE;
@@ -351,7 +339,7 @@ function buildFixed() {
   $("tz").innerHTML = zones.map((z) => `<option value="${esc(z)}">${esc(z.replace(/_/g, " "))}</option>`).join("");
   $("purposes").innerHTML = [["money", "Money"], ["writing", "Writing"], ["people", "People"], ["moon", "Moon only"], ["all", "All seven"]].map(([k, n]) => `<button type="button" class="pre" data-pre="${k}" aria-pressed="false">${n}</button>`).join("");
   $("fAsc").innerHTML = CW.SIGNS.map((s, i) => `<label><input type="checkbox" value="${i}"> ${s}</label>`).join("");
-  const F = S.finder; $("fMin").value = F.min > 0 ? F.min : 1; $("fMoon").value = ["", "benefic", "Venus", "Jupiter"].includes(F.moon) ? F.moon : ""; $("fRuler").checked = !!F.ruler;
+  const F = S.finder; $("fMin").value = F.min > 0 ? F.min : 1; $("fMoon").value = ["", "benefic", "Venus", "Jupiter"].includes(F.moon) ? F.moon : ""; $("fStruck").checked = !!F.struck; $("fStruck").disabled = !$("fMoon").value; $("fRuler").checked = !!F.ruler;
   for (const i of $("fAsc").querySelectorAll("input")) i.checked = Array.isArray(F.asc) && F.asc.includes(+i.value);
   if (S.place) { $("lat").value = S.place.lat; $("lon").value = S.place.lon; }
   for (const d of document.querySelectorAll("details[data-fold]")) { const k = d.dataset.fold; if (k in S.open) d.open = !!S.open[k]; else if (k === "rules") d.open = window.innerWidth >= 700;
@@ -405,6 +393,7 @@ function run(r) {
   const t0 = performance.now();
   if (skyKey !== r.from + r.to) { sky = E.skyOf(A); skyKey = r.from + r.to; }
   C = compute({ sky, from: r.from, to: r.to, tz: S.tz, rules: S.R, pool: S.pool.filter((s) => s !== "Natal" || S.natalPoints), natal: S.natalPoints });
+  if (!C.dayList.length) { MONTHS = []; setStatus(`${r.from} does not exist in ${S.tz.replace(/_/g, " ")}: the clocks skipped that day.`, false); $("sum").innerHTML = $("jump").innerHTML = $("cal").innerHTML = ""; $("detail").hidden = true; return; }
   MONTHS = months(C); drawCalendar();
   const ms = Math.round(performance.now() - t0);
   setStatus(`${C.dayList.length} days, ${C.from} to ${C.to}. Times in ${C.z.name.replace(/_/g, " ")}.${storeOk ? "" : " This browser would not save your settings, so they last only until you close the page."}`, false);
@@ -415,32 +404,33 @@ function run(r) {
 /* ---------- drawing ---------- */
 function drawCalendar() {
   const R = C.res.rules, tot = (k) => sum(MONTHS.map((m) => m.counts[k])), today = todayIn(S.tz);
-  $("sum").innerHTML = `<div><b>${tot("open")}</b> <span>open pool days</span></div><div><b>${tot("shaded")}</b> <span>open, mostly shaded</span></div><div><b>${tot("part")}</b> <span>part days</span></div>`
+  $("sum").innerHTML = `<div><b>${tot("open")}</b> <span>open pool days</span></div><div><b>${tot("cut")}</b> <span>open but cut</span></div><div><b>${tot("shaded")}</b> <span>open, mostly shaded</span></div><div><b>${tot("part")}</b> <span>part days</span></div>`
     + `<div><b>${Math.floor(tot("clearAwake") / HOUR)}</b> <span>clear waking hours</span></div><p>${C.pool.length ? `The pool is what is left when none of ${esc(C.pool.join(", "))} is struck.` : "No strip is in the pool, so every hour is in it."}${R.shadeInPool ? "" : " Shaded time is not counted."}</p>`;
   $("jump").innerHTML = MONTHS.map((m) => { const n = m.days.length, w = (x) => (100 * x / n).toFixed(1);
-    return `<a href="#m-${m.key}" class="mb" title="${esc(m.title)}: ${m.counts.open} open, ${m.counts.shaded} mostly shaded, ${m.counts.part} part days"><span>${m.short}${MONTHS.length > 12 ? " ’" + m.key.slice(2, 4) : ""}</span><b>${m.counts.open}</b><small>${m.counts.shaded ? `+${m.counts.shaded} shaded` : "&nbsp;"}</small><i class="mbar"><i class="mo1" style="width:${w(m.counts.open)}%"></i><i class="mo2" style="width:${w(m.counts.shaded)}%"></i><i class="mo3" style="width:${w(m.counts.part)}%"></i></i></a>`; }).join("");
+    return `<a href="#m-${m.key}" class="mb" title="${esc(m.title)}: ${m.counts.open} open, ${m.counts.cut} open but cut, ${m.counts.shaded} mostly shaded, ${m.counts.part} part days"><span>${m.short}${MONTHS.length > 12 ? " ’" + m.key.slice(2, 4) : ""}</span><b>${m.counts.open}</b><small>${m.counts.cut ? `+${m.counts.cut} cut` : "&nbsp;"}</small><small>${m.counts.shaded ? `+${m.counts.shaded} shaded` : "&nbsp;"}</small><i class="mbar"><i class="mo1" style="width:${w(m.counts.open)}%"></i><i class="mo4" style="width:${w(m.counts.cut)}%"></i><i class="mo2" style="width:${w(m.counts.shaded)}%"></i><i class="mo3" style="width:${w(m.counts.part)}%"></i></i></a>`; }).join("");
   drawLegend();
   const html = [];
   for (const m of MONTHS) {
-    const lead = m.first - 1, blanks = `<span></span>`.repeat(lead), tail = `<span></span>`.repeat(31 - lead - m.days.length);
+    const blanks = `<span></span>`.repeat(m.lead), tail = `<span></span>`.repeat(31 - m.lead - m.days.length);
     const head = m.days.map((d) => { const w = new Date(d.date + "T00:00:00Z").getUTCDay(); return `<span class="dn${w === 0 || w === 6 ? " we" : ""}${d.date === today ? " today" : ""}" title="${WD[w]}">${+d.date.slice(8)}<br>${WD[w][0]}</span>`; }).join("");
     const rows = m.rows.map((r) => `<div class="row${r.strip === "Pool" ? " pool" : ""}"><div class="lab">${r.strip === "Pool" ? "POOL" : esc(r.strip)}${r.inPool ? `<abbr title="counts in the pool">*</abbr>` : ""}</div>${blanks}${r.cells.map((x) => {
-      const day = +x.date.slice(8), text = r.strip === "Pool" ? (x.code === "." || x.code === "s" ? day : x.code === "-" ? "" : x.code) : x.code === "." ? day : x.code;
+      const day = +x.date.slice(8), text = x.code === "." || x.code === "/" || (r.strip === "Pool" && x.code === "s") ? day : r.strip === "Pool" && x.code === "-" ? "" : x.code;
       return `<button type="button" class="cell ${x.cls}${x.sup ? " sup" : ""}" data-d="${x.date}" aria-label="${esc(r.strip)} ${day} ${m.title}: ${esc(letterMeaning(r.strip, x.code, R))}${x.sup ? ", supported" : ""}">${text}${x.bar ? `<i class="bar" style="--g:${x.bar}"></i>` : `<i class="bar none"></i>`}</button>`; }).join("")}${tail}</div>`).join("");
     const c = m.counts, longest = m.longest.length ? `<p class="win">Longest in the pool${m.windows > 3 ? ` (of ${m.windows})` : ""}:${m.longest.map((w) => ` <button type="button" class="lnk" data-go="${w.date}">${esc(w.text)}</button>`).join("")}</p>` : `<p class="win">Nothing left in the pool for an hour or more of waking time.</p>`;
-    html.push(`<section class="mo" id="m-${m.key}" data-month="${m.key}"><div class="mh"><h2>${esc(m.title)}</h2><span>${c.open} open${c.shaded ? `, ${c.shaded} shaded` : ""}${c.part ? `, ${c.part} part` : ""}${c.night ? `, ${c.night} overnight` : ""} · ${Math.floor(c.clearAwake / HOUR)} h clear awake</span></div>`
+    html.push(`<section class="mo" id="m-${m.key}" data-month="${m.key}"><div class="mh"><h2>${esc(m.title)}</h2><span>${c.open} open${c.cut ? `, ${c.cut} cut` : ""}${c.shaded ? `, ${c.shaded} shaded` : ""}${c.part ? `, ${c.part} part` : ""}${c.night ? `, ${c.night} overnight` : ""} · ${Math.floor(c.clearAwake / HOUR)} h clear awake</span></div>`
       + `<div class="scroll"><div class="grid"><div class="row head"><div class="lab"></div>${blanks}${head}${tail}</div>${rows}</div></div>${longest}<div class="slot"></div></section>`);
   }
   $("cal").after($("detail")); $("cal").innerHTML = html.join("");
 }
 function drawLegend() {
   const R = C.res.rules, on = (of) => E.RULES.filter((r) => r.code && r.code !== "+" && of.includes(r.of) && R[r.k] !== "off").map((r) => `<b>${r.code}</b> ${esc(ruleName(r.k).toLowerCase().replace("mars", "Mars").replace("saturn", "Saturn").replace("moon", "Moon").replace("scorpio", "Scorpio").replace("capricorn", "Capricorn").replace("sun", "Sun"))}`);
-  const planets = [...on(["planets"]), ...(R.cazimi && (R.combust !== "off" || R.beams !== "off") ? ["<b>Z</b> a cazimi in it"] : [])], moon = on(["Moon", "Moon and Sun"]), nat = C.res.strips.Natal ? on(["natal points"]) : [];
+  const planets = [...on(["planets"]), ...(R.cazimi && (R.combust !== "off" || R.beams !== "off") ? ["<b>Z</b> a cazimi in its waking hours"] : [])], moon = on(["Moon", "Moon and Sun"]), nat = C.res.strips.Natal ? on(["natal points"]) : [];
   $("legend").innerHTML = `<p class="lg"><span><i class="sw st f-gray">R</i> solid, capital: too little of the day is left; the letter is the rule that strikes most of it</span>`
     + `<span><i class="sw sh f-violet">d</i> dashed, small letter: open, but shaded for more than half</span><span><i class="sw o">7</i> a plain day number: open, ${R.clearH} waking hours or more left</span>`
+    + (R.cutH <= R.wakeTo - R.wakeFrom ? `<span><i class="sw o cut">7</i> with a dark corner: open but cut, ${R.cutH} waking hours or more of it struck</span>` : "")
     + `<span><i class="sw p">P</i> part of the day, ${R.partH} h or more</span><span><i class="sw n">N</i> only overnight hours are left (night is marked, never struck)</span>`
-    + (R.cazimi ? `<span><i class="sw z">Z</i> a cazimi</span>` : "") + (R.sup !== "off" ? `<span><i class="sw o sup">7</i> a plus: supported by Venus or Jupiter</span>` : "")
-    + `<span><i class="sw in">7</i> POOL: open day</span><span><i class="sw half">7</i> POOL: open, mostly shaded</span></p>`
+    + (R.cazimi ? `<span><i class="sw z">Z</i> a cazimi in waking hours</span>` : "") + (R.sup !== "off" ? `<span><i class="sw o sup">7</i> a plus: supported by Venus or Jupiter</span>` : "")
+    + `<span><i class="sw in">7</i> POOL: open day</span>${R.cutH <= R.wakeTo - R.wakeFrom ? `<span><i class="sw in cut">7</i> POOL: open but cut</span>` : ""}<span><i class="sw half">7</i> POOL: open, mostly shaded</span></p>`
     + `<p class="lg"><span><i class="sw wide"><i class="bar" style="--g:linear-gradient(90deg,var(--b2) 0 35%,transparent 35% 65%,var(--b0) 65% 100%)"></i></i> the strip under each cell is that day from midnight to midnight, to scale: solid = struck, hatched = shaded, empty = clear. A day that changes part-way shows the split.</span></p>`
     + `<p class="lg letters">${planets.length ? `<span>Sun and planets: ${planets.join(" · ")}</span>` : ""}${moon.length ? `<span>Moon: ${moon.join(" · ")}${R.mEcl !== "off" ? " (the Sun too)" : ""}</span>` : ""}${nat.length ? `<span>Natal: ${nat.join("")}</span>` : ""}</p>`;
 }
@@ -452,7 +442,7 @@ function showDay(date, scroll) {
     + r.segs.filter((s) => s[2]).map((s) => `<i class="t${s[2]}" style="left:${pc(s[0])};width:${pc(s[1] - s[0])}"></i>`).join("") + r.good.map((g) => `<i class="tg" style="left:${pc(g[0])};width:${pc(g[1] - g[0])}"></i>`).join("")
     + (d.wake[0] > 0 ? `<i class="nt" style="left:0;width:${pc(d.wake[0])}"></i>` : "") + (d.wake[1] < 1 ? `<i class="nt" style="left:${pc(d.wake[1])};width:${pc(1 - d.wake[1])}"></i>` : "") + `</div>`;
   const R = C.res.rules, i = C.dayList.findIndex((x) => x.date === date), prev = C.dayList[i - 1], next = C.dayList[i + 1], pool = d.rows[0].info;
-  const left = (x) => x.clear + x.shaded + x.clearNight + x.shadedNight < MINUTE ? "No time is left in it" : `${span(x.clear)} clear and ${span(x.shaded)} shaded while awake, ${span(x.clearNight + x.shadedNight)} more overnight`;
+  const left = (x) => x.clear + x.shaded + x.clearNight + x.shadedNight < MINUTE ? "No time is left in it" : `${span(x.clear)} clear and ${span(x.shaded)} shaded while awake${x.struck >= MINUTE ? ` (${span(x.struck)} struck)` : ""}, ${span(x.clearNight + x.shadedNight)} more overnight`;
   const moon = d.moon.map((x) => x.body ? `${x.aspect} ${x.body}${x.at ? " " + x.at : ` (${x.next})`}` : `void in ${x.sign}${x.at ? " until " + x.at : ""}`), signs = [...new Set(d.moon.map((x) => x.sign))];
   box.innerHTML = `<div class="dh"><h3 tabindex="-1" id="detailTitle">${esc(d.title)}</h3><span class="dnav">${prev ? `<button type="button" data-d="${prev.date}" aria-label="Previous day">‹</button>` : ""}${next ? `<button type="button" data-d="${next.date}" aria-label="Next day">›</button>` : ""}<button type="button" id="detailClose" aria-label="Close">×</button></span></div>`
     + `<p class="verdict"><b>Pool: ${esc(d.rows[0].meaning)}.</b> ${esc(left(pool))}.${Math.abs(d.hoursLong - 24) > 0.01 ? ` The clocks change: this day is ${d.hoursLong} hours long.` : ""}</p>`
@@ -476,24 +466,24 @@ function goTo(date) {
 /* ---------- the hour finder ---------- */
 function runFinder() {
   const out = $("fOut"), val = (id) => $(id).value.trim(), picked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
-  const pool = picked("fPool").filter((s) => s !== "Natal" || S.natalPoints), asc = picked("fAsc").map(Number), ruler = $("fRuler").checked, min = Number(val("fMin")), moon = $("fMoon").value;
+  const pool = picked("fPool").filter((s) => s !== "Natal" || S.natalPoints), asc = picked("fAsc").map(Number), ruler = $("fRuler").checked, min = Number(val("fMin")), moon = $("fMoon").value, struck = $("fStruck").checked;
   const view = rangeOf(S.view), from = val("fFrom") || view.from, to = val("fTo") || view.to, say = (t) => { out.innerHTML = `<p class="note">${esc(t)}</p>`; };
   if (view.error && !(val("fFrom") && val("fTo"))) return say(view.error);
   const r = rangeOf({ mode: "custom", from, to }); if (r.error) return say(r.error);
   if (!(min >= 0.1 && min <= 1000)) return say("The shortest length must be from 0.1 to 1000 hours.");
   if ((asc.length || ruler) && !S.place) return say("The rising-sign choices need a place: type a latitude and a longitude below.");
   if ((asc.length || ruler) && Math.abs(S.place.lat) > 66) return say("Rising signs are only worked out up to 66° of latitude.");
-  S.finder = { min, moon, asc, ruler, pool: picked("fPool") }; persist();
+  S.finder = { min, moon, struck, asc, ruler, pool: picked("fPool") }; persist();
   out.innerHTML = `<p class="note busy">Working…</p>`; document.body.classList.add("working");
   setTimeout(() => { try {
     let c = C && C.from === from && C.to === to ? C : null;
     if (!c) { if (finderKey !== from + to) { finderSky = E.skyOf(A); finderKey = from + to; }       /* its own range: its own sky, kept for the next search */
       c = compute({ sky: finderSky, from, to, tz: S.tz, rules: S.R, pool: S.pool.filter((s) => s !== "Natal" || S.natalPoints), natal: S.natalPoints }); }
-    const o = { pool, min, moonTo: moon === "benefic" ? E.BENEFICS : moon ? [moon] : null, asc: asc.length ? asc : null, ascRuler: ruler, place: S.place || { lat: 0, lon: 0 }, top: 500 }, f = finder(c, o);
+    const o = { pool, min, moonTo: moon === "benefic" ? E.BENEFICS : moon ? [moon] : null, moonToStruck: struck, asc: asc.length ? asc : null, ascRuler: ruler, place: S.place || { lat: 0, lon: 0 }, top: 500 }, f = finder(c, o);
     FOUND = f.list; shown = 0;
-    const asked = [`${pool.join(", ") || "nothing"} not struck`, `${min} h or more awake`]; if (o.moonTo) asked.push(`Moon applying to ${o.moonTo.join(" or ")}`);
+    const asked = [`${pool.join(", ") || "nothing"} not struck`, `${min} h or more awake in one piece`]; if (o.moonTo) asked.push(`Moon applying to ${o.moonTo.join(" or ")}, ${struck ? "struck or not" : "itself not struck"}`);
     if (o.asc) asked.push(`${o.asc.map((s) => CW.SIGNS[s]).join(" or ")} rising`); if (ruler) asked.push("ruler of the Ascendant not struck"); if (o.asc || ruler) asked.push(`at ${S.place.lat}, ${S.place.lon}`);
-    out.innerHTML = `<p class="note">${esc(c.from)} to ${esc(c.to)} · ${esc(asked.join(" · "))}</p><p class="note" id="fCount">${f.count ? `${f.count} window${f.count === 1 ? "" : "s"}, best first: clear before shaded, then the Moon applying to a benefic, then the most waking time.` : `No window fits. ${esc(inTheWay(c, pool))}`}</p><ol id="fList"></ol><button type="button" id="fMore" hidden>Show more</button>`;
+    out.innerHTML = `<p class="note">${esc(c.from)} to ${esc(c.to)} · ${esc(asked.join(" · "))}</p><p class="note" id="fCount">${f.count ? `${f.count} window${f.count === 1 ? "" : "s"}, best first: clear before shaded, then the Moon applying to a benefic, then the most waking time.` : `No window fits. ${esc(inTheWay(c, pool))}`}${f.leftOut ? ` ${f.leftOut}${f.count ? " more" : ""} would fit, but the benefic is itself struck: tick “Also when that benefic is itself struck” to see ${f.leftOut === 1 ? "it" : "them"}.` : ""}</p><ol id="fList"></ol><button type="button" id="fMore" hidden>Show more</button>`;
     moreFound();
   } catch (e) { say("Something went wrong: " + (e && e.message || e)); if (window.console) console.error(e); } document.body.classList.remove("working"); }, 30);
 }
@@ -530,6 +520,7 @@ function wire() {
     if (t.dataset.tog) { R[t.dataset.tog] = t.checked; return refresh(); }
     if (t.dataset.pick) { R[t.dataset.pick] = t.value; return refresh(); }
     if (t.id === "shadeInPool") { R.shadeInPool = t.checked; return refresh(); }
+    if (t.id === "fMoon") { $("fStruck").disabled = !t.value; return; }
     if (t.id === "showAll") { S.showAll = t.checked; persist(); return sync(); }
     if (t.closest("#poolChk")) { S.pool = [...$("poolChk").querySelectorAll("input:checked")].map((i) => i.value); return refresh(); }
     if (t.id === "tz") { S.tz = t.value; return refresh(); }

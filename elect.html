@@ -96,7 +96,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .lgbox{margin:0 0 .8rem}
 .mbar{display:flex;width:100%;height:6px;border-top:1px solid var(--rule);margin-top:.15rem}
 .mbar i{display:block;height:100%}
-.mo1{background:var(--pool)}.mo2{background:var(--pool-bg)}.mo3{background-image:var(--hatch)}
+.mo1{background:var(--pool)}.mo4{background:repeating-linear-gradient(90deg,var(--pool) 0 2px,var(--paper) 2px 4px)}.mo2{background:var(--pool-bg)}.mo3{background-image:var(--hatch)}
 @media (max-width:520px){.jump{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .lg{display:flex;flex-wrap:wrap;gap:.25rem .9rem;font-size:.78rem;color:var(--ink-faded);margin-bottom:.3rem}
 .lg span{display:inline-flex;align-items:center;gap:.35rem}
@@ -121,6 +121,8 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .n{border:1px dotted var(--ink);color:var(--ink);font-style:italic}
 .z{border:1px solid var(--seal);color:var(--seal);font-weight:700}
 .in{background-color:var(--pool-bg);color:var(--ink);font-weight:700}
+/* open, but with hours struck: one corner cut off, in the ink that means struck everywhere else on the page */
+.cut{background-image:linear-gradient(135deg,var(--ink) 0 5.4px,transparent 6px);background-repeat:no-repeat;background-origin:border-box}
 .half{border:1px solid var(--pool);color:var(--ink)}
 .pool .bar{--b0:var(--pool-bg)}
 .sup::after{content:"+";position:absolute;top:-2px;right:0;font-size:9px;font-weight:700;color:var(--pool)}
@@ -257,12 +259,13 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
 
 <details class="box" data-fold="finder">
   <summary>Hour finder</summary>
-  <p class="note">Lists concrete windows, best first. A window is a stretch when none of the ticked rows is struck under the rules in force.</p>
+  <p class="note">Lists concrete windows, best first. A window is a stretch when none of the ticked rows is struck under the rules in force. Where it turns from clear to shaded it is listed as two windows, and each says how it goes on.</p>
   <div class="formgrid" style="margin-top:.5rem">
     <div><label for="fFrom">From (blank = the dates shown)</label><input id="fFrom" type="date"></div>
     <div><label for="fTo">To</label><input id="fTo" type="date"></div>
-    <div><label for="fMin">Shortest length, in waking hours</label><input id="fMin" type="number" min="0.1" max="1000" step="0.5" inputmode="decimal"></div>
+    <div><label for="fMin">Shortest length, in waking hours in one piece</label><input id="fMin" type="number" min="0.1" max="1000" step="0.5" inputmode="decimal"></div>
     <div><label for="fMoon">Moon's next aspect is a conjunction, sextile or trine with</label><select id="fMoon"><option value="">no matter</option><option value="benefic">Venus or Jupiter</option><option value="Venus">Venus</option><option value="Jupiter">Jupiter</option></select></div>
+    <div class="wide"><label class="tick"><input type="checkbox" id="fStruck"> Also when that benefic is itself struck (retrograde, combust and so on)</label></div>
     <div class="wide"><label>Rows that must not be struck</label><div class="picks" id="fPool"></div></div>
     <div class="wide"><label>Rising sign (none ticked = any)</label><div class="picks" id="fAsc"></div></div>
     <div class="wide"><label class="tick"><input type="checkbox" id="fRuler"> The ruler of the rising sign is not struck either</label></div>
@@ -310,7 +313,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
 <script src="astronomy.browser.min.js?v=2.1.19"></script>
 <script src="extras.js?v=12"></script>
 <script src="core-west.js?v=2"></script>
-<script src="core-elect.js?v=1"></script>
-<script src="elect-app.js?v=1"></script>
+<script src="core-elect.js?v=2"></script>
+<script src="elect-app.js?v=2"></script>
 </body>
 </html>

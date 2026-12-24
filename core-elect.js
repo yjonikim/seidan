@@ -1,6 +1,6 @@
 /* seidan core-elect.js — the election strike calendar engine: which stretches of a date range are struck
-   out, which are only weaker, and what is left to search. elect.js is its command. A page can load this
-   file as well (global SeidanElect, after core-west.js and extras.js); the site does not use it yet.
+   out, which are only weaker, and what is left to search. elect.js is its command, elect.html its page
+   (there it is the global SeidanElect, loaded after core-west.js and extras.js).
 
    Pure: plain inputs in, plain data out. No DOM, no console, no process, no reading the clock. The sky is
    passed in: skyOf(A) reads the astronomy library, skyOfTable(t) reads a table made by tableOf(), so a
@@ -36,6 +36,9 @@
                     aspect across a sign boundary counts.
    Applying         The orb is shrinking at that moment, whichever body moves and even if one of them turns
                     before the aspect is exact. Separating: the orb is growing. The two have their own orbs.
+   Turned back      The orb is growing, but the pair turned before the aspect was exact, so there is nothing
+                    to separate from. It is treated as separating (same orb, same strike or shade); only the
+                    words differ: "moving away from square with Saturn without reaching it".
    Wider zone       Past the strike orb and inside the wide limit an aspect only shades.
    Retrograde       From the instant the longitude stops and turns back to the instant it stops again.
    Near a station   So many days of 24 hours either side of that instant.
@@ -68,7 +71,9 @@
    Supported        A conjunction, sextile or trine with Venus or Jupiter, or enclosed by the two. The
                     benefic must be direct and not combust. (options: each of these)
    Waking hours     Clock hours at the chosen time zone, daylight saving included. Night is counted apart,
-                    never struck. */
+                    never struck. A calendar day the zone skipped whole (Samoa, 2011-12-30) is not a day here.
+   Day letters      What each one means is written above days(). What the hour finder promises, and how it
+                    treats a benefic that is itself struck, is written above find(). */
 (function () {
 "use strict";
 const IS_NODE = typeof module !== "undefined" && !!module.exports;
@@ -81,6 +86,7 @@ const EPS = Math.round(0.02 * DAY);   /* speeds are taken across this long eithe
 const STRIPS = ["Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"], PLANETS = STRIPS.slice(1);
 const MALEFICS = ["Mars", "Saturn"], BENEFICS = ["Venus", "Jupiter"], HARD = [0, 90, 180];
 const ASPECT = { 0: "conjunction", 60: "sextile", 90: "square", 120: "trine", 180: "opposition" };
+const isAim = (x) => BENEFICS.includes(x.body) && [0, 60, 120].includes(x.angle);          /* an entry of the Moon's road that counts as going to a benefic */
 const PURPOSES = { money: ["Moon", "Venus", "Jupiter"], writing: ["Moon", "Mercury"], people: ["Moon", "Venus"], moon: ["Moon"], all: STRIPS };
 
 /* Hipparcos places (J2000), columns as BEHENIAN in extras.js: RA hours, Dec degrees, proper motion in RA
@@ -94,7 +100,7 @@ const STARS = ["Algol", "Alcyone", "Antares", "Vindemiatrix", "Scheat", "Unukalh
 
 /* ---------------- the rules, their dials and the named sets ----------------
    Keys, defaults, ranges and letters are the ones of the strike calendar page (the approximate first version),
-   so a rule set saved there works here. New here: voidBy, viaFrom, viaTo, eclPen, nat, natIn, natOut.
+   so a rule set saved there works here. New here: voidBy, viaFrom, viaTo, eclPen, nat, natIn, natOut, cutH.
    A rule is off, shade or strike (sup: off or mark); `on` is the mode it takes when simply switched on. */
 const DEFAULTS = {
   retro: "strike", station: "off", stationDays: 3,
@@ -106,7 +112,7 @@ const DEFAULTS = {
   encl: "off", enclDeg: 30, enclBen: false, bounds: "off", boundsMode: "mal",
   star: "off", starOrb: 1, starAlgol: true, starAlcyone: true, starAntares: true, starVindemiatrix: true, starScheat: true, starUnukalhai: true,
   nat: "strike", natIn: 1, natOut: 1,
-  wakeFrom: 8, wakeTo: 24, clearH: 8, partH: 2, shadeInPool: true,
+  wakeFrom: 8, wakeTo: 24, clearH: 8, cutH: 4, partH: 2, shadeInPool: true,
   sup: "off", supIn: 5, supOut: 1, supConj: true, supEncl: true, supStrong: true,
 };
 const SETS = {
@@ -137,7 +143,7 @@ const RULES = [
   { k: "mSlow", of: "Moon", code: "L", on: "shade", name: "Slow Moon", dials: [num("mSlowSpeed", 11.5, 15, "° a day", "slower than")] },
   { k: "mEcl", of: "Moon and Sun", code: "E", on: "strike", name: "Near an eclipse", dials: [num("eclDays", 0.5, 14, " days", "either side"), yes("eclPen", "penumbral lunar eclipses count")] },
   { k: "nat", of: "natal points", code: "M", on: "strike", name: "Mars or Saturn hard on a natal point", dials: [num("natIn", 0, 15, "°", "orb while applying"), num("natOut", 0, 15, "°", "orb after it perfects")] },
-  { k: "hours", of: "days", plain: true, name: "Waking hours", dials: [num("wakeFrom", 0, 23, "", "from hour"), num("wakeTo", 1, 24, "", "to hour"), num("clearH", 1, 24, "", "clear hours that make a day open"), num("partH", 0.5, 24, "", "clear hours that make a part day"), yes("shadeInPool", "shaded time counts in the pool")] },
+  { k: "hours", of: "days", plain: true, name: "Waking hours", dials: [num("wakeFrom", 0, 23, "", "from hour"), num("wakeTo", 1, 24, "", "to hour"), num("clearH", 1, 24, "", "clear hours that make a day open"), num("cutH", 0.5, 24, "", "struck waking hours that mark an open day as cut; 24 = never"), num("partH", 0.5, 24, "", "clear hours that make a part day"), yes("shadeInPool", "shaded time counts in the pool")] },
 ];
 const CODE = { cazimi: "Z" }; for (const r of RULES) if (r.code) CODE[r.k] = r.code;
 
@@ -150,7 +156,7 @@ const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
 
 /* ---------------- the sky, from the library or from a table ----------------
    { lon(body, ms), star(name, ms) } in degrees, sidereal(ms) -> { ramc at Greenwich (degrees), eps (radians) },
-   eclipses(ms, ms) -> [{ t, body: "Sun"|"Moon", type, lon }] */
+   eclipses(ms, ms) -> [{ t, body: "Sun"|"Moon", type, lon }]; from a table also start (ms) and before */
 function skyOf(A) {
   const W = WB(), X = XB(), mem = {}, starMem = new Map();
   const lon = (b, t) => { const k = Math.round(t), m = mem[b] || (mem[b] = new Map()); let v = m.get(k);
@@ -172,17 +178,19 @@ function skyOf(A) {
 
 /* The raw measurements: longitude and speed of each body (and the six stars) at even steps, from which every
    rule can be worked out again. Between two rows use the cubic that fits both values and both speeds
-   (Hermite); skyOfTable does. The steps are picked so that the curve stays within 0.01″ of the library. */
+   (Hermite); skyOfTable does. The steps are picked so that the curve stays within 0.01″ of the library.
+   `before` is the one thing the rows cannot tell: cameFrom() at the start of the table, for each pair. */
 const STEP_H = { Moon: 6, Mercury: 12 };
 function tableOf(sky, from, to) {
   const t0 = from - PAD - DAY, t1 = to + PAD + DAY, r6 = (x) => Math.round(x * 1e6) / 1e6;
   const rows = (f, hours) => { const h = hours * HOUR, lon = [], speed = [];
     for (let t = t0; t < t1 + h; t += h) { lon.push(r6(n360(f(t)))); speed.push(r6(wrap(f(t + EPS) - f(t - EPS)) * DAY / (2 * EPS))); }
     return { stepHours: hours, lon, speed }; };
-  const bodies = {}, stars = {}, a = sky.sidereal(t0), b = sky.sidereal(t1);
+  const bodies = {}, stars = {}, before = {}, a = sky.sidereal(t0), b = sky.sidereal(t1);
   for (const s of STRIPS) bodies[s] = rows((t) => sky.lon(s, t), STEP_H[s] || 24);
   for (const s of STARS) stars[s] = rows((t) => sky.star(s, t), 240);
-  return { start: t0, end: t1, bodies, stars, sidereal: { ramcStart: a.ramc, ramcEnd: b.ramc, epsStart: a.eps, epsEnd: b.eps }, eclipses: sky.eclipses(t0, t1) };
+  for (const [p, q] of PLANETS.flatMap((p) => [...MALEFICS, ...BENEFICS].filter((q) => q !== p).map((q) => [p, q])).concat(MALEFICS.map((m) => [m]))) before[pair(p, q)] = r6(cameFrom(sky, p, q, t0));
+  return { start: t0, end: t1, bodies, stars, before, sidereal: { ramcStart: a.ramc, ramcEnd: b.ramc, epsStart: a.eps, epsEnd: b.eps }, eclipses: sky.eclipses(t0, t1) };
 }
 function skyOfTable(table) {
   const ms = (t) => typeof t === "string" ? Date.parse(t) : t, T = { ...table, start: ms(table.start), end: ms(table.end), eclipses: table.eclipses.map((e) => ({ ...e, t: ms(e.t) })) };
@@ -190,7 +198,7 @@ function skyOfTable(table) {
     const a = r.lon[i], b = a + wrap(r.lon[i + 1] - a), q = 1 - s;
     return n360((1 + 2 * s) * q * q * a + s * q * q * d * r.speed[i] + s * s * (3 - 2 * s) * b - s * s * q * d * r.speed[i + 1]); };
   const S = T.sidereal, span = T.end - T.start, turns = Math.round((span / DAY * 360.98564736629 - (S.ramcEnd - S.ramcStart)) / 360);
-  return { lon: (b, t) => read(T.bodies[b], t), star: (n, t) => read(T.stars[n], t), eclipses: (a, b) => T.eclipses.filter((e) => e.t >= a && e.t < b),
+  return { start: T.start, before: T.before, lon: (b, t) => read(T.bodies[b], t), star: (n, t) => read(T.stars[n], t), eclipses: (a, b) => T.eclipses.filter((e) => e.t >= a && e.t < b),
     sidereal: (t) => { const x = (t - T.start) / span; return { ramc: n360(S.ramcStart + x * (S.ramcEnd - S.ramcStart + 360 * turns)), eps: S.epsStart + x * (S.epsEnd - S.epsStart) }; } };
 }
 const risingLon = (sky, t, place) => { const s = sky.sidereal(t); return WB().anglesFrom(n360(s.ramc + place.lon), place.lat, s.eps).asc; };
@@ -236,6 +244,20 @@ function cross(tr, x) {
   }
   return out;
 }
+/* How far the run under way at t had come: where p stood from q (or, with no q, on the zodiac) when it last
+   turned, less where it stands at t. Read back two days at a time. Past 20° it stops, because no orb reaches that
+   far; and a table stops at its own start, where `before` holds the rest. */
+const FAR = 20, pair = (p, q) => q ? `${p}-${q}` : p;
+function cameFrom(sky, p, q, t) {
+  const f = (x) => q ? sky.lon(p, x) - sky.lon(q, x) : sky.lon(p, x), rate = (x) => wrap(f(x + EPS) - f(x - EPS)), way = Math.sign(rate(t)); let u = 0;
+  while (Math.abs(u) < FAR) {
+    if (t <= sky.start) return u + (sky.before && pair(p, q) in sky.before ? sky.before[pair(p, q)] : -way * FAR);
+    const s = sky.start === undefined ? t - 2 * DAY : Math.max(sky.start, t - 2 * DAY);
+    if (rate(s) * way < 0) return u + wrap(f(root(rate, s, t)) - f(t));
+    u += wrap(f(s) - f(t)); t = s;
+  }
+  return u;
+}
 /* Cut a span at the given instants and ask what holds in the middle of each piece: state(ms) -> null or
    { kind, what, ... }. Neighbours in the same state are joined. */
 function slice(cuts, t0, t1, state) {
@@ -253,8 +275,10 @@ function slice(cuts, t0, t1, state) {
 /* ---------------- the calendar ----------------
    o: { sky, from, to (ms), rules (any of DEFAULTS), natal: [{ name, lon }] or nothing }
    -> { from, to, rules, strips: { Moon: [{ start, end, rule, code, kind, what, open }] ... }, next, events }
-   open: [began before the range, runs past it]. next: the Moon's road, one entry per stretch between exact
-   aspects: { start, end, sign, body, angle }, body null while she makes no more in that sign. */
+   open: [began before the range, runs past it]. An aspect also has asp: { body, to, angle }, the numbers behind
+   its words (and lon when `to` is a natal point, which stands still). next: the Moon's road, one entry per stretch
+   between exact aspects: { start, end, sign, body, angle }, body null while she makes no more in that sign; where
+   she heads for a benefic (see find) also marks: what strikes or shades that benefic from then to the exact aspect. */
 function build(o) {
   const W = WB(), sky = o.sky, lon = sky.lon, R = { ...DEFAULTS, ...(o.rules || {}) }, t0 = o.from - PAD, t1 = o.to + PAD;
   const on = (k) => !!R[k] && R[k] !== "off", T = []; for (let t = t0; t < t1 + HALF; t += HALF) T.push(t);
@@ -271,15 +295,24 @@ function build(o) {
   const apart = (p, q, t) => Math.abs(wrap(lon(p, t) - lon(q, t))), stops = (b) => path(b).turns.map((x) => x.t);
   const entries = (b) => W.SIGNS.flatMap((_, s) => cross(path(b), s * 30));
 
-  /* stretches of the given aspects along one track: `closing` orb, `leaving` orb, and a wider zone that shades */
-  const aspects = (tr, angles, closing, leaving, wide, kind, text, extra) => {
+  /* stretches of the given aspects along one track: `closing` orb, `leaving` orb, and a wider zone that shades.
+     who: { body, to }, or { body, to, lon } for a natal point; lead: words to put first */
+  const aspects = (tr, who, angles, closing, leaving, wide, kind, lead, extra) => {
     const reach = Math.max(closing, leaving, wide), rims = [...new Set([closing, leaving, wide])].filter((r) => r > 0), cuts = [...tr.turns.map((x) => x.t), ...((extra && extra.cuts) || [])];
     for (const a of angles) for (const c of a % 180 ? [a, -a] : [a]) { cuts.push(...cross(tr, c)); for (const r of rims) cuts.push(...cross(tr, c + r), ...cross(tr, c - r)); }
+    /* a growing orb: did the two come from the exact aspect, or turn back before it? They did turn back when, at
+       their last turn, they stood on the same side of it as now. off: how far past it (or short of it) they stand */
+    let first = null; const [, [t1st, u1st]] = tr.points;
+    const turnedBack = (t, off) => {
+      const [tp, up] = tr.points.filter((x) => x[0] <= t).pop(), turn = tr.turns.filter((x) => x.t <= t).pop();
+      const began = turn ? turn.v : u1st + (first === null ? first = cameFrom(sky, who.body, who.lon === undefined ? who.to : undefined, t1st) : first);
+      return (off + began - up - wrap(tr.f(t) - up)) * off > 0; };
     return cut(cuts, (t) => {
-      const d = wrap(tr.f(t)), s = Math.abs(d), a = angles.reduce((x, y) => Math.abs(s - y) < Math.abs(s - x) ? y : x), orb = Math.abs(s - a);
+      const d = wrap(tr.f(t)), s = Math.abs(d), a = angles.reduce((x, y) => Math.abs(s - y) < Math.abs(s - x) ? y : x), orb = Math.abs(s - a), off = Math.sign(d) * (s - a);
       if (orb >= reach || (extra && !extra.ok(t))) return null;
-      const closes = wrap(tr.f(t + EPS) - tr.f(t - EPS)) * Math.sign(d) * Math.sign(s - a) < 0, what = text(closes ? "applying to" : "separating from", ASPECT[a]);
-      return orb < (closes ? closing : leaving) ? { kind, what } : orb < wide ? { kind: "shade", what: `${what}, wider zone` } : null;
+      const closes = wrap(tr.f(t + EPS) - tr.f(t - EPS)) * off < 0, goal = `${ASPECT[a]} with ${who.lon === undefined ? "" : "natal "}${who.to}`, asp = { ...who, angle: a };
+      const what = lead + (closes ? `applying to ${goal}` : turnedBack(t, off) ? `moving away from ${goal} without reaching it` : `separating from ${goal}`);
+      return orb < (closes ? closing : leaving) ? { kind, what, asp } : orb < wide ? { kind: "shade", what: `${what}, wider zone`, asp } : null;
     });
   };
 
@@ -299,7 +332,7 @@ function build(o) {
     }));
   /* -- hard aspects from the malefics -- */
   if (on("mal")) for (const p of PLANETS) for (const m of MALEFICS) if (m !== p)
-    put(p, "mal", aspects(gap(p, m), HARD, R.orbIn, R.orbOut, R.wide ? R.wideDeg : 0, R.mal, (phase, asp) => `${phase} ${asp} with ${m}`));
+    put(p, "mal", aspects(gap(p, m), { body: p, to: m }, HARD, R.orbIn, R.orbOut, R.wide ? R.wideDeg : 0, R.mal, ""));
   /* -- detriment and fall, with reception -- */
   const weak = (p, L) => { const s = signOf(L); return W.DOMICILE[(s + 6) % 12] === p ? "detriment" : W.EXALT[p] === (s + 6) % 12 ? "fall" : null; };
   const SEES = [0, 2, 3, 4, 6, 8, 9, 10], light = (b) => b === "Sun" || b === "Moon";
@@ -335,7 +368,7 @@ function build(o) {
     } }
   /* -- supported -- */
   if (on("sup")) for (const p of PLANETS) {
-    for (const b of BENEFICS) if (b !== p) put(p, "sup", aspects(gap(p, b), R.supConj ? [0, 60, 120] : [60, 120], R.supIn, R.supOut, 0, "good", (phase, asp) => `supported: ${phase} ${asp} with ${b}`,
+    for (const b of BENEFICS) if (b !== p) put(p, "sup", aspects(gap(p, b), { body: p, to: b }, R.supConj ? [0, 60, 120] : [60, 120], R.supIn, R.supOut, 0, "good", "supported: ",
       R.supStrong ? { cuts: strongCuts(b), ok: (t) => strong(b, t) } : null));
     if (R.supEncl && !BENEFICS.includes(p)) put(p, "sup", enclosed(p, BENEFICS, { kind: "good", what: "supported: enclosed by Venus and Jupiter" }));
   }
@@ -372,12 +405,17 @@ function build(o) {
 
   /* -- the personal strip: both malefics on the natal points, treated alike -- */
   if (o.natal) { strips.Natal = []; if (on("nat")) for (const m of MALEFICS) for (const pt of o.natal)
-    put("Natal", "nat", aspects(track(T, samples(m).map((v) => v - pt.lon), (t) => lon(m, t) - pt.lon), HARD, R.natIn, R.natOut, 0, R.nat, (phase, asp) => `${m} ${phase} ${asp} with natal ${pt.name}`)); }
+    put("Natal", "nat", aspects(track(T, samples(m).map((v) => v - pt.lon), (t) => lon(m, t) - pt.lon), { body: m, to: pt.name, lon: pt.lon }, HARD, R.natIn, R.natOut, 0, R.nat, `${m} `)); }
+
+  /* -- how the benefics she heads for are doing. Read before the clip: the aspect may perfect after the range ends -- */
+  const road = next.filter((x) => x.end > o.from && x.start < o.to);
+  for (const x of road) if (isAim(x)) x.marks = strips[x.body].filter((y) => (y.kind === "strike" || y.kind === "shade") && y.end > x.start && y.start < x.end)
+    .map((y) => ({ start: y.start, end: y.end, kind: y.kind, what: y.what })).sort(byStart);
 
   /* -- clip to the range; what happened when, for labels and for checking -- */
   const inside = (t) => t >= o.from && t < o.to, order = Object.keys(CODE);
   for (const s in strips) strips[s] = strips[s].filter((x) => x.end > o.from && x.start < o.to)
-    .map((x) => ({ start: Math.max(x.start, o.from), end: Math.min(x.end, o.to), rule: x.rule, code: CODE[x.rule], kind: x.kind, what: x.what, open: [x.start < o.from, x.end > o.to] }))
+    .map((x) => ({ start: Math.max(x.start, o.from), end: Math.min(x.end, o.to), rule: x.rule, code: CODE[x.rule], kind: x.kind, what: x.what, open: [x.start < o.from, x.end > o.to], ...(x.asp ? { asp: x.asp } : {}) }))
     .sort((a, b) => a.start - b.start || order.indexOf(a.rule) - order.indexOf(b.rule));
   const events = {
     signs: STRIPS.flatMap((b) => W.SIGNS.flatMap((_, s) => cross(path(b), s * 30).filter(inside).map((t) => { const back = speed(b, t) < 0; return { t, body: b, sign: back ? (s + 11) % 12 : s, back }; }))).sort(byT),
@@ -386,7 +424,7 @@ function build(o) {
     sun: PLANETS.filter((b) => b !== "Sun").flatMap((b) => cross(gap(b, "Sun"), 0).filter(inside).map((t) => ({ t, body: b }))).sort(byT),
     moon: hits.filter((x) => inside(x.t)), eclipses: eclipses.filter((e) => inside(e.t)),
   };
-  return { from: o.from, to: o.to, rules: R, strips, next: next.filter((x) => x.end > o.from && x.start < o.to), events };
+  return { from: o.from, to: o.to, rules: R, strips, next: road, events };
 }
 
 /* ---------------- reading the strips ---------------- */
@@ -420,10 +458,12 @@ function zone(tz) {
   return { name, off, wall: (t) => new Date(t + off(t)), at };
 }
 
-/* One entry per local day: { date, start, end, wake: [from, to], strips }. For each strip, and for the Pool, the
-   milliseconds left (clear and shaded, awake and overnight), whether a benefic supports it, and one letter:
-     .  open: enough waking hours left. A small letter instead: open, but shaded for more than half of them
-     P  part of the day only    N  only overnight    Z  a cazimi falls in it that nothing else strikes
+/* One entry per local day: { date, start, end, wake: [from, to], strips }. A calendar day the zone skipped whole has
+   no entry. For each strip, and for the Pool, the milliseconds left (clear and shaded, awake and overnight), the
+   waking ones struck, whether a benefic supports it, and one letter:
+     .  open: clearH waking hours or more left    /  open but cut: as many left, yet cutH or more are struck
+     a small letter: open, but more than half of what is left is shaded (some may be struck too)
+     P  part of the day only    N  only overnight    Z  a cazimi that nothing else strikes falls in its waking hours
      any other capital: too little left; the rule that strikes most of it (for the Pool just - and s) */
 function days(res, z, pool) {
   const R = res.rules, out = [], T = {}, lists = { ...res.strips, Pool: pool.flatMap((s) => res.strips[s] || []) }, seen = {};
@@ -431,7 +471,8 @@ function days(res, z, pool) {
   const need = Math.min(R.clearH, R.wakeTo - R.wakeFrom) * HOUR, part = R.partH * HOUR;
   const w = z.wall(res.from); let ymd = [w.getUTCFullYear(), w.getUTCMonth() + 1, w.getUTCDate()];
   for (;;) {
-    const [y, m, d] = ymd, start = z.at(y, m, d), end = z.at(y, m, d + 1); if (start >= res.to) return out;
+    const [y, m, d] = ymd, start = z.at(y, m, d), end = z.at(y, m, d + 1), n = new Date(Date.UTC(y, m - 1, d + 1)); if (start >= res.to) return out;
+    ymd = [n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate()]; if (end <= start) continue;
     const wake = [z.at(y, m, d, R.wakeFrom), z.at(y, m, d, R.wakeTo)], day = { date: new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10), start, end, wake, strips: {} };
     for (const s in lists) {
       const h = { clear: 0, shaded: 0, clearNight: 0, shadedNight: 0 }, free = []; let i = seen[s] || 0;
@@ -442,35 +483,72 @@ function days(res, z, pool) {
         if (x.tier) { h.shaded += up; h.shadedNight += night; } else { h.clear += up; h.clearNight += night; } }
       const today = lists[s].filter((x) => x.end > start && x.start < end), left = h.clear + h.shaded;
       const most = (kind) => { const sum = {}; for (const x of today) if (x.kind === kind) sum[x.code] = (sum[x.code] || 0) + overlap(x.start, x.end, ...wake); return Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; };
-      const during = (rule) => today.some((x) => x.rule === rule && x.kind === "good" && free.some((f) => overlap(f.start, f.end, x.start, x.end) > 0));
-      const code = s !== "Pool" && during("cazimi") ? "Z" : left >= need ? (h.shaded <= left / 2 ? "." : s === "Pool" ? "s" : most("shade").toLowerCase()) : left >= part ? "P" 
+      const during = (rule, a, b) => today.some((x) => x.rule === rule && x.kind === "good" && free.some((f) => overlap(Math.max(f.start, a), Math.min(f.end, b), x.start, x.end) > 0));
+      const struck = wake[1] - wake[0] - left, open = struck >= R.cutH * HOUR ? "/" : ".";
+      const code = s !== "Pool" && during("cazimi", ...wake) ? "Z" : left >= need ? (h.shaded <= left / 2 ? open : s === "Pool" ? "s" : most("shade").toLowerCase()) : left >= part ? "P"
         : h.clearNight + h.shadedNight >= part ? "N" : s === "Pool" ? "-" : most("strike") || "N";
-      day.strips[s] = { code, ...h, supported: during("sup") };
+      day.strips[s] = { code, ...h, struck, supported: during("sup", start, end) };
     }
-    out.push(day); const n = new Date(Date.UTC(y, m - 1, d + 1)); ymd = [n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate()];
+    out.push(day);
   }
 }
-/* how much of [a, b] falls in waking hours */
+/* the day numbers before a date in its month, for the columns of a calendar: without one the zone skipped */
+const daysBefore = (z, date) => { const [y, m, d] = date.split("-").map(Number), L = []; for (let k = 1; k < d; k++) if (z.at(y, m, k + 1) > z.at(y, m, k)) L.push(k); return L; };
+/* how much of [a, b] falls in waking hours, and the longest unbroken piece of that (two days with no night between them are one piece) */
 const awake = (dayList, a, b) => dayList.reduce((s, d) => s + (d.end > a && d.start < b ? overlap(a, b, ...d.wake) : 0), 0);
+function awakePiece(dayList, a, b) {
+  let best = 0, from = null, to = null;
+  for (const { wake: [x, y] } of dayList) { if (x === to) to = y; else { from = x; to = y; } best = Math.max(best, overlap(a, b, from, to)); }
+  return best;
+}
 
 /* ---------------- the hour finder ----------------
-   o: { pool: strips that must not be struck, min (hours, counted awake), moonTo: benefics or null, asc: sign
-   numbers or null, ascRuler: true to ask that the rising sign's ruler is not struck either, place, dayList }
-   -> windows { start, end, tier, awake, asc, ruler, moonTo }, best first:
-   clear before shaded, then those with the Moon applying to a benefic, then the most waking time. */
+   o: { pool: strips that must not be struck, min (waking hours, in one unbroken piece), moonTo: benefics or null,
+   moonToStruck: true to let a struck benefic count, asc: sign numbers or null, ascRuler: true to ask that the rising
+   sign's ruler is not struck either, place, dayList }
+   -> windows { start, end, tier, parts, before, after, awake, asc, ruler, moonTo, toBenefic }, best first: clear
+   before shaded, then those with the Moon going to a benefic (toBenefic), then the most waking time (awake, all told).
+
+   LONG ENOUGH   min has to fit in one unbroken piece of waking time. An evening and the next morning are two.
+   ONE STRETCH, SEVERAL WINDOWS   Unstruck time that turns from clear to shaded, or back, is cut there: merged, a few
+   clear minutes would lift hours of shaded time to the top of the list, or shading at one end would sink a clear day.
+   But every window knows what it was cut from: before and after are the other parts of the same stretch, in order, and
+   joins() puts them in words. Neighbours too short alone are taken together: one window of several parts, counted as
+   shaded, because the hours asked for are only there with the shaded ones. No stretch that is long enough goes missing.
+   A change of rising sign (asc, ascRuler) always starts a new stretch.
+   GOING TO A BENEFIC   Her next aspect, before she leaves the sign, is a conjunction, sextile or trine with Venus or
+   Jupiter, and from that hour until it is exact no rule in force strikes that benefic, whatever the pool holds. Only
+   shaded is enough. A window counts for it when the hours asked for (min, in one piece) fall in such time, not when it
+   merely touches some. moonTo: every such aspect she is heading for in the window, with marks; moonLine() says which
+   of them go to a benefic that is struck or shaded, and by what. */
+const touching = (list) => list.reduce((L, x) => { const run = L[L.length - 1]; if (run && run[run.length - 1].end === x.start) run.push(x); else L.push([x]); return L; }, []);
+/* the unstruck pieces of the pool, each with the parts of its stretch that lie before and after it */
+const pieces = (res, pool) => touching(poolTiers(res, pool).filter((x) => x.tier <= (res.rules.shadeInPool ? 1 : 0))).flatMap((run) => run.map((x, i) => ({ ...x, parts: [x], before: run.slice(0, i), after: run.slice(i + 1) })));
 function find(res, sky, o) {
-  const R = res.rules, W = WB(), ok = R.shadeInPool ? 1 : 0, out = [];
+  const R = res.rules, W = WB(), ok = R.shadeInPool ? 1 : 0, min = o.min * HOUR, out = [], ends = (run) => [run[0].start, run[run.length - 1].end], enough = (run) => awakePiece(o.dayList, ...ends(run)) >= min;
   const meet = (list, other, make) => list.flatMap((a) => other.filter((b) => b.end > a.start && b.start < a.end).map((b) => ({ ...a, ...make(a, b), start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) })));
-  const benefic = res.next.filter((x) => BENEFICS.includes(x.body) && [0, 60, 120].includes(x.angle));
-  let list = poolTiers(res, o.pool).filter((x) => x.tier <= ok);
-  if (o.moonTo) list = meet(list, benefic.filter((x) => o.moonTo.includes(x.body)), () => ({}));
+  /* the time she goes to one of these benefics: until the aspect is exact, from the last moment that benefic is struck */
+  const aims = res.next.filter(isAim), free = (x) => Math.max(x.start, ...x.marks.filter((y) => y.kind === "strike").map((y) => y.end));
+  const going = (to, struckToo) => touching(aims.filter((x) => to.includes(x.body)).map((x) => ({ start: struckToo ? x.start : free(x), end: x.end })).filter((x) => x.start < x.end)).map((run) => ({ start: ends(run)[0], end: ends(run)[1] }));
+  let list = poolTiers(res, o.pool).filter((x) => x.tier <= ok); if (o.moonTo) list = meet(list, going(o.moonTo, o.moonToStruck), () => ({}));
+  let runs = touching(list).filter(enough);
   if (o.asc || o.ascRuler) {
-    const rulerTiers = {};
-    list = list.filter((x) => awake(o.dayList, x.start, x.end) >= o.min * HOUR).flatMap((x) => risingSigns(sky, x.start, x.end, o.place).filter((r) => !o.asc || o.asc.includes(r.sign)).map((r) => ({ ...x, start: r.start, end: r.end, asc: r.sign, ruler: W.DOMICILE[r.sign] })));
-    if (o.ascRuler) list = list.flatMap((x) => meet([x], (rulerTiers[x.ruler] || (rulerTiers[x.ruler] = tiers(res.strips[x.ruler], res.from, res.to))).filter((b) => b.tier <= ok), (a, b) => ({ tier: Math.max(a.tier, b.tier) })));
+    const rulerTiers = {}, usable = (p) => rulerTiers[p] || (rulerTiers[p] = tiers(res.strips[p], res.from, res.to).filter((x) => x.tier <= ok));
+    runs = runs.flatMap((run) => risingSigns(sky, ...ends(run), o.place).filter((r) => !o.asc || o.asc.includes(r.sign)).flatMap((r) => {
+      const ruler = W.DOMICILE[r.sign]; let part = meet(run, [r], () => ({ asc: r.sign, ruler }));
+      if (o.ascRuler) part = meet(part, usable(ruler), (a, b) => ({ tier: Math.max(a.tier, b.tier) }))
+        .reduce((L, x) => { const last = L[L.length - 1]; if (last && last.end === x.start && last.tier === x.tier) last.end = x.end; else L.push(x); return L; }, []);
+      return touching(part); }));
   }
-  for (const x of list) { const up = awake(o.dayList, x.start, x.end); if (up >= o.min * HOUR) out.push({ ...x, awake: up, moonTo: benefic.filter((b) => overlap(b.start, b.end, x.start, x.end) > 0) }); }
-  return out.sort((a, b) => a.tier - b.tier || !!b.moonTo.length - !!a.moonTo.length || b.awake - a.awake || byStart(a, b));
+  const good = going(BENEFICS, false);
+  for (const run of runs) {
+    const groups = [];                                                         /* a part long enough alone, or neighbours that are not */
+    for (const x of run) { const alone = enough([x]), last = groups[groups.length - 1]; if (last && !alone && !last.alone) last.parts.push(x); else groups.push({ alone, parts: [x] }); }
+    for (const { parts } of groups) if (enough(parts)) { const [start, end] = ends(parts);
+      out.push({ ...parts[0], end, tier: Math.max(...parts.map((x) => x.tier)), parts, before: run.slice(0, run.indexOf(parts[0])), after: run.slice(run.indexOf(parts[parts.length - 1]) + 1), awake: awake(o.dayList, start, end),
+        moonTo: aims.filter((x) => overlap(x.start, x.end, start, end) > 0), toBenefic: meet([{ start, end }], good, () => ({})).some((x) => enough([x])) }); }
+  }
+  return out.sort((a, b) => a.tier - b.tier || b.toBenefic - a.toBenefic || b.awake - a.awake || byStart(a, b));
 }
 /* the signs that rise between a and b at a place below the polar circles: [{ start, end, sign }] */
 function risingSigns(sky, a, b, place) {
@@ -484,6 +562,39 @@ function risingSigns(sky, a, b, place) {
   return out;
 }
 
+/* ---------------- words ----------------
+   Text that elect.js and the page print alike. z: the zone. */
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], MINUTE = 6e4;
+const pad = (n) => String(n).padStart(2, "0"), early = (t) => Math.floor(t / MINUTE) * MINUTE, late = (t) => Math.ceil(t / MINUTE) * MINUTE;
+const clock = (z, t) => { const d = z.wall(t); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }, wday = (z, t) => WD[z.wall(t).getUTCDay()];
+const stamp = (z, t) => { const d = z.wall(t); return `${wday(z, t)} ${MON[d.getUTCMonth()]} ${d.getUTCDate()} ${clock(z, t)}`; };
+/* what the rules hold against the benefic of an entry of the Moon's road, from moment a to the exact aspect: "", ", but Jupiter
+   is retrograde", ", but Venus is shaded: in fall (Virgo) until Tue 09:12". Shades are named only when nothing strikes it */
+function but(z, x, a) {
+  const all = (x.marks || []).filter((y) => y.end > a), hard = all.filter((y) => y.kind === "strike"), list = hard.length ? hard : all, at = (t) => `${wday(z, t)} ${clock(z, t)}`; if (!list.length) return "";
+  return `, but ${x.body} is ${hard.length ? "" : "shaded: "}${[...new Set(list.map((y) => y.what + (y.start > Math.max(a, x.start) ? ` from ${at(early(y.start))}` : "") + (y.end < x.end ? ` until ${at(late(y.end))}` : "")))].join(" and ")}`;
+}
+/* what the Moon does in a window: her sign, and the aspects she perfects in it or is heading for as it ends. The first four, and
+   any other that goes to a struck or shaded benefic */
+function moonLine(res, z, a, b) {
+  const N = res.next.filter((x) => x.end > a && x.start < b), signs = [...new Set(N.map((x) => WB().SIGNS[x.sign]))], asp = N.filter((x) => x.body), brief = signs.length > 2;
+  const show = asp.filter((x, i) => (i < 4 && !brief) || but(z, x, a)), text = show.map((x) => `${ASPECT[x.angle]} ${x.body} (${wday(z, x.end)} ${clock(z, x.end)})${but(z, x, a)}`), more = asp.length - show.length, sep = text.some((x) => x.includes(", but ")) ? "; " : ", ";
+  if (brief) return text.length ? `Moon: ${text.join("; ")}` : "";
+  return `Moon in ${signs.join(", then ")}${text.length ? ": " + text.join(sep) : ", void"}${more ? `${sep}${more} more` : ""}`;
+}
+/* how a window of find() or pieces() hangs together with the time around it: no line when nothing touches it, else e.g.
+   "continues shaded until Tue Sep 28 21:14", "follows clear time from Mon Sep 27 10:28" */
+const tierWord = (x) => x.tier ? "shaded" : "clear";
+function joins(z, w) {
+  const until = (list) => list.map((x) => `${tierWord(x)} until ${stamp(z, early(x.end))}`).join(", then "), L = [];
+  if (w.parts.length > 1) L.push(until(w.parts));
+  if (w.before.length) L.push("follows " + w.before.slice().reverse().map((x) => `${tierWord(x)} time from ${stamp(z, late(x.start))}`).join(", and before that "));
+  if (w.after.length) L.push("continues " + until(w.after));
+  return L;
+}
+/* "clear", "shaded", or "partly shaded" for a window of several parts */
+const tierName = (w) => w.parts.length > 1 ? "partly shaded" : tierWord(w);
+
 /* the natal points for the personal strip: seven planets, both angles and the Lot of Fortune (reversed by night) */
 function natalPoints(A, person) {
   const W = WB(), n = W.natal(A, { ut: W.utDate(person), lat: person.lat, lon: person.lon }), of = (b) => n.rows.find((r) => r.body === b).lon;
@@ -492,6 +603,6 @@ function natalPoints(A, person) {
 }
 
 const API = { STRIPS, PLANETS, MALEFICS, BENEFICS, ASPECT, PURPOSES, STARS, DEFAULTS, SETS, RULES, CODE, PAD,
-  skyOf, tableOf, skyOfTable, build, tiers, poolTiers, zone, days, awake, find, risingSigns, risingLon, natalPoints, overlap };
+  skyOf, tableOf, skyOfTable, build, tiers, poolTiers, pieces, zone, days, daysBefore, awake, awakePiece, find, risingSigns, risingLon, natalPoints, overlap, clock, wday, stamp, moonLine, joins, tierName };
 if (IS_NODE) module.exports = API; else window.SeidanElect = API;
 })();
