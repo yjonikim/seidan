@@ -22,6 +22,8 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | **Site (the website)** | | |
 | index.html | The page itself: layout, styles, and the list of scripts it loads | "the page HTML" |
 | app.js | Everything the website does: draws the tabs, wheel and boards, saves charts in the browser, import/export, blind-test tab | "the site code" |
+| elect.html | The strike calendar's own page (linked from the top of the main page): layout and styles | "the strike calendar page" |
+| elect-app.js | Everything that page does: draws the year, the day panel, the rule switches, the hour finder, saves rules in the browser, CSV and calendar downloads | "the strike calendar page code" |
 | **Command line** | | |
 | chart.js | Prints one full chart as text; the command-line twin of the site | "the CLI" or "chart.js" |
 | cliargs.js | Checks command-line input (dates, offsets, coordinates, flags) for chart.js, synastry.js, tree.js, blind.js, megacal.js, elect.js | "the argument checker" |
@@ -41,6 +43,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
 | tests-elect.js | Every edge of the 2027 strike calendar against Swiss Ephemeris, its rules, finder and command line | "the election tests" |
+| tests-elect-page.js | The strike calendar page's own code, without a browser, against elect.js | "the election page tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
 | review/ | The independent fresh-eyes harness (Python + pyswisseph); not part of the normal test run | "the review harness" |
 | **Records** | | |
@@ -69,7 +72,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The website and the command line disagree on a star or a pillar, or a borrowed library needs updating: libs.js.
 - Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
 - The loud-days calendar: megacal.js only.
-- The strike calendar: a rule, an orb or an edge is off: core-elect.js. The printout, a flag, the CSV or JSON: elect.js.
+- The strike calendar: a rule, an orb or an edge is off: core-elect.js. The printout, a flag, the CSV or JSON: elect.js. Its page looks wrong, or a switch, the day panel or a download misbehaves: elect-app.js (elect.html for layout).
 - Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
 - Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form.
 
@@ -111,6 +114,7 @@ node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
 node tests-elect.js          # 5166, ~16 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
+node tests-elect-page.js     # 50, ~4 s (elect-app.js against elect.js; run it when either, or core-elect.js, changes)
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
 ```
@@ -127,12 +131,13 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.
+- elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). It ships with no chart and no place filled in. A real-browser pass (Playwright driving Chrome at 1100 and 380 px, comparing the page's intervals with `elect.js --json` and its finder with `--find`) was done on 2026-12-24; the script is not in the repo.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
-- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js), but the site does not load it yet. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
+- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
-- Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. Renaming a key loses users' saved data.
+- Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. The strike calendar page keeps `calculador.elect.v1` (rules, pool, zone, view, place), `calculador.elect.sets.v1` (own rule sets) and `calculador.elect.natal.v1` (its optional chart); it reads `calculador.profiles.v1` and never writes it. Renaming a key loses users' saved data.
 
 ### Workflow rules
 

@@ -46,7 +46,7 @@ site runs and there is nothing to install:
 | Synastry | Synastry tab | `synastry.js` |
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
-| Election strike calendar and hour finder | — | `elect.js` |
+| Election strike calendar and hour finder | its own page, `elect.html` | `elect.js` |
 
 ## CLI
 
@@ -328,7 +328,15 @@ planets' typically within a few minutes and 9 at worst. The exception is
 Saturn's own slowest edges, off by up to an hour, because the astronomy library
 places him about 10″ behind.
 
+**The page.** `elect.html` (linked from the top of the main page) is the same
+calendar in a browser, worked out there by the same engine: a strip per body
+and one for the pool, a cell per day with that day drawn to scale underneath,
+the exact clock times and reasons for any day, the rule switches and their
+numbers, named and saved rule sets, the hour finder, an optional natal chart,
+and CSV and calendar-file downloads. Its script is `elect-app.js`.
+
 ```
 node elect.js --selftest   # 17 checks
 node tests-elect.js        # 5166 checks, against fixtures-elect-swiss.json
+node tests-elect-page.js   # 50 checks: the page's own code against elect.js
 ```

@@ -29,9 +29,9 @@ fieldset,details.box{border:1px solid var(--rule);padding:.8rem .9rem;margin-bot
 legend{padding:0 .4rem;font-size:.85rem;color:var(--ink-faded)}
 details.box>summary{cursor:pointer;font-size:.95rem;font-weight:700}
 details.box[open]>summary{margin-bottom:.6rem}
-details.in{margin-top:.6rem}
-details.in>summary{cursor:pointer;font-size:.88rem;color:var(--seal)}
-details.in[open]>summary{margin-bottom:.4rem}
+details.sub{margin-top:.6rem}
+details.sub>summary{cursor:pointer;font-size:.88rem;color:var(--seal)}
+details.sub[open]>summary{margin-bottom:.4rem}
 label{font-size:.78rem;color:var(--ink-faded)}
 input,select{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--ink);padding:.15rem 0;border-radius:0;max-width:100%}
 input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--ink);flex:none}
@@ -91,6 +91,9 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .jump{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-bottom:.8rem}
 .mb{display:flex;flex-direction:column;align-items:center;text-decoration:none;border:1px solid var(--rule);padding:.2rem 0 0;font-size:.72rem;color:var(--ink-faded);min-width:0}
 .mb b{font-size:1.05rem;color:var(--ink);line-height:1.2}
+.mb{overflow:hidden}
+.mb small{font-size:.6rem;line-height:1.2;white-space:nowrap}
+.lgbox{margin:0 0 .8rem}
 .mbar{display:flex;width:100%;height:6px;border-top:1px solid var(--rule);margin-top:.15rem}
 .mbar i{display:block;height:100%}
 .mo1{background:var(--pool)}.mo2{background:var(--pool-bg)}.mo3{background-image:var(--hatch)}
@@ -124,7 +127,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .mo{border:1px solid var(--rule);padding:.7rem .8rem;margin-bottom:.9rem;scroll-margin-top:.4rem}
 .mh{display:flex;justify-content:space-between;align-items:baseline;gap:.2rem 1rem;flex-wrap:wrap;margin-bottom:.4rem}
 .mh span{font-size:.8rem;color:var(--ink-faded)}
-.scroll{overflow-x:auto;padding:3px;margin:-3px}
+.scroll{overflow-x:auto;padding:3px 3px 3px 0;margin:-3px -3px -3px 0}
 .grid{min-width:39rem;display:flex;flex-direction:column;gap:2px}
 .row{display:grid;grid-template-columns:3.9rem repeat(31,minmax(0,1fr));gap:2px;align-items:center}
 .lab{font-size:.76rem;color:var(--ink-faded);position:sticky;left:0;background:var(--paper);z-index:2;align-self:stretch;display:flex;align-items:center;gap:.1rem}
@@ -165,7 +168,7 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .why ul{list-style:none}
 .why li,.why p{font-size:.85rem;padding-left:1.3rem;position:relative}
 .why li .mk{position:absolute;left:0;font-family:var(--mono)}
-.why li .tm{font-family:var(--mono);font-size:.8rem}
+.why li .tm{font-weight:700}
 .why li .kd{font-weight:700}
 .why li.k-shade .kd,.why li.k-note .kd{font-weight:400;font-style:italic}
 .why li.k-good .kd,.why li.k-good .mk{color:var(--pool)}
@@ -176,6 +179,8 @@ body.working #cal,body.working #sum,body.working #jump{opacity:.45}
 .formgrid .wide{grid-column:1 / -1}
 .formgrid label{display:block;margin-bottom:.15rem}
 .formgrid input,.formgrid select{width:100%}
+.formgrid input[type=checkbox]{width:1rem}
+.formgrid .picks label,.formgrid label.tick{display:inline-flex;margin:0}
 .picks{display:flex;flex-wrap:wrap;gap:.2rem .9rem}
 .picks label{display:inline-flex;gap:.35rem;align-items:center;font-size:.9rem;color:var(--ink)}
 .btnrow{display:flex;gap:.5rem;margin-top:.8rem;flex-wrap:wrap;align-items:center}
@@ -243,8 +248,8 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
   <div class="inline"><label><input type="checkbox" id="showAll"> Show every number for every rule</label></div>
   <h3>Planet rules</h3><div class="rules" id="r-planet"></div>
   <h3>Moon rules</h3><div class="rules" id="r-moon"></div>
-  <details class="in" data-fold="more"><summary>More rules</summary><div class="rules" id="r-more"></div></details>
-  <details class="in" data-fold="sets"><summary>Save these rules as my own set</summary>
+  <details class="sub" data-fold="more"><summary>More rules</summary><div class="rules" id="r-more"></div></details>
+  <details class="sub" data-fold="sets"><summary>Save these rules as my own set</summary>
     <div class="bar-row"><div><label for="setName">Name</label><input id="setName" type="text" maxlength="40" autocomplete="off"></div><button type="button" id="saveSet">Save</button><button type="button" id="delSet" hidden>Delete the chosen set</button></div>
     <p class="note" id="setNote" role="status">Saved sets stay in this browser and appear in the Rule set list.</p>
   </details>
@@ -291,7 +296,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
 <p id="status" role="status" aria-live="polite">Working…</p>
 <div class="sum" id="sum"></div>
 <nav class="jump" id="jump" aria-label="Months"></nav>
-<div id="legend"></div>
+<details class="sub lgbox" data-fold="legend" open><summary>How to read the strips</summary><div id="legend"></div></details>
 <div id="cal"></div>
 <div id="detail" hidden aria-live="polite"></div>
 

@@ -61,6 +61,8 @@ const DESC = {
 };
 const FAM = { R: "gray", S: "gray", V: "gray", L: "gray", E: "gray", C: "amber", U: "amber", B: "amber", M: "red", H: "red", K: "red", D: "violet", F: "violet", X: "violet", T: "violet", A: "amber" };
 const STEP = { cazMin: 1, stationDays: 1, enclDeg: 1, starOrb: 0.1, mSlowSpeed: 0.1, wakeFrom: 1, wakeTo: 1, clearH: 1 };
+const HELP = { supEncl: "Enclosure by Venus and Jupiter counts (within the degrees of the enclosure rule)", boundsMode: "Counts when the planet is", voidBy: "Void means" };
+const PICK = { mal: "in the bounds of Mars or Saturn", own: "not in its own bounds", sign: "no aspect before she leaves the sign", orb: "not within orb of any applying aspect", 30: "no aspect within her next 30°" };
 const DIAL = {}; for (const r of E.RULES) { if (!r.plain) DIAL[r.k] = { mode: r }; for (const d of r.dials) DIAL[d.k] = d; }
 const RULE = {}; for (const r of E.RULES) RULE[r.k] = r; RULE.cazimi = { k: "cazimi", name: "Cazimi", code: "Z" };
 const ruleName = (k) => LABEL[k] || (RULE[k] ? RULE[k].name : k);
@@ -332,9 +334,9 @@ function ruleRow(r) {
   const k = r.k, id = "rule-" + k, fields = [];
   if (!r.plain && k !== "sup") fields.push(`<label class="fld">When it holds, it <select data-mode="${k}"><option value="strike">strikes</option><option value="shade">shades</option></select></label>`);
   for (const d of r.dials) {
-    const help = esc(d.help.charAt(0).toUpperCase() + d.help.slice(1));
+    const text = HELP[d.k] || d.help, help = esc(text.charAt(0).toUpperCase() + text.slice(1));
     if (d.yes) fields.push(`<label class="fld tick"><input type="checkbox" data-tog="${d.k}"> ${help}</label>`);
-    else if (d.pick) fields.push(`<label class="fld">${help} <select data-pick="${d.k}">${d.pick.map((w) => `<option value="${w}">${w}</option>`).join("")}</select></label>`);
+    else if (d.pick) fields.push(`<label class="fld">${help} <select data-pick="${d.k}">${d.pick.map((w) => `<option value="${w}">${esc(PICK[w] || w)}</option>`).join("")}</select></label>`);
     else fields.push(`<label class="fld">${help} <span class="nw"><input type="number" inputmode="decimal" data-key="${d.k}" min="${d.min}" max="${d.max}" step="${STEP[d.k] || 0.5}">${esc(d.unit)}</span></label>`);
   }
   return `<div class="rule" data-rule-row="${k}"><div class="top">${r.plain ? `<span class="lt" aria-hidden="true"></span><span class="rl">` : `<input type="checkbox" id="${id}" data-rule="${k}"><span class="lt" aria-hidden="true">${esc(r.code)}</span><label class="rl" for="${id}">`}${esc(ruleName(k))}<small>${esc(DESC[k] || "")}</small>${r.plain ? "</span>" : "</label>"}`
@@ -416,7 +418,7 @@ function drawCalendar() {
   $("sum").innerHTML = `<div><b>${tot("open")}</b> <span>open pool days</span></div><div><b>${tot("shaded")}</b> <span>open, mostly shaded</span></div><div><b>${tot("part")}</b> <span>part days</span></div>`
     + `<div><b>${Math.floor(tot("clearAwake") / HOUR)}</b> <span>clear waking hours</span></div><p>${C.pool.length ? `The pool is what is left when none of ${esc(C.pool.join(", "))} is struck.` : "No strip is in the pool, so every hour is in it."}${R.shadeInPool ? "" : " Shaded time is not counted."}</p>`;
   $("jump").innerHTML = MONTHS.map((m) => { const n = m.days.length, w = (x) => (100 * x / n).toFixed(1);
-    return `<a href="#m-${m.key}" class="mb" title="${esc(m.title)}: ${m.counts.open} open, ${m.counts.shaded} mostly shaded, ${m.counts.part} part days"><span>${m.short}${MONTHS.length > 12 ? " ’" + m.key.slice(2, 4) : ""}</span><b>${m.counts.open}</b><i class="mbar"><i class="mo1" style="width:${w(m.counts.open)}%"></i><i class="mo2" style="width:${w(m.counts.shaded)}%"></i><i class="mo3" style="width:${w(m.counts.part)}%"></i></i></a>`; }).join("");
+    return `<a href="#m-${m.key}" class="mb" title="${esc(m.title)}: ${m.counts.open} open, ${m.counts.shaded} mostly shaded, ${m.counts.part} part days"><span>${m.short}${MONTHS.length > 12 ? " ’" + m.key.slice(2, 4) : ""}</span><b>${m.counts.open}</b><small>${m.counts.shaded ? `+${m.counts.shaded} shaded` : "&nbsp;"}</small><i class="mbar"><i class="mo1" style="width:${w(m.counts.open)}%"></i><i class="mo2" style="width:${w(m.counts.shaded)}%"></i><i class="mo3" style="width:${w(m.counts.part)}%"></i></i></a>`; }).join("");
   drawLegend();
   const html = [];
   for (const m of MONTHS) {
@@ -450,7 +452,7 @@ function showDay(date, scroll) {
     + r.segs.filter((s) => s[2]).map((s) => `<i class="t${s[2]}" style="left:${pc(s[0])};width:${pc(s[1] - s[0])}"></i>`).join("") + r.good.map((g) => `<i class="tg" style="left:${pc(g[0])};width:${pc(g[1] - g[0])}"></i>`).join("")
     + (d.wake[0] > 0 ? `<i class="nt" style="left:0;width:${pc(d.wake[0])}"></i>` : "") + (d.wake[1] < 1 ? `<i class="nt" style="left:${pc(d.wake[1])};width:${pc(1 - d.wake[1])}"></i>` : "") + `</div>`;
   const R = C.res.rules, i = C.dayList.findIndex((x) => x.date === date), prev = C.dayList[i - 1], next = C.dayList[i + 1], pool = d.rows[0].info;
-  const left = (x) => `${span(x.clear)} clear and ${span(x.shaded)} shaded while awake, ${span(x.clearNight + x.shadedNight)} more overnight`;
+  const left = (x) => x.clear + x.shaded + x.clearNight + x.shadedNight < MINUTE ? "No time is left in it" : `${span(x.clear)} clear and ${span(x.shaded)} shaded while awake, ${span(x.clearNight + x.shadedNight)} more overnight`;
   const moon = d.moon.map((x) => x.body ? `${x.aspect} ${x.body}${x.at ? " " + x.at : ` (${x.next})`}` : `void in ${x.sign}${x.at ? " until " + x.at : ""}`), signs = [...new Set(d.moon.map((x) => x.sign))];
   box.innerHTML = `<div class="dh"><h3 tabindex="-1" id="detailTitle">${esc(d.title)}</h3><span class="dnav">${prev ? `<button type="button" data-d="${prev.date}" aria-label="Previous day">‹</button>` : ""}${next ? `<button type="button" data-d="${next.date}" aria-label="Next day">›</button>` : ""}<button type="button" id="detailClose" aria-label="Close">×</button></span></div>`
     + `<p class="verdict"><b>Pool: ${esc(d.rows[0].meaning)}.</b> ${esc(left(pool))}.${Math.abs(d.hoursLong - 24) > 0.01 ? ` The clocks change: this day is ${d.hoursLong} hours long.` : ""}</p>`
