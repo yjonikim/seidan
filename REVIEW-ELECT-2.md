@@ -1,0 +1,138 @@
+# Second independent review of the election strike calendar: the page, and the fixes
+
+Reviewed: branch `elect-fix` at 5a7bec8 (elect.html, elect-app.js, and the changes made for F1 to F7 in
+core-elect.js and elect.js). The reviewer did not see any of it being built and changed nothing. Date: 2026-12-24.
+
+**Short version.** The page tells the truth: across 14 random settings (several years, eleven zones, half-hour
+and 45-minute ones, a skipped day, ranges over New Year, every rule on, strike and shade flipped, changed orbs,
+odd pools) every day cell, corner mark, plus, to-scale strip, month count, summary number, day line with its orb
+numbers, and every finder line read off the real page equals what elect.js gives. Nothing leaves the browser and
+the main site's storage is never touched. What is wrong is one thing that can mislead about dates (R1, in the
+engine, so the command has it too), and a list of state, keyboard and phone-width defects on the page.
+
+How to rerun:
+
+```
+node tests-elect-review2.js                      # R1 to R5 below that need no browser; all FAIL until fixed
+mkdir /tmp/pw && cd /tmp/pw && npm i playwright-core     # outside the repo
+python3 -m http.server 8792                      # in the repo folder
+node review/elect_page_review2.js                # the browser findings: lines starting BAD are open
+```
+
+## 1. Confirmed defects, ranked by how much they could mislead or get in the way
+
+**R1. With "Shaded time still counts as pool" switched off, the POOL row and every count still treat shaded
+time as time left.** (engine, so page and command) `days()` adds clear and shaded hours whatever `shadeInPool`
+says. `node elect.js --set shadeInPool=off --from 2027-06-01 --to 2027-06-30` prints `ssss` and `sssss` on the
+POOL row; in all of 2027, 84 of the 86 days lettered `s` ("open, mostly shaded") have no pool time at all. The
+page then says "86 open, mostly shaded" right above "Shaded time is not counted", and its month tiles say
+"+9 shaded". Open days are affected too: 2031-05-23 with the writing pool is `/` (open) on 6.0 clear waking
+hours, with clearH 8 (six such days in 2026-2031 over three pools). The windows and the finder are right; only
+letters and counts are wrong. Expected: with the switch off, a pool day is judged on clear hours alone.
+Checks R1a, R1b, R1c.
+
+**R2. An own rule set that differs from a built-in only in the day's hours can never be chosen or deleted.**
+(page) Tick "Show every number", set waking hours from 6, save as "Early bird". The Rule set list snaps to
+"Common defaults" and "Delete the chosen set" stays hidden, also after picking "Early bird" from the list:
+`setName()` tries the built-in sets first and ignores the six day settings for them. The set stays in storage
+for good. Check R2; browser: scenario `sets`.
+
+**R3. While the dates are invalid, the old calendar stays on screen and stops following the dials.** (page)
+Tick "Other dates", make To earlier than From: the status line says so, but the months, summary and month tiles
+of the previous range stay. Now pick "Strict": the chips and dials say Strict, the calendar below is still the
+old one under the old rules, and Download CSV hands out that old run. Expected: clear or grey the results.
+Browser: scenario `stale`. (Typing a year outside 1900-2100 does the same with 12 months left showing.)
+
+**R4. Two tabs: a rule set saved in one is wiped by a save in the other.** (page) Each tab keeps its own copy
+of all sets from when it loaded and writes the whole copy back. Save "A" in tab one, "B" in tab two: storage
+holds only B and the sets tab two already knew. Silent loss. Browser: scenario `sets`, last line.
+
+**R5. Keyboard use.** (page) (a) The pool ticks and the rule chips are rebuilt on every change, so after
+ticking a row with Space or removing a chip with Enter the focus drops to the top of the page and the user must
+tab back each time. (b) Every cell of every row is a button: 2,920 tab stops for a year, all eight rows of a day
+opening the same panel, before the downloads are reached. Browser: scenario `keyboard`.
+
+**R6. The finder forgets, and takes over the view.** (page) (a) Ticks in "Rows that must not be struck" are
+reset to the saved ones whenever anything else on the page changes (the boxes are rebuilt), so a search can
+run on rows other than the ones just ticked. (b) Clicking a result that lies outside "Other dates" throws the
+visitor's date range away and switches to that whole year. Browser: scenario `finderpool`.
+
+**R7. Damaged storage.** (page) The page opens cleanly on every broken value tried (19 kinds), with these
+exceptions. `calculador.elect.sets.v1` holding a number, a string or `true`: Save does nothing and shows nothing
+(an uncaught error). Holding an array: it says "Saved" and the set is gone on reload. A set named `__proto__`:
+"Saved", but nothing is stored. A year stored as text (`"2027"`): the next-year and previous-year buttons are
+dead. Browser: scenario `corrupt`, `sets`.
+
+**R8. At 320 px, opening the numbers of "Void of course" (or "Show every number") makes the page 5 px too wide;
+the page hides sideways overflow, so the right edge of the date boxes, the long selects and "Capricorn" is cut
+off everywhere.** (page) Fine at 380. Screenshot finder-320.png. Browser: scenario `narrow`.
+
+**R9. The calendar download.** (page) Valid enough to import, UTC times, unique UIDs, no event outside the
+range, commas escaped. But 62 of the 2027 file's lines are longer than 75 octets (up to 200) and are not folded
+as RFC 5545 asks; DTSTAMP is a copy of each event's start; and an event cut off by the first or last day of the
+range does not say so (the month list says "open since before" / "and on"). Checks R3a, R3b.
+
+**R10. Small things.** A day cell is 16 by 27 px at phone width and the chip crosses 20 by 15: hard to tap
+(the row scrolls sideways, which works). The small grey text (#6B7080 on #F2F1EC) has contrast 4.35:1, just
+under the 4.5:1 asked of small text; the weekday letters are 9.5 px. A window that runs to the first midnight of
+the next year prints "Fri Jan 1 00:00 to Sat Jan 1 00:00 · 365 d" with no year (check R4, page and command).
+A date the zone had twice (Pacific/Kwajalein, 1969-09-30) is one 47-hour day with 39 "waking" hours, the night
+in the middle counted as awake (check R5).
+
+## 2. The fixes of F1 to F7, and what went beyond the brief
+
+Sound, as far as tested:
+- The finder on the page and `--find` give the same list, line for line, in all 14 random runs (min 1 to 6,
+  Moon to Venus, Jupiter or either, with and without struck benefics, rising signs with and without the ruler).
+- The wording "moving away ... without reaching it" does not depend on where the range starts: 1,727 stretches
+  from 42 part-ranges in 2026, 2027 and 2029, every rule on, with an invented chart, read the same as in the
+  whole year.
+- A `--json` sky table gives the library's edges back to within 22 seconds (slow trines; a few seconds
+  otherwise), the same stretches and the same words. A table without the `before` field (an old file) gives the
+  same stretches; nothing else misbehaves.
+- Skipped days: Samoa 2011-12-30, Kiritimati 1994-12-31 (the last day of a year view) and Kwajalein 1993-08-21
+  have no column on page or command, and a range that is only such a day gets a plain message.
+
+Known leftovers, sized (not new):
+- "Mostly shaded" pool days hiding 4 or more struck waking hours: 17 of 86 in 2027, 11 of 48 in 2028.
+- The `+` mark on a day whose support falls only at night: 7 of 268 marks in 2027, 5 of 135 in 2028 (all
+  seven strips, default orbs).
+- The accuracy sentence in the engine header and on the page's "What am I looking at?" is true for 2027 only.
+
+## 3. Questions for the owner
+
+1. Shaded time not counted as pool (R1): should the POOL letters then go by clear hours only (an all-shaded day
+   becomes `-`), or stay as they are with the legend saying so?
+2. Picking a built-in set keeps your waking hours; picking one of your own replaces them. Keep it that way, or
+   should own sets leave the hours alone too (which would also settle R2)?
+3. A struck or shaded piece under a cell is never drawn narrower than 6% of the day (86 minutes), while the
+   legend says "to scale". Keep the minimum and say so in the legend, or draw it true and risk not seeing it?
+4. Touching shaded stretches are one window, and its line lists every reason in it ("shaded: Moon in fall;
+   Venus ...") without saying which part each covers. Enough, or should each reason carry its hours?
+5. Ranking puts "Moon to a benefic" above more waking time even when that benefic is itself shaded (it says so
+   on the Moon's line). Keep, or count only an unshaded benefic for the ranking?
+6. Should only the POOL row's cells be reachable by Tab (R5b), with the other rows still clickable?
+
+## 4. Suspected, not confirmed
+
+- A number box that still has the focus is not refreshed when a rule set is picked (`sync()` skips the focused
+  box). Seen only with scripted events; with a mouse or keyboard the list takes the focus first. Might show on
+  browsers that do not move focus on click.
+
+## 5. Checked and found sound
+
+Truthfulness of the page against the command (above). Private mode and full storage: the page works and says
+settings will not be kept (three ways of failing tried). The main site's keys (`calculador.profiles.v1`,
+`.gloss`, `.blind.v1`) are byte-for-byte unchanged after every scenario. HTML in a chart name, a set name or a
+saved-chart name is shown as text; nothing ran. Natal box: every bad value gets a plain message; latitudes to
+89.99 work. Ranges: over three years refused at once, 1,101 days draw in 1.4 s. Finder: impossible requests get
+a plain answer and say which row is struck most; rising signs without a place, or above 66 degrees, are
+refused. Network: the page asks for its five scripts and the one web font, nothing else. The "working" state is
+painted before slow recomputes (CPU slowed six times). Every input has a label; focus rings are visible.
+index.html gained only the one link; tests-site.js passes (582).
+
+## 6. Not reached
+
+Each of F1 to F7 attacked one by one with hand-made cases (`--min` exactly on a boundary, `cutH` at its limits,
+a cazimi straddling the waking boundary); the CSV download through the browser's own save (its text is the
+command's, per tests-elect-page.js); a screen reader; Safari and Firefox; printing.
