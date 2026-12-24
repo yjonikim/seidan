@@ -206,11 +206,20 @@ benming / xingnian overlays. School choices are documented in the file
 header. The noble-man table defaults to scheme b (the house table since
 Nov 7, 2026); `--guiren a` gives the other school. `python3 dlr.py --selftest`
 replays the Oct 18, 2026 inaugural board under scheme a and checks the default
-table against three later casts (19 checks). Its day pillars agree with
-lunar-javascript.
+table against three later casts and the date line against two (21 checks). Its
+day pillars agree with lunar-javascript.
 `python3 tests-dlr.py` runs the audit suite (exhaustive 8640-board sweep
 against an independent reimplementation, hand-derived boards, argument
-handling).
+handling, the date line).
+
+Type the offset in force at the place of the cast. Beside the date line it also
+tells the date: in Samoa, Tonga, Kiritimati, the Chatham Islands, eastern
+Chukotka and the western Aleutians the day pillar follows the calendar that the
+clock there keeps, by the same rule as for BaZi (an offset more than 20 hours
+from the longitude's own time). There is only this one offset to go by, so a
+cast typed in some other clock that far away is read as a date-line place (Los
+Angeles in New Zealand summer time lands a day late), and a date-line place
+typed in a nearer clock is dated by its longitude (Samoa in UT, a day early).
 
 ## tree.js — partnership screen
 
