@@ -111,17 +111,22 @@ function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, 
 }
 
 /* ---------------- solar return ---------------- */
+/* the moment of the return in a year: o: { natalSun (longitude), year, ut (birth instant), birth? "YYYY-MM-DD" civil birth date }
+   -> the library's time object (.date is the instant), or null. One copy for solarReturn below and core-board.js. */
+function solarReturnMoment(A, o) {
+  /* search around the civil birthday in YEAR when given: the UT date is a day off for births near
+     local midnight, which picked the next year's return for a 1 January birth east of Greenwich */
+  const [bm, bd] = o.birth ? o.birth.split("-").slice(1).map(Number) : [o.ut.getUTCMonth() + 1, o.ut.getUTCDate()];
+  const start = new Date(Date.UTC(o.year, bm - 1, bd) - 3 * DAY);
+  return A.SearchSunLongitude(o.natalSun, start, 8);
+}
 function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date, asof? Date (only the site passes it: its return is "for the as-of year", so an unborn chart has none) } */
   if (o.asof && o.asof.getTime() < o.ut.getTime()) return [`Solar return: not born yet as of ${ymd(o.asof.getTime())}`];
   /* an explicit year before the birth year (CLI --return) is still cast, and tagged */
   const preBirth = o.year < (o.birth ? +o.birth.slice(0, 4) : o.ut.getUTCFullYear()) ? ` \u2014 before birth (born ${o.birth || ymd(o.ut.getTime())})` : "";
   const bodyLon = (name, t) => name === "Sun" ? A.SunPosition(t).elon : name === "Moon" ? A.EclipticGeoMoon(t).lon : A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
   const natalSun = o.rows.find(r => r.body === "Sun").lon;
-  /* search around the civil birthday in YEAR when given: the UT date is a day off for births near
-     local midnight, which picked the next year's return for a 1 January birth east of Greenwich */
-  const [bm, bd] = o.birth ? o.birth.split("-").slice(1).map(Number) : [o.ut.getUTCMonth() + 1, o.ut.getUTCDate()];
-  const start = new Date(Date.UTC(o.year, bm - 1, bd) - 3 * DAY);
-  const hit = A.SearchSunLongitude(natalSun, start, 8);
+  const hit = solarReturnMoment(A, { natalSun, year: o.year, ut: o.ut, birth: o.birth });
   if (!hit) return [`Solar return ${o.year}: not found`];
   const t = hit.date, gast = A.SiderealTime(t), ramc = n360((gast + o.lon / 15) * 15), EPS = obliquity(A, t);
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
@@ -629,6 +634,6 @@ function sunriseWeekday(A, ut, lat, lon, clockoff) {
   } catch (e) { return null; }
 }
 
-const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, nextSunCrossing, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, nextSunCrossing, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, solarReturnMoment, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

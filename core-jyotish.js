@@ -346,6 +346,16 @@ function antardashas(md, nowMs, unborn) {     /* md: one mahadasha from vimshott
   }
   return ads;
 }
+/* the nine pratyantardashas (sub-sub-periods) of one antardasha: from the antardasha's own lord, each lord's share of 120.
+   ad: { lord, start, end } -> nine { lord, start, end }; the last one ends with the antardasha, exactly */
+function pratyantardashas(ad) {
+  const i0 = DASHA.findIndex(d => d[0] === ad.lord), len = ad.end - ad.start, out = []; let t = ad.start;
+  for (let k = 0; k < 9; k++) {
+    const [lord, yrs] = DASHA[(i0 + k) % 9], end = k === 8 ? ad.end : t + len * yrs / 120;
+    out.push({ lord, start: t, end }); t = end;
+  }
+  return out;
+}
 /* moonLon sidereal; utMs birth, nowMs as-of. -> { balance: { lord, years }, mds: [{ lord, yrs, start, end, idx, current, ads }],
    curMd (the running mahadasha, or the first one when none is running), ads (curMd's antardashas) } */
 function vimshottari(moonLon, utMs, nowMs, unborn) {
@@ -425,7 +435,7 @@ function compute(A, o, style) {
   return j;
 }
 
-const API = { compute, positions, annotate, yogas, vimshottari, antardashas, drishti, panchanga, sadheSati, chartLayout, shadbalaInput,
+const API = { compute, positions, annotate, yogas, vimshottari, antardashas, pratyantardashas, drishti, panchanga, sadheSati, chartLayout, shadbalaInput,
   vargaSignAt, vargaSigns, vargaTable, navamsaSign, nakOf, lahiri, lahiriMean, meanNode, meanNodeRaw, sidereal, sidDegMin, ayanDegMin, fmtYM, namesOf,
   RASI, RASI3, NAKS, DASHA, GRAHA_AB, VARGA_ORDER, DRISHTI, J_EXALT, J_LORD, COMBUST_ORB, DASHA_YEAR_MS };
 if (IS_NODE) module.exports = API; else window.SeidanJyotish = API;

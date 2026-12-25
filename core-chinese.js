@@ -174,6 +174,60 @@ function bazi(o) {
   };
 }
 
+/* ---------------- BaZi over a span of years (the technique board) ----------------
+   Relations of one pillar (a luck pillar or a year) to the four natal pillars, as relations only: no weighing.
+   The pair relations are the ones chart.js prints (synastry.js stemRel / branchRel, same wording); on top of
+   them a three-harmony 三合 is "completed" when the pillar's branch supplies the one branch of a trine of
+   which the natal chart already holds the other two.
+   gz: "丁未"; natal: [year, month, day, hour] pillars
+   -> [{ pillar ("year" "month" "day" "hour", or null for a completion), kind, text }]
+   kind: "stem-combination" "stem-clash" "combination" "clash" "harm" "punishment" "half-harmony" "completion" */
+const SANHE = { a: ["申子辰", "water"], b: ["寅午戌", "fire"], c: ["巳酉丑", "metal"], d: ["亥卯未", "wood"] };
+const REL_KIND = [["stems combine", "stem-combination"], ["stems clash", "stem-clash"], ["branches combine", "combination"], ["branches clash", "clash"],
+                  ["branches harm", "harm"], ["branches punish", "punishment"], ["half three-harmony", "half-harmony"]];
+const P_KEYS = ["year", "month", "day", "hour"];
+function pillarRelations(gz, natal) {
+  const L = lib(), out = [], kindOf = (t) => (REL_KIND.find(([head]) => t.startsWith(head)) || [, "relation"])[1];
+  natal.forEach((p, i) => {
+    for (const t of [L.rel.stemRel(gz[0], p[0]), ...L.rel.branchRel(gz[1], p[1])].filter(Boolean)) out.push({ pillar: P_KEYS[i], kind: kindOf(t), text: t });
+  });
+  const [trine, el] = SANHE[SS_GROUP[gz[1]]], others = [...trine].filter((b) => b !== gz[1]);
+  const held = others.map((b) => P_KEYS.filter((k, i) => natal[i][1] === b));
+  if (held.every((h) => h.length))
+    out.push({ pillar: null, kind: "completion", text: `completes the three-harmony 三合 (${[...trine].map((b) => L.X.glossOf(b)).join("–")} → ${el}) with natal ${held.map((h) => h.join("/")).join(" and ")}` });
+  return out;
+}
+/* the instant (UT ms) of 立春 in calendar year y: lunar-javascript gives it on the Beijing clock */
+function liChunMs(y) {
+  const s = lib().Solar.fromYmd(y, 6, 15).getLunar().getJieQiTable()["立春"];
+  return Date.UTC(s.getYear(), s.getMonth() - 1, s.getDay(), s.getHour(), s.getMinute(), s.getSecond()) - 8 * 3600e3;
+}
+/* luck pillars and year pillars that touch a span, each with its relations to the natal pillars.
+   o: { ct, utMs, gender, fromMs, toMs (UT instants; toMs exclusive) }
+   -> { natal: [gz x4], dayMaster,
+        luck:  [{ gz (null before the first luck pillar starts), god, start, end ("YYYY-MM-DD" on the chart clock, end exclusive; start null for the
+                  stretch before the first pillar), startMs, endMs (those dates at 00:00 UT; startMs = the birth instant for that first stretch), relations }],
+        years: [{ year, gz, god, startMs, endMs (立春 to 立春, UT instants), relations }] }
+   Both lists are in time order and tile the span from the birth onward (the luck list ends with the last pillar listed, about age 170). */
+function baziSpan(o) {
+  const L = lib(), lunar = lunarOf(o.ct, o.utMs), ec = lunar.getEightChar(), dm = ec.getDay()[0];
+  const natal = [ec.getYear(), ec.getMonth(), ec.getDay(), ec.getTime()];
+  const god = (gz) => L.LunarUtil.SHI_SHEN[dm + gz[0]] || "?";
+  const dayMs = (ymd) => Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10));
+  const all = L.X.luckPillars(ec.getYun(o.gender === "male" ? 1 : 0)).map(({ pillar, start, end }) =>
+    ({ gz: pillar.getGanZhi(), god: god(pillar.getGanZhi()), start, end, startMs: dayMs(start), endMs: dayMs(end), relations: pillarRelations(pillar.getGanZhi(), natal) }));
+  if (all.length && all[0].startMs > o.utMs) all.unshift({ gz: null, god: "", start: null, end: all[0].start, startMs: o.utMs, endMs: all[0].startMs, relations: [] });
+  const luck = all.filter((x) => x.endMs > o.fromMs && x.startMs < o.toMs);
+  const years = [];
+  for (let y = new Date(o.fromMs).getUTCFullYear() - 1; y <= new Date(o.toMs).getUTCFullYear(); y++) {
+    const startMs = liChunMs(y), endMs = liChunMs(y + 1);
+    if (endMs <= o.fromMs || startMs >= o.toMs) continue;
+    const gz = L.Solar.fromYmd(y, 6, 15).getLunar().getYearInGanZhiByLiChun();
+    years.push({ year: y, gz, god: god(gz), startMs, endMs, relations: pillarRelations(gz, natal) });
+  }
+  return { natal, dayMaster: dm, luck, years };
+}
+
 /* the second-tier BaZi lines (extras.baziExtras) with the libraries and the relation tables wired in.
    o: { ct, utMs, gender, asof (Date), gl (optional: term -> term with its gloss) } -> text lines */
 function baziExtras(o) {
@@ -235,7 +289,64 @@ function zwdsFly(chart, ymd, birthDate) {
   return { ok: true, error: null, beforeBirth, layers };
 }
 
-const API = { use, dateLineDays, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras,
+/* ---------------- ZWDS over a span of years (the technique board) ----------------
+   The decade (大限) and annual (流年) layers of zwdsFly, year by year. In iztro both turn over at the lunar new year (the
+   decade by nominal age), so one reading is taken on each new-year day and one on the day before it, which must still
+   belong to the old year; where it does not, the turn is looked for up to three days either side.
+   chart: zwdsChart(); o: { fromYmd, toYmd ("YYYY-MM-DD", toYmd exclusive), birthDate (as entered) }
+   -> { years: [{ start, end ("YYYY-MM-DD", end exclusive), gz, palace, mutagen }],
+        decades: [{ start, end, gz, palace, mutagen, child, age; gz null = no decade in effect; child true = a year of the childhood limit
+                   (童限) before the first decade, at nominal age `age` }] }
+   palace = the natal palace the layer's Life palace falls on; mutagen = [{ kind (祿 權 科 忌), star, palace (the natal palace that holds the star, or null) }]. */
+const HUA = ["祿", "權", "科", "忌"];
+function zwdsSpan(chart, o) {
+  const L = lib(), DAYMS = 864e5;
+  const ymdOf = (ms) => new Date(ms).toISOString().slice(0, 10), msOf = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const newYear = (y) => L.Lunar.fromYmd(y, 1, 1).getSolar().toYmd();
+  const home = (star) => { const p = chart.palaces.find((q) => q.majorStars.concat(q.minorStars, q.adjectiveStars).some((s) => s.name === star)); return p ? p.name : null; };
+  const cache = new Map();
+  const read = (ymd) => {
+    if (cache.has(ymd)) return cache.get(ymd);
+    let h = null; try { h = chart.horoscope(ymd); } catch (e) { h = null; }
+    const layer = (sc, isDecade) => {
+      const pal = sc && sc.index >= 0 ? chart.palaces[sc.index] : null;
+      if (!pal || !Array.isArray(sc.mutagen) || (isDecade && ymd < o.birthDate)) return null;
+      return { gz: sc.heavenlyStem + sc.earthlyBranch, palace: pal.name, mutagen: sc.mutagen.map((star, i) => ({ kind: HUA[i], star, palace: home(star) })), range: pal.decadal.range.slice() };
+    };
+    const r = h ? { yearly: layer(h.yearly, false), decadal: layer(h.decadal, true), age: h.age ? h.age.nominalAge : null } : { yearly: null, decadal: null, age: null };
+    cache.set(ymd, r); return r;
+  };
+  const yKey = (ymd) => { const r = read(ymd); return r.yearly ? r.yearly.gz : ""; };
+  /* the first day of lunar year y as iztro sees it: lunar-javascript's date, moved by up to three days if iztro's calendar disagrees */
+  const turn = (y) => {
+    const d = msOf(newYear(y));
+    for (const k of [0, 1, 2, 3, -1, -2, -3]) { const a = ymdOf(d + k * DAYMS), b = ymdOf(d + (k - 1) * DAYMS); if (yKey(a) !== yKey(b)) return a; }
+    return ymdOf(d);
+  };
+  const y0 = +o.fromYmd.slice(0, 4) - 1, y1 = +o.toYmd.slice(0, 4), years = [], raw = [];
+  let start = turn(y0);
+  for (let y = y0; y <= y1; y++) {
+    const end = turn(y + 1), s = start; start = end;
+    if (end <= o.fromYmd || s >= o.toYmd || end <= o.birthDate) continue;
+    const at = s < o.birthDate ? o.birthDate : s, r = read(at);     /* a year the birth falls in is read on the birth date */
+    if (r.yearly) years.push({ start: s, end, gz: r.yearly.gz, palace: r.yearly.palace, mutagen: r.yearly.mutagen });
+    raw.push({ start: s, end, lunarYear: y, d: r.decadal, age: r.age });
+  }
+  const decades = [];
+  for (const x of raw) {
+    /* before the first decade iztro gives the childhood limit (童限), a different palace each year: the nominal age is then outside that palace's own decade */
+    const child = !!x.d && Number.isFinite(x.age) && (x.age < x.d.range[0] || x.age > x.d.range[1]);
+    const last = decades[decades.length - 1], key = x.d ? x.d.gz + x.d.palace + (child ? "|" + x.age : "") : "";
+    if (last && last.key === key) { last.end = last.known ? last.end : x.end; continue; }
+    const seg = { key, start: x.start, end: x.end, known: false, gz: x.d ? x.d.gz : null, palace: x.d ? x.d.palace : null, mutagen: x.d ? x.d.mutagen : [], child, age: child ? x.age : null };
+    /* a decade's own first and last day: it began in the lunar year the nominal age reached the low end of its range */
+    if (x.d && !child && Number.isFinite(x.age)) { try { const first = x.lunarYear - (x.age - x.d.range[0]); seg.start = newYear(first); seg.end = newYear(first + (x.d.range[1] - x.d.range[0] + 1)); seg.known = true; } catch (e) { /* far year: keep the span's own dates */ } }
+    decades.push(seg);
+  }
+  return { years, decades: decades.map(({ key, known, ...d }) => d) };
+}
+
+const API = { use, dateLineDays, pillarRelations, liChunMs, baziSpan, zwdsSpan, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras,
               zwdsTimeIndex, zwdsChart, zwdsBoard, palaceStarsText, zwdsFly };
 if (IS_NODE) module.exports = API; else window.SeidanChinese = API;
 })();
