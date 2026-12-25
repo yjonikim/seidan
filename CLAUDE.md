@@ -6,7 +6,7 @@ This file is the map. Part 1 is for the owner, in plain words. Part 2 is for age
 
 ### How the pieces fit
 
-The math lives in a few "engine" files: one for Western astrology, one for the Chinese systems (BaZi and Zi Wei Dou Shu), one for Jyotish, plus a shared toolbox (extras.js) for second-tier techniques and for the one rule that turns a degree into printed text. Two front ends sit on top of the same engines: chart.js prints a chart as text in the terminal ("the command line"), and app.js draws it on the website. The side commands (synastry, partnership screen, blind test, megacalendar, election calendar) reuse those same engines, so a fix in an engine shows up everywhere at once. The Da Liu Ren caster (dlr.py) is the exception: it is a separate Python program that shares nothing with the rest.
+The math lives in a few "engine" files: one for Western astrology, one for the Chinese systems (BaZi and Zi Wei Dou Shu), one for Jyotish, plus a shared toolbox (extras.js) for second-tier techniques and for the one rule that turns a degree into printed text. Two front ends sit on top of the same engines: chart.js prints a chart as text in the terminal ("the command line"), and app.js draws it on the website. The side commands (synastry, partnership screen, blind test, megacalendar, election calendar, technique board) reuse those same engines, so a fix in an engine shows up everywhere at once. The Da Liu Ren caster (dlr.py) is the exception: it is a separate Python program that shares nothing with the rest.
 
 ### Every file, and what to call it
 
@@ -19,6 +19,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | extras.js | Second-tier techniques (firdaria, releasing, profections, solar return, stars, mansions, higher vargas, ashtakavarga, karakas, BaZi extras), the English gloss dictionary, the degree-printing rule, and the search for the next sunset or sunrise | "extras" or "the gloss dictionary" or "the rounding helper" |
 | shadbala.js | Jyotish six-fold planetary strength | "the shadbala module" |
 | core-elect.js | The election strike calendar's math: when each rule starts and stops holding, the pool, the hour finder. Its header defines every rule | "the election engine" |
+| core-board.js | The technique board's math: every timing technique laid over a span of years as periods and dated events, the handover list and the clusters. Also the sky searches megacal shares with it (crossings, stations, eclipses, the Ascendant through the bounds). Its header defines every row | "the board engine" |
 | **Site (the website)** | | |
 | index.html | The page itself: layout, styles, and the list of scripts it loads | "the page HTML" |
 | app.js | Everything the website does: draws the tabs, wheel and boards, saves charts in the browser, import/export, blind-test tab | "the site code" |
@@ -26,16 +27,17 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | elect-app.js | Everything that page does: draws the year, the day panel, the rule switches, the hour finder, keyboard use, saves rules in the browser, CSV and calendar downloads | "the strike calendar page code" |
 | **Command line** | | |
 | chart.js | Prints one full chart as text; the command-line twin of the site | "the CLI" or "chart.js" |
-| cliargs.js | Checks command-line input (dates, offsets, coordinates, flags) for chart.js, synastry.js, tree.js, blind.js, megacal.js, elect.js | "the argument checker" |
+| cliargs.js | Checks command-line input (dates, offsets, coordinates, flags) for chart.js, synastry.js, tree.js, blind.js, megacal.js, elect.js, board.js | "the argument checker" |
 | **Side commands** | | |
 | synastry.js | Two charts read against each other, all four systems; also runs the site's Synastry tab | "synastry" |
 | tree.js | Scored partnership screen for one question (a hypothesis, not a validated score) | "the tree screen" |
 | blind.js | Blind chart-matching tests: build a packet, verify, score, odds | "the blind test" |
 | megacal.js | Ranked calendar of loud transit days over a date span, with CSV and phone-calendar export | "the multi-hit calendar" or "megacal" |
 | elect.js | Year-at-a-glance calendar of what to avoid when starting something: bad time struck, doubtful time shaded, the rest left to search; also lists concrete windows (`--find`) | "the strike calendar" or "elect" |
+| board.js | The technique board: twelve timing techniques side by side over a span of years, facts only (periods, lords, handover dates, exact hits), then every handover in one list and the stretches where several techniques turn together | "the technique board" or "board" |
 | dlr.py | Da Liu Ren board caster, pure Python, standalone | "the DLR caster" |
 | **Tests and checks** | | |
-| run-tests.js | The original quick known-answer suite (87 checks) | "the quick tests" |
+| run-tests.js | The original quick known-answer suite (91 checks); `--full` also runs the board suites | "the quick tests" |
 | tests-west.js, tests-timing.js | Western positions and timing techniques against Swiss Ephemeris numbers | "the Western tests", "the timing tests" |
 | tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; gloss coverage | "the BaZi tests", "the gloss tests" |
 | tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
@@ -47,9 +49,10 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-elect-review.js | The checks the strike calendar's independent reviewer wrote: seven findings, all fixed, and four things to keep | "the election review tests" |
 | tests-elect-review2.js | The checks of the second independent review (the page, and the fixes), all fixed | "the second election review tests" |
 | tests-elect-wide.js | Every edge of the strike calendar 2026-2031, all rules and variants, against a second Swiss Ephemeris reference; elect-wide/README.md says how it is made | "the wide election tests" |
+| tests-board.js | The technique board against a Swiss Ephemeris reference, against what chart.js and megacal already print, its always-true rules (no gaps, handovers = the rows' boundaries), its command line, and 120 random charts | "the board tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
 | tests-golden.js, golden/ | The answer key: about fifty invented charts, all four systems, with right answers worked out by outside programs, and the one command that checks seidan against them (golden/README.md explains it) | "the golden tests", "the answer key" |
-| review/ | The independent fresh-eyes harness (Python + pyswisseph), and elect_page_review2.js, the strike calendar page in a real browser; not part of the normal test run | "the review harness" |
+| review/ | The independent fresh-eyes harness (Python + pyswisseph), elect_page_review2.js, the strike calendar page in a real browser, and board_ref.py, which prints the board's Swiss Ephemeris reference; not part of the normal test run | "the review harness" |
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
 | AUDIT-2026-12.md | December audit: what was fixed, test list, open items | "the audit" |
@@ -57,7 +60,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
-| fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json | Stored reference answers the tests compare against | "the fixtures" |
+| fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
 | libs.js | Loads the three files below for the command line and the tests; its header says how to update one | "the library loader" |
 | astronomy.browser.min.js | Planet positions (astronomy-engine). Do not edit | "the vendored libraries" |
@@ -80,8 +83,25 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - Synastry or the tree screen: synastry.js or tree.js (synastry.js also holds the BaZi relation tables the Chinese engine uses).
 - The loud-days calendar: megacal.js only.
 - The strike calendar: a rule, an orb or an edge is off: core-elect.js. The printout, a flag, the CSV or JSON: elect.js. Its page looks wrong, or a switch, the day panel or a download misbehaves: elect-app.js (elect.html for layout).
+- The technique board: a date, a lord, a missing or extra line, a handover or a cluster is off: core-board.js (a BaZi or ZWDS line: `baziSpan` / `zwdsSpan` in core-chinese.js). A flag or the way it prints: board.js.
 - Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
 - Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form.
+
+### The technique board
+
+What it is: one command that lays every timing technique seidan knows side by side over a span of years, so you can see which techniques turn over when. It prints facts only: periods, their lords, the dates they hand over, and exact hits. It gives no verdict, no score and no reading; nothing in it says a date is good or bad.
+
+How to run it (made-up chart; the birth arguments are chart.js's):
+
+```
+node board.js 2000-01-01 12:00 +0 +0 51.5 0 female                       # next year and the nine after it
+node board.js 2000-01-01 12:00 +0 +0 51.5 0 female --from 2027 --to 2030 --only fird,zr,dasha --gloss
+node board.js 2000-01-01 12:00 +0 +0 51.5 0 female --csv board.csv       # one flat table for a spreadsheet
+```
+
+The rows, by the short names `--only` takes: `prof` annual profections, `fird` firdaria, `return` solar returns, `prog` secondary progressions, `transit` Jupiter-to-Pluto transits and Mars stations, `eclipse` eclipses on natal points, `bounds` the Ascendant through the bounds, `zr` zodiacal releasing from Fortune and Spirit, `dasha` Vimshottari, `jtransit` Jyotish transits and Sadhe Sati, `bazi` luck and year pillars, `zwds` Zi Wei decade and year. After the rows come HANDOVERS (every boundary date of every row in one list) and CLUSTERS (stretches of 30 days in which three or more different rows have a boundary; `--cluster-days`, `--cluster-min`).
+
+What it does not do: it does not interpret, rank or score; it does not say which technique is right; it does not count the once-a-year turnovers (birthday, 立春, lunar new year) toward clusters unless asked (`--cluster-yearly`), because every chart has them every year; dates are UT calendar days, not local ones; English beside Chinese and Sanskrit terms is off unless `--gloss` is given, as in chart.js.
 
 ## Part 2. For agents
 
@@ -101,6 +121,7 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 - `node tree.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--line] [--self "..."]`
 - `node blind.js odds N | score "REVEAL" "A=..,B=.." [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR]`
 - `node megacal.js DATE TIME|- CLOCK STD LAT LON GENDER --from DATE --to DATE [--csv FILE] [--ics FILE]` (more options in its header)
+- `node board.js DATE TIME CLOCK STD LAT LON GENDER [--from YEAR] [--to YEAR] [--only prof,fird,return,prog,transit,eclipse,bounds,zr,dasha,jtransit,bazi,zwds] [--csv [FILE]] [--gloss] [--deep] [--std-time] [--firdaria ...] [--firdaria-nodes ...] [--return-place LAT LON] [--circ-key ptolemy|naibod] [--cluster-days N] [--cluster-min K] [--cluster-yearly]` (default span: next year and the nine after; at most 40 years; a full ten-year board takes about 3 s and 650 lines, so use `--only`)
 - `node elect.js [--from DATE] [--to DATE] [--tz ZONE|OFFSET] [--rules common|strict|lenient|wide|FILE.json] [--set KEY=VALUE,...] [--pool LIST] [--natal "DATE TIME CLOCK STD LAT LON GENDER"] [--csv FILE|-] [--json FILE|-]`, or with `--find [--min H] [--moon-to benefic [--moon-to-struck]] [--asc SIGNS] [--asc-ruler] [--lat N --lon E] [--top N]` (no chart needed; default calendar year 2027, New York; `--help` lists every key)
 - `python3 dlr.py YYYY-MM-DD HH:MM CLOCK_OFF LAT LON [--birth Y|Y-M-D --gender f|m] [--guiren a|b] [--question "..."]` (stdlib only; bad args exit 2)
 - Site locally: `python3 -m http.server` in the repo folder, open the page. No build step.
@@ -110,7 +131,7 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 All pass as of 2026-12-24. Each suite exits nonzero on failure. Full set takes about 3 minutes.
 
 ```
-node run-tests.js            # 87, ~1 s
+node run-tests.js            # 91, ~1 s (--full also runs tests-board.js and tests-board-page.js)
 node tests-west.js           # 3179, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
@@ -125,6 +146,7 @@ node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and th
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
+node tests-board.js          # 168, ~2 min (--quick leaves out the 120 random charts: 165, ~30 s; --fuzz N [--seed S]; prints its largest gaps from Swiss Ephemeris)
 node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
@@ -145,6 +167,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). The Moon's line and the lines on how a window goes on are made once, in core-elect.js (`moonLine`, `joins`). Do not take the engine's words apart on the page: an aspect carries its numbers as `asp`. It ships with no chart and no place filled in. In elect-app.js, `C` is the run on screen and is null whenever none is (first load, working, dates that cannot be): make files and open days from `C` only, and never leave a calendar standing beside settings it was not made with (`blank`). Whatever comes out of storage goes through `cleanState`, `cleanSets` or `natalOf`; own sets are a Map, read afresh before each write. Whatever redraws a control puts the focus back on it. Every day of every row is a button of class `dc`, one Tab stop per row (`stopAt`, `neighbour`); the pool row's are also called `cell`, which is what review/elect_page_review2.js counts. tests-elect-page.js uses the page in a small DOM of its own, without layout, so a change of layout needs a real browser: run review/elect_page_review2.js (its header says how; no line may start with BAD), and look at 320, 380, 768 and 1100 px. That was last done on 2026-12-24, together with a comparison of every cell, strip, number and finder line of 2027 with elect.js under five settings.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
 - core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides (the few that exist only here are listed above DEFAULTS). What a day letter means is written above `days()` (with `shadeInPool` off the Pool goes by clear time alone: letters, counts, windows and finder alike), what the hour finder promises above `find()`; the text of a window (`fromTo`, `joins`, `beyond`, `moonLine`) is made there once for command and page; review/elect_find_ref.py checks a printed `--find` list against both, minute by minute. The questions of doctrine in REVIEW-ELECT.md section 2 are the owner's: do not settle one in passing. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
+- core-board.js is a pure engine (global SeidanBoard in a page) and board.js only parses arguments and prints (tests-board.js fails if board.js touches the sky). The board states facts only: do not add a verdict, a score, a ranking or a sentence of interpretation to any label, note or heading (tests-board.js keeps a list of verdict words). A row is tracks of periods (`segs`, start included, end excluded) and dated `events`; a track marked `continuous` must tile the span, and HANDOVERS must stay the union of the rows' boundaries: both are tested on every random chart. Each row takes its periods from the engine that owns the technique (firdaria, releasing and the solar-return moment from extras.js, dashas from core-jyotish.js, `baziSpan` / `zwdsSpan` from core-chinese.js): a new row goes the same way, not into board.js. megacal.js takes its daily crossings, stations, eclipses and circumambulation from core-board.js (`dailyLons`, `dailyCrossings`, `groupByGap`, `dailyStations`, `eclipsesBetween`, `boundStays`): megacal's v1 rules are frozen, so those functions must keep giving megacal the same numbers (its self-test and tests-board.js check). fixtures-board-swiss.json is printed by review/board_ref.py (pyswisseph, about 3 minutes); never edit it by hand.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
@@ -171,6 +194,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.
 - index.html requests a web font from fonts.googleapis.com; chart data never leaves the browser.
 - extras.js solar return keeps its own position code (AUDIT open item).
+- The technique board: all dates are UT calendar days (a turn late in the evening in Asia or early in the morning in America falls on the neighbouring local day). A transit pass is as exact as the planet is slow: within 19″ of Swiss Ephemeris, which is minutes for Jupiter and up to most of a day for Uranus, Neptune or Pluto near a station. Progressed stations of the slow planets are good to weeks at best. The bounds row moves by about a year for every four minutes of birth time. ZWDS decade and year dates are iztro's (both turn at the lunar new year); before the first decade iztro gives the childhood limit, listed as such. Vimshottari stops after its 120 years. BaZi luck pillars keep the day-count start rule (see above).
 
 ### Where to look first
 

@@ -189,9 +189,59 @@ varga rules, ayanamsa and node from the engine at call time.
   after a full Level 2 circuit. Details in the `extras.js` header.
 - ZWDS: iztro's default school. BaZi 天乙貴人: 甲戊庚 → 丑未.
 
+## board.js — the technique board
+
+One command that lays every timing technique seidan knows side by side over a
+span of years. It prints **facts only**: periods, their lords, the dates they
+hand over, and exact hits. No verdicts, no scores, no interpretation.
+
+```
+node board.js DATE TIME CLOCK_OFF STD_OFF LAT LON male|female [--from YEAR] [--to YEAR] [--only LIST]
+              [--csv [FILE]] [--gloss] [--deep] [--std-time] [--firdaria equal|proportional]
+              [--firdaria-nodes middle|end] [--return-place LAT LON] [--circ-key ptolemy|naibod]
+              [--cluster-days N] [--cluster-min K] [--cluster-yearly]
+node board.js 2000-01-01 12:00 +0 +0 51.5 0 female --from 2027 --to 2030     # a made-up chart
+```
+
+The birth arguments are those of `chart.js`. Without `--from` and `--to` the
+span is next year and the nine after it (at most 40 years a run). One block
+per row, in time order; `--only` picks rows by these names:
+
+| Row | What it lists |
+|---|---|
+| `prof` | Annual profections, birthday to birthday: sign, house, lord of the year, and that lord's natal sign, houses (Placidus first, whole-sign beside it), dignities and sect |
+| `fird` | Firdaria major and sub-period lords with dates (`--firdaria`, `--firdaria-nodes` as in `chart.js`) |
+| `return` | Solar returns (birthplace, or `--return-place LAT LON`): return Ascendant, its ruler and the ruler's return house, bodies within 5° of the return angles |
+| `prog` | Secondary progressions: the progressed Moon's signs, progressed New and Full Moons, exact aspects of the progressed Sun, Mercury, Venus and Mars to natal planets and angles, progressed stations |
+| `transit` | Jupiter, Saturn, Uranus, Neptune and Pluto exactly conjunct, square or opposite a natal planet or angle: every pass, numbered, direct or retrograde; Mars stations within 2°30′ of such an aspect |
+| `eclipse` | Eclipses within 3° of a conjunction, opposition or square to a natal planet or angle, with kind and date |
+| `bounds` | The Ascendant directed through the Egyptian bounds (megacal's `circ` layer): bound lord with handover dates, planets' bodies and rays met (`--circ-key`) |
+| `zr` | Zodiacal releasing from Fortune and from Spirit, levels 1 and 2 |
+| `dasha` | Vimshottari major and sub lords with dates; sub-sub with `--deep` |
+| `jtransit` | Sidereal signs of Saturn, Jupiter and the nodes counted from the natal Moon and from the rising sign, with ingress dates; Sadhe Sati and eighth-from-Moon Saturn spans |
+| `bazi` | Luck pillar with its handover date, each year's pillar, and their relations to the natal pillars (clash, combination, harm, punishment, three-harmony), as relations only |
+| `zwds` | Zi Wei Dou Shu decade palace and annual palace with handovers, and their four transformations: which star, in which natal palace |
+
+After the rows come **HANDOVERS**, every boundary date of every row in one
+list, and **CLUSTERS**, the stretches of at most 30 days in which three or
+more different rows have a boundary (`--cluster-days N`, `--cluster-min K`).
+The turnovers every chart has once a year (profection and solar return at the
+birthday, the BaZi year at 立春, the ZWDS year at the lunar new year) are in
+the handovers but are not counted toward clusters unless `--cluster-yearly`
+is given.
+
+`--csv` prints one flat table instead (`row,start,end,label,detail`; with a
+file name it is written there). `--gloss` adds English beside every Chinese
+term and Sanskrit sign name; it is off by default, as in `chart.js`.
+
+What it does not do: interpret, rank, score, or say which technique is right.
+Dates are UT calendar days. How close the dates are to the Swiss Ephemeris,
+and what cannot be closer, is in `CLAUDE.md` under Known limits; the rules of
+every row are in the header of `core-board.js`.
+
 ## Tests
 
-`node run-tests.js` is the quick one (87 checks, about a second). The full list
+`node run-tests.js` is the quick one (91 checks, about a second). The full list
 of suites, with what each covers and how long it takes, is in `CLAUDE.md` under
 Tests. Every suite exits nonzero when something fails.
 

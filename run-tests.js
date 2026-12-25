@@ -218,3 +218,26 @@ console.log("solar-time tests passed.");
   ok("CLI prints the Shadbala table with the Sun at 9.81 rupas", /Shadbala \(virupas/.test(cli) && /Rupas\s+9\.81\s+6\.83\s+7\.56/.test(cli));
   console.log(`shadbala tests passed (${pass} assertions in all).`);
 }
+
+// --- the technique board (board.js, core-board.js). Its own suites are tests-board.js and tests-board-page.js;
+//     a handful of known answers are checked here so the quick run notices a broken board, and
+//     `node run-tests.js --full` runs both suites whole (about two minutes more). ---
+{
+  const BD = require("./core-board.js");
+  const person = { date: "2000-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 51.5, lon: 0, gender: "female" };   // made-up chart
+  const res = BD.build(A, person, { from: 2027, to: 2028, rows: ["prof", "fird", "zr", "dasha", "eclipse"] });
+  const seg = (row, track, day) => res.rows.find(r => r.key === row).tracks.find(t => t.name === track).segs.find(s => s.start <= Date.parse(day) && Date.parse(day) < s.end).label;
+  ok("Board: profection year of 2027 is age 27, 4th house, Cancer, Moon", seg("prof", "year", "2027-06-01") === "age 27: 4th house, Cancer, lord of the year Moon");
+  ok("Board: firdaria Mercury / Sun and Vimshottari Saturn / Moon run in early 2028", seg("fird", "sub", "2028-02-01") === "Mercury / Sun" && seg("dasha", "antardasha", "2028-02-01") === "Saturn / Moon");
+  ok("Board: the solar eclipse of 2 August 2027 is listed square natal Saturn", res.rows.find(r => r.key === "eclipse").events.some(e => new Date(e.t).toISOString().startsWith("2027-08-02") && /^total solar eclipse at 9°5\d′ Leo: square natal Saturn/.test(e.label)));
+  ok("Board: handovers are in time order and name only the rows built", res.handovers.length > 5 && res.handovers.every((h, i) => (!i || h.t >= res.handovers[i - 1].t) && ["prof", "fird", "zr", "dasha", "eclipse"].includes(h.row)));
+  if (process.argv.includes("--full")) {
+    const { spawnSync } = require("child_process"), fs = require("fs");
+    for (const suite of ["tests-board.js", "tests-board-page.js"]) {
+      if (!fs.existsSync(require("path").join(__dirname, suite))) continue;
+      const r = spawnSync("node", [suite], { cwd: __dirname, encoding: "utf8" });
+      ok(`${suite} passes (${(r.stdout || "").trim().split("\n").pop()})`, r.status === 0);
+    }
+  }
+  console.log(`board tests passed (${pass} assertions in all).`);
+}
