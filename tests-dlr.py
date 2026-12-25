@@ -18,6 +18,9 @@ Sections
   4. hand-derived boards (derivations written out in comments).
   5. argument handling: every bad-argument path = one-line error on stderr,
      nonzero exit, no traceback; --birth accepts YYYY or YYYY-MM-DD.
+  6. date line: places whose clock keeps the other side's date, the 20-hour
+     edge, clocks of some other zone, and a sweep against a reference that
+     finds the date without the engine's rule.
 """
 
 import sys, os, math, datetime, subprocess, collections
@@ -626,6 +629,114 @@ def test_args():
     rc, out, _ = run(["--selftest"])
     check("selftest passes", rc == 0 and "ALL PASS" in out)
 
+# ========================================================= 6. date line ===
+
+# Which calendar is the solar clock on?  Invented casts.  The expected values
+# are not the engine's: solar clock by Swiss Ephemeris, day pillar by counting
+# days; chart.js, given the offset twice, has the same day and hour in every row.
+DATE_LINE = [  # place, date, time, UTC offset, lon, true solar, day, hour
+    # west longitude on the Asian date (before the fix: a day early)
+    ("Samoa", "2015-05-10", "10:00", 13, -171.76, "2015-05-10 09:36", "丙戌", "巳"),
+    ("Samoa, first day on the Asian side", "2011-12-31", "10:00", 14, -171.76, "2011-12-31 08:30", "庚申", "辰"),
+    ("Kiritimati", "2006-04-18", "12:00", 14, -157.4, "2006-04-18 11:30", "丁丑", "午"),
+    ("Kiritimati, solar 23:xx keeps its day", "2013-02-09", "23:57", 14, -157.4, "2013-02-09 23:13", "丙午", "子"),
+    ("Tonga, new year's eve", "2000-12-31", "23:50", 14, -175.2, "2000-12-31 22:06", "癸亥", "亥"),
+    ("Chukotka on +11", "2011-01-15", "13:00", 11, -170.5, "2011-01-15 14:28", "庚午", "未"),
+    ("Fiji, a step east of 180", "1983-05-09", "05:30", 12, -179.95, "1983-05-09 05:33", "丁酉", "卯"),
+    ("Chathams, solar midnight not yet passed", "1998-12-28", "00:10", 13.75, -176.5, "1998-12-27 22:38", "戊申", "亥"),
+    ("Wallis, solar midnight already passed", "2007-10-30", "23:50", 12, -176.2, "2007-10-31 00:21", "戊戌", "子"),
+    # east longitude on the American date (before the fix: a day late)
+    ("western Aleutians", "1990-07-08", "09:40", -9, 173.1, "1990-07-08 06:07", "甲戌", "卯"),
+    ("western Aleutians, solar midnight not yet passed", "1987-07-19", "00:50", -9, 173.1, "1987-07-18 21:16", "戊辰", "亥"),
+    ("Kwajalein until 1993", "1975-10-13", "12:25", -12, 167.7, "1975-10-13 11:49", "壬辰", "午"),
+    ("Attu's west end, 20.5 h, the nearest real one", "2004-08-01", "12:00", -9, 172.44, "2004-08-01 08:23", "壬子", "辰"),
+    # the longitude's own date: places beside the line, clocks of another zone
+    ("Samoa, last day on the American side", "2011-12-29", "10:00", -10, -171.76, "2011-12-29 08:30", "戊午", "辰"),
+    ("Fiji, a step west of 180", "1983-05-09", "05:30", 12, 179.95, "1983-05-09 05:33", "丁酉", "卯"),
+    ("Midway", "1999-11-04", "10:30", -11, -177.4, "1999-11-04 09:56", "庚申", "巳"),
+    ("Midway typed in UT", "1999-11-04", "21:30", 0, -177.4, "1999-11-04 09:56", "庚申", "巳"),
+    ("Seoul typed in New York time", "1994-11-23", "19:30", -5, 127.0, "1994-11-24 09:11", "甲寅", "巳"),
+    ("Sydney typed in Pacific time, 18.1 h", "2003-12-05", "17:40", -8, 151.2, "2003-12-06 11:54", "癸丑", "午"),
+    ("Hawaii typed in Korean time, 19.5 h", "1997-04-10", "13:15", 9, -157.8, "1997-04-09 17:42", "辛巳", "酉"),
+    # the edge: exactly 20 hours is not yet "more than 20"
+    ("just under 20 h ahead", "2020-03-15", "12:00", 13, -104.9, "2020-03-14 15:51", "丙辰", "申"),
+    ("20 h ahead", "2020-03-15", "12:00", 13, -105.0, "2020-03-14 15:51", "丙辰", "申"),
+    ("just over 20 h ahead", "2020-03-15", "12:00", 13, -105.1, "2020-03-15 15:50", "丁巳", "申"),
+    ("just under 20 h behind", "2020-03-15", "12:00", -9, 164.9, "2020-03-16 07:50", "戊午", "辰"),
+    ("20 h behind", "2020-03-15", "12:00", -9, 165.0, "2020-03-16 07:51", "戊午", "辰"),
+    ("just over 20 h behind", "2020-03-15", "12:00", -9, 165.1, "2020-03-15 07:51", "丁巳", "辰"),
+    # the known limit (dlr.py header): the wrong day, because the offset is not the place's own
+    ("limit: Los Angeles typed in New Zealand summer time, a day late", "2019-01-16", "09:00", 13, -118.25, "2019-01-16 11:57", "癸丑", "午"),
+    ("limit: Samoa typed in UT, a day early", "2015-05-09", "21:00", 0, -171.76, "2015-05-09 09:36", "乙酉", "巳"),
+]
+
+def test_date_line():
+    print("[6] date line")
+    for name, d, t, off, lon, solar, day, hour in DATE_LINE:
+        bd = dlr.cast(datetime.date(*map(int, d.split("-"))), tuple(map(int, t.split(":"))), float(off), lon)
+        got = (bd.solar.strftime("%Y-%m-%d %H:%M"), dlr.STEMS[bd.dstem] + dlr.BRANCHES[bd.dbranch],
+               dlr.BRANCHES[bd.hour])
+        check("date line: " + name, got == (solar, day, hour), " ".join(got))
+    # the command line: the solar date, the day, the noble man of that day (丙 → 酉,
+    # not 乙 → 申), and the same day as the plain clock when no midnight lies between
+    samoa = ["2015-05-10", "10:00", "+13", "-13.83", "-171.76"]
+    rc, out, err = run(samoa)
+    check("date line: Samoa printed", rc == 0 and "true solar  2015-05-10 09:36" in out
+          and "day pillar  丙戌" in out and "贵人 酉 you" in out, out[:500] + err)
+    rc, clock, err = run(samoa + ["--no-solar"])
+    check("date line: --no-solar has the same day and prints the same solar clock",
+          rc == 0 and "day pillar  丙戌" in clock and "true solar  2015-05-10 09:36" in clock, clock[:500] + err)
+    # --birth counts years to the typed date's year; the day now stands in that year too
+    # (new year's day on Kiritimati: 1980 → 申, xu-age 31; the solar date used to print 2009)
+    rc, out, err = run(["2010-01-01", "09:00", "+14", "1.9", "-157.4", "--birth", "1980", "--gender", "f"])
+    check("date line: new year's day with --birth", rc == 0 and "true solar  2010-01-01 08:27" in out
+          and "day pillar  辛亥" in out and "benming 本命 申" in out and "xu-age 31" in out, out[:500] + err)
+    # sweep.  The reference knows nothing of 20 hours: on the right calendar the
+    # Sun's clock and the typed one are never 12 hours apart, so it takes the
+    # solar time of day (crude EoT) and the date that brings the two closest.
+    import random
+    rnd = random.Random(1224)
+    bad, n = collections.Counter(), collections.Counter()
+    for k in range(6000):
+        side = (1, -1, 0)[k % 3]        # Asian date in the west, American in the east, ordinary
+        if side == 1:    off, lon = rnd.choice([11, 12, 12.75, 13, 13.75, 14]), rnd.uniform(-180, -157)
+        elif side == -1: off, lon = rnd.choice([-12, -11, -10]), rnd.uniform(166, 180)
+        else:
+            lon = rnd.uniform(-180, 180)
+            off = max(-12, min(14, round(lon / 15) + rnd.choice([0, 0, 1, 2, 3])))
+        d = datetime.date(1900, 1, 1) + datetime.timedelta(days=rnd.randrange(55000))
+        hm = (rnd.randrange(24), rnd.randrange(60))
+        kw = dict(use_solar=rnd.random() < 0.8, guiren_scheme=rnd.choice("ab"),
+                  day_boundary=rnd.choice(["midnight", "zishi"]))
+        bd = dlr.cast(d, hm, float(off), lon, **kw)
+        utc = datetime.datetime(d.year, d.month, d.day, *hm) - datetime.timedelta(hours=off)
+        typed = hm[0] * 60 + hm[1]
+        t = typed + ((lon / 15.0 - off) * 60 + ref_eot(utc) + 720) % 1440 - 720
+        if min(t % 60, 60 - t % 60) < 3: continue      # crude EoT: stay clear of the full hour
+        solar_date = d + datetime.timedelta(days=t // 1440)
+        n[side] += 1; n["crossing"] += solar_date != d and side != 0
+        if bd.solar.date() != solar_date: bad["date"] += 1
+        on, hour = (solar_date, t % 1440 // 60) if kw["use_solar"] else (d, hm[0])
+        if kw["day_boundary"] == "zishi" and hour == 23: on += datetime.timedelta(days=1)
+        di = ref_day_index(on)
+        if bd.di != di: bad["day"] += 1
+        ref = ref_board(di, (bd.yj - bd.hour) % 12, bd.hour, kw["guiren_scheme"])
+        xun = (di - di % 10) % 12
+        if (bd.initial, bd.middle, bd.final) != (ref["initial"], ref["middle"], ref["final"]) or \
+                bd.gen_at_earth != ref["gen_at_earth"] or bd.gui != ref["gui"] or \
+                set(bd.voids) != {(xun + 10) % 12, (xun + 11) % 12}: bad["board"] += 1
+        # the same instant typed in UT: the longitude's date, everything else alike
+        ut = dlr.cast(utc.date(), (utc.hour, utc.minute), 0.0, lon, **kw)
+        if bd.solar - ut.solar != datetime.timedelta(days=side) or (bd.yj, bd.lam) != (ut.yj, ut.lam) or \
+                (kw["use_solar"] and bd.hour != ut.hour): bad["clock"] += 1
+    check("date line sweep: solar date", bad["date"] == 0, "%d bad" % bad["date"])
+    check("date line sweep: day pillar", bad["day"] == 0, "%d bad" % bad["day"])
+    check("date line sweep: transmissions, generals, voids follow the day", bad["board"] == 0, "%d bad" % bad["board"])
+    check("date line sweep: only the date moves (hour, yue jiang, solar clock as typed in UT)",
+          bad["clock"] == 0, "%d bad" % bad["clock"])
+    check("date line sweep covers all three kinds and midnight crossings",
+          min(n[1], n[-1], n[0]) > 1500 and n["crossing"] > 100, str(dict(n)))
+
 # ================================================================= main ===
 
 if __name__ == "__main__":
@@ -634,6 +745,7 @@ if __name__ == "__main__":
     test_sweep()
     test_hand()
     test_args()
+    test_date_line()
     print()
     if FAILS:
         print("FAILED %d of %d checks" % (len(FAILS), NCHECK[0]))

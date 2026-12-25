@@ -605,6 +605,19 @@ function vimsopakaLine(grahas) {
   return "Vimsopaka bala (Shodashavarga, out of 20): " + Object.keys(v).map(p => `${p} ${v[p].toFixed(2)}`).join(" \u00B7 ");
 }
 
+/* ---------------- the sunset after a sunrise, the sunrise after a sunset ----------------
+   For the planetary hours of core-west.js and shadbala.js. dir: -1 the next sunset, +1 the next sunrise; from: the crossing
+   just found, a Date. -> AstroTime, or null when there is none within two days (polar night, midnight sun).
+   Beside the polar night the Sun is up for a few minutes to a few hours, beside the midnight sun it is down as briefly. When
+   the two crossings are less than about two and a half hours apart, a search that starts on the first one can stop there and
+   hand it back as the second. Then look backward from six hours later: by that time the Sun has long crossed, and the last
+   crossing is the one wanted, however short the day or night. (Starting a minute later instead skips a day that lasts less.) */
+function nextSunCrossing(A, obs, dir, from) {
+  const next = A.SearchRiseSet(A.Body.Sun, obs, dir, from, 2);
+  if (!next || next.date - from > 1000) return next;
+  return A.SearchRiseSet(A.Body.Sun, obs, dir, new Date(from.getTime() + 6 * 3600e3), -0.25) || next;
+}
+
 /* ---------------- sunrise-based weekday (vara) ----------------
    The Vedic day runs sunrise to sunrise. Same search as shadbala.js: the last sunrise at or before the
    birth, and the weekday of that sunrise on the birth clock. Returns 0 (Sunday) .. 6, or null where the
@@ -616,6 +629,6 @@ function sunriseWeekday(A, ut, lat, lon, clockoff) {
   } catch (e) { return null; }
 }
 
-const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
+const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, nextSunCrossing, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

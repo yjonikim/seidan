@@ -290,10 +290,10 @@ function planetaryHour(A, o) {
        missed it when sunrise drifts earlier day to day (birth in the first minute or two after
        sunrise got the previous day's ruler) and near the polar day/night (sunrise after birth). */
     const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, o.ut, -2).date;
-    const set = A.SearchRiseSet(A.Body.Sun, obs, -1, rise, 2).date;
+    const set = XB().nextSunCrossing(A, obs, -1, rise).date;   /* extras.js: right for the shortest polar days and nights too */
     let idx, len;
     if (t < set.getTime()) { len = (set - rise) / 12; idx = Math.floor((t - rise) / len); }
-    else { const next = A.SearchRiseSet(A.Body.Sun, obs, +1, set, 2).date; len = (next - set) / 12; idx = 12 + Math.floor((t - set) / len); }
+    else { const next = XB().nextSunCrossing(A, obs, +1, set).date; len = (next - set) / 12; idx = 12 + Math.floor((t - set) / len); }
     /* near the polar circles the "last sunrise" can fall after the birth or the day can be zero-length: no hour to give */
     if (!(len > 0) || !(idx >= 0 && idx < 24)) throw new Error("no sunrise/sunset bracketing the birth");
     const wd = new Date(rise.getTime() + o.clockoff * 3600e3).getUTCDay();

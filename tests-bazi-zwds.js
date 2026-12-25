@@ -210,6 +210,43 @@ for (const r of ZREF) {
   ok("fixture ZWDS 水二局, 壬戌 命宫 破军(旺)", /=== ZWDS \(水二局, lunar 一九八八年七月初七\)/.test(f) && /^壬戌 命宫   破军\(旺\)/m.test(f));
 }
 
+/* ================= 9. which calendar: the date line, and offsets typed carelessly ================= */
+/* day and hour pillars by golden/tools/ref_chinese.py (Swiss Ephemeris solar time, sexagenary count), worked from the standard
+   offset the place really keeps. Beside the date line the calendar is the clock's, not the longitude's. Everywhere else an offset
+   that belongs to some other zone moves nothing: it is still the same instant at the same place. */
+{
+  const ROWS = [
+    ["Samoa", "2015-05-10", "10:00", "+13", "+13", -13.8, -171.9, "丙戌", "癸巳"],
+    ["Kiritimati", "2006-04-18", "12:00", "+14", "+14", 1.9, -157.4, "丁丑", "丙午"],
+    ["Tonga in summer time, ten to midnight on new year's eve", "2000-12-31", "23:50", "+14", "+13", -21.1, -175.2, "癸亥", "癸亥"],
+    ["Chukotka on +11, the winter of 2010-11", "2011-01-15", "13:00", "+11", "+11", 66.0, -170.5, "庚午", "癸未"],
+    ["western Aleutians in summer time", "1990-07-08", "09:40", "-9", "-10", 52.9, 173.1, "甲戌", "丁卯"],
+    ["Fiji, a stone's throw west of the 180th meridian", "1983-05-09", "05:30", "+12", "+12", -16.8, 179.95, "丁酉", "癸卯"],
+    ["Fiji, a stone's throw east of it", "1983-05-09", "05:30", "+12", "+12", -16.8, -179.95, "丁酉", "癸卯"],
+    ["New York, standard offset left at +9", "1991-03-05", "14:20", "-5", "+9", 40.7, -74.0, "甲戌", "辛未"],
+    ["California in summer time, standard offset left at +9", "1978-08-12", "03:10", "-7", "+9", 34.1, -118.2, "丙午", "己丑"],
+    ["Hawaii, standard offset left at +9", "2003-06-02", "08:15", "-10", "+9", 21.3, -157.8, "丙午", "壬辰"],
+    ["Seoul, typed in New York time", "1994-11-23", "19:30", "-5", "-5", 37.6, 127.0, "甲寅", "己巳"],
+    ["Auckland, typed in New York time", "2011-02-14", "06:05", "-5", "-5", -36.8, 174.8, "庚子", "丁亥"],
+    ["Sydney, typed in Pacific time", "2003-12-05", "17:40", "-8", "-8", -33.9, 151.2, "癸丑", "戊午"],
+    ["Hawaii, typed in Korean time", "1997-04-10", "13:15", "+9", "+9", 21.3, -157.8, "辛巳", "丁酉"],
+    ["Fiji in November, typed in UT", "1987-11-03", "10:00", "+0", "+0", -17.7, 178.2, "丙辰", "己亥"],
+    ["Midway in November, typed in UT", "1999-11-04", "21:30", "+0", "+0", 28.2, -177.4, "庚申", "辛巳"],
+  ];
+  for (const [what, date, time, clock, std, lat, lon, D, H] of ROWS) {
+    const m = run([date, time, clock, std, String(lat), String(lon), "female", "--only", "bazi", "--asof", "2026-12-24"]).match(/Day (\S\S)  Hour (\S\S)/) || [];
+    ok(`calendar: ${what}: ${D} ${H}`, m[1] === D && m[2] === H, m.slice(1).join(" "));
+  }
+  const { dateLineDays, trueSolarLocal } = require("./core-chinese.js"), side = (lon, clockoff, stdoff) => dateLineDays({ lon, clockoff, stdoff });
+  const OTHER = [["Wallis", -176.2, 12, 12, 1], ["Lau, Fiji", -178.8, 13, 12, 1], ["Chathams", -176.5, 13.75, 12.75, 1], ["Tokelau", -171.8, 13, 13, 1], ["Attu, its western end, in summer time", 172.44, -9, -10, -1], ["Kwajalein to 1993", 167.7, -12, -12, -1]];
+  const OWN = [["Midway", -177.4, -11, -11], ["Baker Island", -176.5, -12, -12], ["Samoa to 2011", -171.9, -11, -11], ["Adak", -176.7, -9, -10], ["Chukotka, Anadyr", 177.5, 13, 12], ["New Zealand", 178.3, 13, 12], ["Xinjiang", 74, 9, 8], ["Spain", -9, 2, 1], ["Argentina, the Andes", -72.5, -2, -3], ["Auckland in Pacific time", 174.8, -8, -8], ["Honolulu in Korean time", -157.8, 9, 9], ["UT on the date line", 180, 0, 0]];
+  for (const [n, lon, c, s, d] of OTHER) ok(`calendar: ${n} keeps the other side's date`, side(lon, c, s) === d, side(lon, c, s));
+  for (const [n, lon, c, s] of OWN) ok(`calendar: ${n} keeps its own`, side(lon, c, s) === 0, side(lon, c, s));
+  ok("calendar: either offset alone will do", side(-171.9, 13) === 1 && side(-171.9, undefined, 13) === 1 && side(127, 9) === 0);
+  let said = ""; try { trueSolarLocal({ ut: 0, lat: 0, lon: 0 }); } catch (e) { said = e.message; }
+  ok("calendar: with no offset at all it says so, it does not guess", /offset/.test(said), said);
+}
+
 console.log(`four pillars: ${s1.n} true-solar + ${s2.n} standard-time cases; pillar mismatches ${s1.hit.pillars + s2.hit.pillars}, luck ${s1.hit.luck + s2.hit.luck} (max start error ${Math.max(s1.maxErr, s2.maxErr).toFixed(3)} y), TST ${s1.hit.tst}, extras ${s1.hit.extras + s2.hit.extras}; ZWDS ${ZREF.length} cases, ${zbad} mismatches`);
 console.log(fail ? `${fail} FAILED, ${pass} passed` : `bazi/zwds tests passed (${pass} assertions).`);
 process.exit(fail ? 1 : 0);

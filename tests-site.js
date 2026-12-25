@@ -160,6 +160,8 @@ const CHARTS = [   /* synthetic only: date, time, clock off, std off, lat, lon, 
   ["1971-02-17", "12:00", 0, 0, 10, 10, "male", true, "2026-01-01"],       /* CLI prints 29°60′ here */
   ["2000-03-05", "23:30", 8, 8, 30, 120, "male", false, "2026-06-01"],     /* 23:30 on the last day of a lunar month: ZWDS opens the next one */
   ["2000-02-04", "23:30", 8, 8, 30, 120, "female", false, "2026-06-01"],   /* the same on lunar new year's eve */
+  ["2013-02-09", "23:57", 14, 14, 1.9, -157.4, "female", true, "2047-08-14"],      /* Kiritimati, a whole day ahead of its longitude (golden chart G42) */
+  ["1987-07-19", "00:50", -9, -10, 52.9, 173.1, "male", true, "2019-03-02"],       /* western Aleutians, a day behind it, in summer time (G43) */
 ];
 function parity(c, tzLabel) {
   const tag = `${c[0]} ${c[1]}${tzLabel ? " [TZ " + tzLabel + "]" : ""}`;
@@ -185,6 +187,8 @@ function parity(c, tzLabel) {
   ok(`${tag}: firdaria major lord (sect decides the sequence)`, tim0.includes(`Firdaria: ${fird}`), { site: tim0.slice(0, 60), cli: fird });
   const lots = out.match(/^Hermetic lots.*$/m)[0];
   ok(`${tag}: Hermetic lots`, dig.includes(lots), lots);
+  const hourLine = out.match(/^Planetary .*$/m)[0];
+  ok(`${tag}: planetary day and hour`, dig.includes(hourLine), { cli: hourLine, site: (dig.match(/Planetary.{0,120}/) || [""])[0] });
   /* timing (extras.js lines, shared) */
   const zr = L.slice(L.findIndex(l => l.startsWith("Zodiacal releasing")), L.findIndex(l => l.startsWith("Annual profections")) + 7).filter(Boolean).map(sq);
   const te = $("timingExtra").textContent.split("\n").filter(Boolean).map(sq);
@@ -237,6 +241,12 @@ function parity(c, tzLabel) {
 }
 for (const c of CHARTS) parity(c);
 
+/* a saved chart whose standard offset was left at +9, as the form used to start: it never mattered with the solar clock on, and must not now */
+for (const [where, clock, std, lat, lon] of [["New York", -5, -5, 40.7, -74.0], ["California", -8, -8, 34.1, -118.2], ["Hawaii", -10, -10, 21.3, -157.8]]) {
+  const page = (so) => { const e = site.calc(["1991-03-05", "14:20", clock, so, lat, lon, "female", true, "2026-06-01"]); return e || ["pillarsOut", "luckOut", "baziMeta", "baziExtra", "zwOut", "zwFlyOut"].map(id => $(id).innerHTML).join("\n"); };
+  ok(`${where}, standard offset left at +9: same BaZi and ZWDS as with ${std}`, page(9) === page(std) && /gan/.test(page(std)));
+}
+
 /* time-zone drift: the browser's zone must not move the as-of date or the birthday */
 {
   const zones = ["America/Los_Angeles", "Pacific/Kiritimati"];
@@ -265,6 +275,8 @@ for (const c of CHARTS) parity(c);
     ["2004-12-20", "14:00", 0, 0, -75.0, 0.0, "female", false, "2026-08-08"],       /* southern polar day */
     ["1961-03-21", "06:00", 0, 0, 66.6, 20.0, "male", true, "2026-03-21"],          /* just inside the circle */
     ["1961-03-21", "06:00", 0, 0, 66.5, 20.0, "male", true, "2026-03-21"],          /* just outside: Placidus still defined */
+    ["1951-01-02", "17:43", 1, 1, 67.3, 20.2, "female", true, "1990-06-01"],        /* the night after a day of under two hours (golden chart G41) */
+    ["1962-07-26", "01:08", 3, 3, 68.9, 33.2, "female", true, "2011-04-23"],        /* born in a night of two hours (G48) */
   ];
   for (const c of POLAR) {
     parity(c);

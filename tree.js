@@ -119,7 +119,7 @@ function build(p) {
   /* the Chinese systems come from core-chinese.js, the engine chart.js and the site use: true solar time, the pillars
      (節 compared in one clock) and the ZWDS board */
   const CN = require("./core-chinese.js");
-  const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon }) : { y, m, d, hh: 12, mm: 0 };
+  const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon, clockoff: p.clockoff, stdoff: p.stdoff }) : { y, m, d, hh: 12, mm: 0 };
   const bp = CN.pillars({ ct, utMs: ut.getTime() });
   c.pillars = [bp.year, bp.month, bp.day, timed ? bp.hour : null];
   c.dm = bp.dayMaster; c.dayBranch = bp.dayBranch;

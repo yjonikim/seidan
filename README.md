@@ -114,7 +114,15 @@ varga rules, ayanamsa and node from the engine at call time.
 - **True solar time** (on by default; `--std-time` turns it off): corrects the
   BaZi/ZWDS hour for longitude within the time zone plus the equation of time.
   Seoul runs ~32 min ahead of the sun on a KST clock; near hour boundaries
-  this can change the hour pillar.
+  this can change the hour pillar. The day follows the sun as well: a birth at
+  00:20 by the clock can still belong to the evening before.
+- **Beside the date line** the date is the one the birth clock keeps, not the
+  one the longitude suggests: Samoa, Tonga, Kiritimati, the Chatham Islands and
+  eastern Chukotka lie in west longitude on the Asian date, the western
+  Aleutians in east longitude on the American one. The two offsets show it
+  (+13 at 172° W can only be the Asian side), so type them as they are at the
+  birthplace. Offsets within 20 hours of the longitude's own time, a chart
+  typed in UT for one, leave the date as the longitude gives it.
 
 ## Conventions worth knowing
 
@@ -124,7 +132,9 @@ varga rules, ayanamsa and node from the engine at call time.
   planet's orb. Ptolemaic aspects only.
 - Solar phase: cazimi within 17′, combust within 8°30′, under the beams
   within 15°. Hermetic lots follow Paulus and reverse by night. Planetary
-  hours are unequal hours from true sunrise and sunset at the birthplace.
+  hours are unequal hours from true sunrise and sunset at the birthplace,
+  down to polar days and nights of a few minutes; where the Sun does not rise
+  or set there is no hour to give.
 - Behenian stars: computed for the chart's date from catalogue right
   ascension, declination and proper motion, through the same pipeline as the
   planets. Conjunction by longitude only, 1° orb. Checked against published
@@ -197,11 +207,20 @@ benming / xingnian overlays. School choices are documented in the file
 header. The noble-man table defaults to scheme b (the house table since
 Nov 7, 2026); `--guiren a` gives the other school. `python3 dlr.py --selftest`
 replays the Oct 18, 2026 inaugural board under scheme a and checks the default
-table against three later casts (19 checks). Its day pillars agree with
-lunar-javascript.
+table against three later casts and the date line against two (21 checks). Its
+day pillars agree with lunar-javascript.
 `python3 tests-dlr.py` runs the audit suite (exhaustive 8640-board sweep
 against an independent reimplementation, hand-derived boards, argument
-handling).
+handling, the date line).
+
+Type the offset in force at the place of the cast. Beside the date line it also
+tells the date: in Samoa, Tonga, Kiritimati, the Chatham Islands, eastern
+Chukotka and the western Aleutians the day pillar follows the calendar that the
+clock there keeps, by the same rule as for BaZi (an offset more than 20 hours
+from the longitude's own time). There is only this one offset to go by, so a
+cast typed in some other clock that far away is read as a date-line place (Los
+Angeles in New Zealand summer time lands a day late), and a date-line place
+typed in a nearer clock is dated by its longitude (Samoa in UT, a day early).
 
 ## tree.js — partnership screen
 

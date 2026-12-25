@@ -16,7 +16,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | core-west.js | Western positions, Ascendant/MC, houses, sect, dignities, lots, aspects, transits, progressions, solar arc | "the Western engine" |
 | core-chinese.js | True solar time, BaZi pillars and luck pillars, 神煞, the ZWDS board and flying 四化 | "the Chinese engine" |
 | core-jyotish.js | Ayanamsa, sidereal positions, nakshatras, vargas, yogas, dashas, panchanga, Sadhe Sati | "the Jyotish engine" |
-| extras.js | Second-tier techniques (firdaria, releasing, profections, solar return, stars, mansions, higher vargas, ashtakavarga, karakas, BaZi extras), the English gloss dictionary, and the degree-printing rule | "extras" or "the gloss dictionary" or "the rounding helper" |
+| extras.js | Second-tier techniques (firdaria, releasing, profections, solar return, stars, mansions, higher vargas, ashtakavarga, karakas, BaZi extras), the English gloss dictionary, the degree-printing rule, and the search for the next sunset or sunrise | "extras" or "the gloss dictionary" or "the rounding helper" |
 | shadbala.js | Jyotish six-fold planetary strength | "the shadbala module" |
 | core-elect.js | The election strike calendar's math: when each rule starts and stops holding, the pool, the hour finder. Its header defines every rule | "the election engine" |
 | **Site (the website)** | | |
@@ -48,6 +48,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-elect-review2.js | The checks of the second independent review (the page, and the fixes), all fixed | "the second election review tests" |
 | tests-elect-wide.js | Every edge of the strike calendar 2026-2031, all rules and variants, against a second Swiss Ephemeris reference; elect-wide/README.md says how it is made | "the wide election tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
+| tests-golden.js, golden/ | The answer key: about fifty invented charts, all four systems, with right answers worked out by outside programs, and the one command that checks seidan against them (golden/README.md explains it) | "the golden tests", "the answer key" |
 | review/ | The independent fresh-eyes harness (Python + pyswisseph), and elect_page_review2.js, the strike calendar page in a real browser; not part of the normal test run | "the review harness" |
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
@@ -68,10 +69,11 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - A degree prints one minute apart in two places: the truncating helper `signDegMin` / `fmtDegMin` in extras.js.
 - The website looks wrong but the command line is right: app.js (or index.html for layout). If an engine change does not show on the site, check the `?v=` number on its script tag in index.html.
 - A planet, house, aspect, lot or dignity is off: core-west.js.
-- A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js.
+- A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js. A whole day off, near the date line: `dateLineDays` in core-chinese.js.
 - A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
 - A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
 - Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
+- The planetary hour, or Shadbala's lord of the hour, is off near the poles: `nextSunCrossing` in extras.js, which core-west.js and shadbala.js both call.
 - A Jyotish position, nakshatra, varga (D1-D30), dasha or yoga is off: core-jyotish.js. D16-D60, Vimsopaka, ashtakavarga, chara karakas: extras.js. Shadbala: shadbala.js.
 - A command accepts bad input or rejects good input: cliargs.js (and the option list at the top of the command).
 - The website and the command line disagree on a star or a pillar, or a borrowed library needs updating: libs.js.
@@ -105,17 +107,17 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 
 ### Tests
 
-All pass on main as of 2026-12-22. Each suite exits nonzero on failure. Full set takes about 3 minutes.
+All pass as of 2026-12-24. Each suite exits nonzero on failure. Full set takes about 3 minutes.
 
 ```
 node run-tests.js            # 87, ~1 s
-node tests-west.js           # 3135, ~3 s
-node tests-bazi-zwds.js      # 521, ~30 s
+node tests-west.js           # 3179, ~3 s
+node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
-node tests-site.js           # 582, ~7 s
-node tests-synastry-tree.js  # 19, ~1 s
+node tests-site.js           # 705, ~8 s
+node tests-synastry-tree.js  # 117, ~2 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
 node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
@@ -123,11 +125,12 @@ node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and th
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
+node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
-python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
+python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
 ```
 
-Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. review/ needs pyswisseph and is not part of the normal run.
+Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. Run tests-golden.js after any change to an engine, libs.js or a vendored library. Its answers are made by the scripts in golden/tools; never type one in by hand or widen a tolerance to get a pass (golden/README.md says how to read a failure). review/ needs pyswisseph and is not part of the normal run.
 
 ### Architecture rules
 
@@ -160,6 +163,9 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Planet longitudes are within about 18″ of Swiss Ephemeris for 1900-2050 (astronomy-engine precision). In elect.js that is, for 2026-2031, typically 7 s for the Moon, 20 s the Sun, 40 s Mercury to Mars, 1.3 min Jupiter and 3 min Saturn; slow edges near a station are off by up to 56 min (Jupiter), 55 (Saturn), 37 (Mars), 24 (Venus), 15 (Mercury), 8 (Sun) and 1.5 (Moon). D20+ varga cells for a planet within ~20″ of a division edge are undecided.
 - After about 2100 the Moon, dashas and later the angles are indicative only (Delta-T guess); before 1800 the Moon drifts 15-45″.
 - BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
+- True solar time takes its date from the longitude, except beside the date line (Samoa, Tonga, Kiritimati, the Chathams, eastern Chukotka, the western Aleutians), where it takes the date the birth clock keeps. The test is an offset more than 20 hours from longitude / 15, in the clock offset and the standard offset alike: real date-line places are 20.5 to 26 hours off (Attu in summer time is the closest), all others about 4 at most. An offset in between belongs to some other zone (a birth typed in New York time for Seoul, a standard offset left at the +9 the site's form opened with until 2026-12-22) and leaves the date to the longitude. So do not date by the standard offset alone; callers of `trueSolarLocal` / `chineseTime` pass both offsets.
+- dlr.py has its own copy of that 20-hour rule (`date_line_days`, the twin of `dateLineDays`: change both or neither). It has only the one offset, which therefore has to be the one in force at the place. In a clock more than 20 hours away any place is read as a date-line place (Los Angeles typed in New Zealand summer time lands a day late; the JS side is saved by its standard offset); in a nearer clock a date-line place is dated by longitude (Samoa typed in UT, a day early, on the JS side too). At solar 23:00 dlr.py keeps the day, as BaZi does; `--day-boundary zishi` rolls it, as ZWDS does.
+- Inside the polar circles, on days without a sunrise or a sunset, there is no planetary hour: "unavailable", and Shadbala leaves Vara, Hora and Tribhaga at zero. A sunrise or sunset is looked for up to two days away.
 - Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Settled by the owner on 2026-12-20: keep that rule. chart.js prints the minute-exact start on a line under the luck pillars whenever the two differ.
 - Inside the polar circles Placidus is undefined; Porphyry cusps print instead (CLI, site, synastry, tree). megacal's `circ` layer is unavailable there.
 - `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.

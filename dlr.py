@@ -17,6 +17,8 @@ USAGE
     python3 dlr.py YYYY-MM-DD HH:MM UTC_OFFSET LAT LON [options]
 
     UTC_OFFSET = the CLOCK offset in effect (PDT = -7, EDT = -4, KST = +9)
+                 at the place itself: beside the date line it also tells the
+                 date (see "Date line" below)
     LAT        = accepted for signature parity with chart.js (unused)
     LON        = east-positive degrees (LIC ≈ -73.95, Thousand Oaks ≈ -118.84)
 
@@ -48,6 +50,28 @@ OPTIONS
     Bad arguments → one-line "dlr.py: error: ..." on stderr, exit 2.
 
 CONVENTIONS / SCHOOLS (documented so future instances don't re-litigate)
+    · Day pillar: the date of the true solar clock (of the plain clock under
+      --no-solar). It turns when that clock passes midnight: 00:20 by the wall
+      clock can still be the evening before, and 23:xx keeps its day, as in
+      seidan's BaZi. --day-boundary zishi turns it at 23:00, as its ZWDS does.
+    · Date line: a longitude tells the solar time of day but not the date.
+      The date is the longitude's own, UNLESS UTC_OFFSET is more than 20 hours
+      from the longitude's own time (LON/15): then it is the date on the other
+      side of the line, the one the place's clock keeps. In west longitude on
+      the Asian date: Samoa since the end of 2011, Tonga, Kiritimati, the
+      Chathams, eastern Chukotka, Fiji's islands east of 180°. In east
+      longitude on the American one: the western Aleutians, Kwajalein from
+      1969 to 1993. Their clocks are 20.5 to 26 hours off, all others about 4
+      at most (tz database). Only the date moves; solar clock time, hour
+      branch and yue jiang do not. Same rule as dateLineDays in
+      core-chinese.js, which has two offsets and wants both to show the gap.
+      (Fixed Dec 24, 2026; before that those places were cast on the day
+      before, the Aleutians and Kwajalein on the day after.)
+    · Its limit: the one offset is all there is to go by, so type the one in
+      force at the place. In a clock more than 20 hours away any place is read
+      as a date-line place (Los Angeles in New Zealand summer time, +13, lands
+      a day late); in a nearer clock a date-line place is dated by longitude
+      (Samoa in UT, a day early).
     · Yue jiang by solar longitude (zhongqi boundaries): sun-in-Libra → 辰, etc.
     · Day/night for the noble man: hour branch 卯–申 = day, 酉–寅 = night.
     · Guiren rotation: seat on earth plate 亥..辰 → forward, 巳..戌 → reverse.
@@ -192,6 +216,13 @@ ANCHOR = (datetime.date(2026, 10, 18), 1)   # 乙丑, validated vs the Oct 18 ca
 def day_index(d):
     return (ANCHOR[1] + (d - ANCHOR[0]).days) % 60
 
+DATE_LINE_GAP = 20      # hours; real date-line clocks are 20.5-26 off, others ~4 at most
+
+def date_line_days(utc_off, lon):
+    """Days to add to the longitude's date: 1, -1 or 0 (header, "Date line")."""
+    gap = utc_off - lon/15.0
+    return 1 if gap > DATE_LINE_GAP else -1 if gap < -DATE_LINE_GAP else 0
+
 def year_pillar(y):
     i = (y - 4) % 60
     return i % 10, i % 12
@@ -220,7 +251,8 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
 
     lam = sun_longitude(jd)
     eot = equation_of_time_min(jd)
-    solar = utc + datetime.timedelta(hours=lon/15.0, minutes=eot)
+    solar = utc + datetime.timedelta(days=date_line_days(utc_off, lon),
+                                     hours=lon/15.0, minutes=eot)
     used = solar if use_solar else local
 
     bd.local, bd.solar, bd.used, bd.eot, bd.lam = local, solar, used, eot, lam
@@ -579,6 +611,13 @@ def selftest():
         ("Nov 4 壬午 night noble 巳",     (n4.dstem, n4.dbranch, n4.gday, n4.gui) == (8, 6, "night", 5)),
         ("Nov 5 癸未 night noble 卯",     (n5.dstem, n5.dbranch, n5.gday, n5.gui) == (9, 7, "night", 3)),
         ("Nov 7 乙酉 day noble 申",       (n7.dstem, n7.dbranch, n7.gday, n7.gui) == (1, 9, "day", 8)),
+    ]
+    # beside the date line the day is the one the place's clock keeps (invented casts)
+    samoa = cast(datetime.date(2015, 5, 10), (10, 0), 13.0, -171.76)
+    aleut = cast(datetime.date(1990, 7, 8), (9, 40), -9.0, 173.1)
+    checks += [
+        ("date line: Samoa 丙戌 巳",      (samoa.dstem, samoa.dbranch, samoa.hour) == (2, 10, 5)),
+        ("date line: Aleutians 甲戌 卯",  (aleut.dstem, aleut.dbranch, aleut.hour) == (0, 10, 3)),
     ]
     ok = True
     for name, passed in checks:

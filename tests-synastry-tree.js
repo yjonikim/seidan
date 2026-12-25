@@ -36,6 +36,19 @@ ok("midnight chart is nocturnal", mk("1995-07-01", "00:00", 0, 40, 0, "male").is
 /* ayanamsa: Swiss Ephemeris true Lahiri at J2000.0 is 23.85306 (mean 23.85709 plus nutation) */
 c = mk("2000-01-01", "12:00", 0, 0, 0, "male");
 ok("Lahiri ayanamsa at J2000 within 1 arcsecond of 23.85306", Math.abs(c.sid.ayan - 23.85306) < 1 / 3600);
+/* every golden chart: the same four pillars and lunar date as the answer key. build() hands the solar clock both offsets of the
+   birth, without which it cannot tell on which side of the date line the place keeps its calendar (golden/README.md) */
+{
+  const { charts } = require("./golden/charts.json"), bazi = require("./golden/bazi.json").charts, zwds = require("./golden/zwds.json").charts, { hours } = require("./tests-golden.js");
+  for (const g of charts) {
+    c = S.build({ name: "t", date: g.date, time: g.time, clockoff: hours(g.clock), stdoff: hours(g.std), lat: g.lat, lon: g.lon, gender: g.gender });
+    ok(`${g.id}: synastry pillars are the answer key's`, c.pillars.join(" ") === bazi[g.id].pillars.join(" "));
+    const l = c.zwds.rawDates.lunarDate; ok(`${g.id}: synastry lunar date is the answer key's`, JSON.stringify([l.lunarYear, l.lunarMonth, l.lunarDay, l.isLeap]) === JSON.stringify(zwds[g.id].lunar));
+  }
+  const pillars = (id) => { const g = charts.find((x) => x.id === id); return execFileSync("node", ["tree.js", g.date, g.time, g.clock, g.std, String(g.lat), String(g.lon), g.gender], { cwd: __dirname, encoding: "utf8" }); };
+  ok("tree.js: Samoa keeps the Asian date (G34: day Bing-Dog, hour Gui-Snake)", pillars("G34").includes("Bing-Dog | Gui-Snake"));
+  ok("tree.js: the western Aleutians keep the American one (G43: day Wu-Dragon, hour Gui-Pig)", pillars("G43").includes("Wu-Dragon | Gui-Pig"));
+}
 /* tree.js runs on the 立春 chart without error */
 const tree = execFileSync("node", ["tree.js", "2024-02-04", "05:00", "-5", "-5", "40.71", "-74.0", "male"], { cwd: __dirname, encoding: "utf8" });
 ok("tree.js shows Jia-Dragon | Bing-Tiger for the 立春 chart", tree.includes("Jia-Dragon | Bing-Tiger"));

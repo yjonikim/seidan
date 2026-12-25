@@ -32,8 +32,8 @@ def ten_god(dm, other):
     if eo == (ed + 3) % 5: return "七杀" if same else "正官"       # it controls the day master
     return "偏印" if same else "正印"                              # it produces the day master
 
-def true_solar(jd, lon_east):
-    """-> (y, m, d, minutes after local apparent midnight) of true solar time"""
+def true_solar(jd, lon_east, std):
+    """-> (y, m, d, minutes after local apparent midnight) of true solar time; std = the zone's standard offset, hours"""
     ra = swe.calc_ut(jd, swe.SUN, EPH | swe.FLG_EQUATORIAL)[0][0]
     gast = swe.sidtime(jd) * 15.0                      # apparent sidereal time at Greenwich, degrees
     ha = sdiff(gast + lon_east, ra)                    # hour angle of the apparent Sun, -180..180
@@ -41,12 +41,13 @@ def true_solar(jd, lon_east):
     lmt_h = ((lmt + 0.5) % 1.0) * 24.0
     eot_h = ((ha / 15.0 + 12.0) - lmt_h + 12.0) % 24.0 - 12.0
     t = lmt + eot_h / 24.0
+    t += round(jd + std / 24.0 - t)                    # beside the date line, whole days: the calendar is the zone's, not the longitude's
     y, m, d, h = swe.revjul(t, swe.GREG_CAL)
     return y, m, d, h * 60.0
 
 def ref_bazi(c, jd):
     B = {}
-    y, m, d, tmin = true_solar(jd, c["lon"])
+    y, m, d, tmin = true_solar(jd, c["lon"], c["stdoff"])
     B["tst_date"] = (y, m, d); B["tst_min"] = tmin
     hh = int(tmin // 60)
     x = (tmin - 60) % 120
