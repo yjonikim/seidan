@@ -74,7 +74,7 @@ const DESC = {
 const FAM = { R: "gray", S: "gray", V: "gray", L: "gray", E: "gray", C: "amber", U: "amber", B: "amber", M: "red", H: "red", K: "red", D: "violet", F: "violet", X: "violet", T: "violet", A: "amber" };
 const STEP = { cazMin: 1, stationDays: 1, enclDeg: 1, starOrb: 0.1, mSlowSpeed: 0.1, wakeFrom: 1, wakeTo: 1, clearH: 1 };
 const HELP = { cutH: "Struck waking hours that mark an open or shaded day as cut; 24 = never", shadeInPool: "Shaded time counts in the pool", supEncl: "Enclosure by Venus and Jupiter counts (within the degrees of the enclosure rule)", boundsMode: "Counts when the planet is", voidBy: "Void means" };
-const PICK = { mal: "in the bounds of Mars or Saturn", own: "not in its own bounds", sign: "no aspect before she leaves the sign", orb: "not within orb of any applying aspect", 30: "no aspect within her next 30°" };
+const PICK = { mal: "in the bounds of Mars or Saturn", own: "not in its own bounds", sign: "no aspect before she leaves the sign", orb: "not in orb of any applying aspect", 30: "no aspect within her next 30°" };
 const DIAL = {}; for (const r of E.RULES) { if (!r.plain) DIAL[r.k] = { mode: r }; for (const d of r.dials) DIAL[d.k] = d; }
 const RULE = {}; for (const r of E.RULES) RULE[r.k] = r; RULE.cazimi = { k: "cazimi", name: "Cazimi", code: "Z" };
 const ruleName = (k) => LABEL[k] || (RULE[k] ? RULE[k].name : k);
@@ -562,9 +562,11 @@ function drawLegend(cuts) {
   $("legendBox").hidden = false;
 }
 const MARK = { strike: ["■", "struck"], shade: ["▨", "shaded"], good: ["◆", "good"], note: ["○", "note"] };
-/* jump: the day was asked for from elsewhere on the page, so bring it into view and take the keyboard along */
+/* jump: the day was asked for from elsewhere on the page, so bring it into view and take the keyboard along. Asked for while a new
+   calendar is being worked out, it opens with that one, if it is in it */
 function showDay(date, jump) {
-  const d = C && detail(C, date), box = $("detail"); if (!d) return;
+  if (!C) { openDate = date; return; }
+  const d = detail(C, date), box = $("detail"); if (!d) return;
   openDate = date;
   const pc = (x) => (x * 100).toFixed(2) + "%", bar = (r) => `<div class="tl" role="img" aria-label="${esc(r.strip)}: ${esc(r.meaning)}">`
     + r.segs.filter((s) => s[2]).map((s) => `<i class="t${s[2]}" style="left:${pc(s[0])};width:${pc(s[1] - s[0])}"></i>`).join("") + r.good.map((g) => `<i class="tg" style="left:${pc(g[0])};width:${pc(g[1] - g[0])}"></i>`).join("")
@@ -694,7 +696,8 @@ function wire() {
     if (t.id === "icsBtn" && C) { if (poolWindows(C).length) return download(`elect-pool-${C.from}-to-${C.to}.ics`, "text/calendar", toIcs(C)); $("fileNote").textContent = "The pool has no window of an hour or more in these dates, so there is nothing to put in a calendar file."; }
   });
   document.addEventListener("keydown", (ev) => { const t = ev.target; if (!t.matches || !t.matches(".dc") || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return; const to = neighbour(t, ev.key); if (to === undefined) return; ev.preventDefault(); if (to) to.focus(); });
-  document.addEventListener("focusin", (ev) => { const t = ev.target; if (t.matches && t.matches(".dc")) stopAt(t.closest(".mo"), t.dataset.d); });
+  /* a day reached with the keyboard is brought wholly into view: browsers leave one be that is only partly under the row names. Not on a click, where it would slip from under the pointer */
+  document.addEventListener("focusin", (ev) => { const t = ev.target; if (!t.matches || !t.matches(".dc")) return; stopAt(t.closest(".mo"), t.dataset.d); if (t.matches(":focus-visible")) t.scrollIntoView({ block: "nearest", inline: "nearest" }); });
   window.addEventListener("storage", (ev) => { if (ev.key === KEY_SETS || ev.key === null) { loadSets(); sync(); } });           /* another tab saved or deleted a set */
 }
 
