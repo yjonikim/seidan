@@ -47,6 +47,7 @@ site runs and there is nothing to install:
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
 | Election strike calendar and hour finder | its own page, `elect.html` | `elect.js` |
+| Technique board: every timing technique side by side over a span of years, facts only, with handovers and clusters | its own page, `board.html` | `board.js` |
 
 ## CLI
 
