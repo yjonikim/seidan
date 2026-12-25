@@ -257,9 +257,9 @@ function build(A, person, o) {
     const place = opt.returnPlace || { lat: person.lat, lon: person.lon }, natalSun = nat.rows[0].lon;
     const moment = (y) => { const h = X.solarReturnMoment(A, { natalSun, year: y, ut, birth: person.date }); return h ? h.date.getTime() : null; };
     const segs = [];
-    for (let y = Math.max(by, new Date(t0).getUTCFullYear() - 1); y <= opt.to; y++) {
+    for (let y = Math.max(by, new Date(t0).getUTCFullYear() - 1); y <= opt.to + 1; y++) {      /* a 1 January birthday has its return on 31 December: one year more, cut below */
       const t = y === by ? birth : moment(y), end = moment(y + 1);
-      if (t === null) continue;
+      if (t === null || t >= t1) continue;
       const when = new Date(t), g = CW.angles(A, when, place.lat, place.lon);
       const fig = { asc: g.asc, cusps: CW.placidusCusps(g.ramc, place.lat, g.eps, g.asc, g.mc) }; if (!fig.cusps) fig.porphyry = X.porphyryCusps(g.asc, g.mc);
       const ruler = CW.DOMICILE[Math.floor(g.asc / 30)], rl = lonAt(ruler, t), near = [];
