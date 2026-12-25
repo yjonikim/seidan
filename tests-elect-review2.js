@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Second independent review of the election strike calendar (page and fixes), 2026-12-24.
    Run: node tests-elect-review2.js        (nothing to install, ~15 s)
-   Every check below reproduces one finding of REVIEW-ELECT-2.md and FAILS until that finding is fixed.
+   Every check below reproduces one finding of REVIEW-ELECT-2.md. All failed when the review was written and were fixed on
+   branch elect-fix2; the checks are the reviewer's. A FAIL now means that a finding is back.
    The findings that need a real browser are in review/elect_page_review2.js. All data is invented. */
 "use strict";
 const E = require("./core-elect.js"), CLI = require("./elect.js"), P = require("./elect-app.js"), { A } = require("./libs.js");

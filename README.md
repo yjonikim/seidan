@@ -368,8 +368,8 @@ the arrow keys from day to day. Its script is `elect-app.js`.
 
 ```
 node elect.js --selftest    # 28 checks
-node tests-elect.js         # 5258 checks, against fixtures-elect-swiss.json
-node tests-elect-page.js    # 164 checks: the page's own code against elect.js, and the page in use
+node tests-elect.js         # 5259 checks, against fixtures-elect-swiss.json
+node tests-elect-page.js    # 167 checks: the page's own code against elect.js, and the page in use
 node tests-elect-review.js  # 14 checks an independent reviewer wrote (REVIEW-ELECT.md)
 node tests-elect-review2.js # 8 checks a second reviewer wrote (REVIEW-ELECT-2.md)
 node tests-elect-wide.js    # 61199 checks: every edge of 2026-2031 against a second Swiss Ephemeris reference

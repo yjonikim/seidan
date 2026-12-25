@@ -118,8 +118,8 @@ node tests-site.js           # 582, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
-node tests-elect.js          # 5258, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
-node tests-elect-page.js     # 164, ~17 s (elect-app.js against elect.js, and the page in use; run it when either, elect.html or core-elect.js changes)
+node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
+node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and the page in use; run it when either, elect.html or core-elect.js changes)
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
@@ -145,7 +145,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
-- Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. The strike calendar page keeps `calculador.elect.v1` (rules, pool, zone, view, place), `calculador.elect.sets.v1` (own rule sets) and `calculador.elect.natal.v1` (its optional chart); it reads `calculador.profiles.v1` and never writes it. Renaming a key loses users' saved data.
+- Site state lives only in the browser's localStorage, keys prefixed `calculador.`: saved charts `calculador.profiles.v1`, blind test `calculador.blind.v1`, toggles `calculador.gloss`, `.av`, `.firdnodes`, `.firdsubs`, `.jystyle`, `.karakas`, `.mansion`, `.vargaMore`, `.zwdetail`. The strike calendar page keeps `calculador.elect.v1` (rules, the set they came from, pool, zone, view, place, finder), `calculador.elect.sets.v1` (own rule sets) and `calculador.elect.natal.v1` (its optional chart); it reads `calculador.profiles.v1` and never writes it. Renaming a key loses users' saved data.
 
 ### Workflow rules
 
