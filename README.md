@@ -234,6 +234,11 @@ is given.
 file name it is written there). `--gloss` adds English beside every Chinese
 term and Sanskrit sign name; it is off by default, as in `chart.js`.
 
+On the site the board is its own page, `board.html`, linked from the top of
+the main page: the same birth form or a saved chart, one horizontal strip per
+technique along a shared line of years, the clusters marked as bands, and a
+tap or hover on any piece for its dates. Glosses are on by default there.
+
 What it does not do: interpret, rank, score, or say which technique is right.
 Dates are UT calendar days. How close the dates are to the Swiss Ephemeris,
 and what cannot be closer, is in `CLAUDE.md` under Known limits; the rules of
