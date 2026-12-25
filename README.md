@@ -46,6 +46,7 @@ site runs and there is nothing to install:
 | Synastry | Synastry tab | `synastry.js` |
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
+| Election strike calendar and hour finder | its own page, `elect.html` | `elect.js` |
 
 ## CLI
 
@@ -278,4 +279,98 @@ Moon, Asc and MC.
 
 ```
 node megacal.js --selftest   # 18 checks, replaying the dates the rules were frozen on
+```
+
+## elect.js — the election strike calendar
+
+`node elect.js [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--tz America/New_York] [--rules common|strict|lenient|wide] [--set KEY=VALUE,...] [--pool money|writing|people|moon|LIST]`
+
+A year at a glance of when not to begin something. It works by elimination:
+bad time is struck, doubtful time is shaded, and what is left is the pool to
+search. Each planet, the Sun and the Moon has its own strip; the pool is the
+time when none of the strips you count is struck. With no arguments it covers
+2027 in New York time, in about a second. It needs no birth chart. Part of one
+month:
+
+```
+MAY 2027                                      1         2         3
+             clear   awake  shaded   1234567890123456789012345678901
+Moon *       458 h   306 h    54 h   /P./NB........P.Nff/.P/H../.N..
+Venus *      410 h   274 h   201 h   mmMMMMMmmmmmmm.................
+Jupiter *    744 h   496 h     0 h   ...............................
+POOL         227 h   152 h   211 h   %P-----%ssssssP.Nss/.P/-../.N..
+```
+
+A dot is an open day (eight waking hours or more left), a slash one that is
+open but cut: as many left, yet four waking hours or more struck (`cutH`). A
+capital names the rule that takes the day (V void of course, M malefic aspect,
+R retrograde and so on; the legend is printed), a small letter means open but
+shaded, P part of the day, N only overnight, Z a cazimi in waking hours. On the
+POOL row s is a mostly shaded day and % one that is cut as well. A day the zone
+skipped (Samoa, 30 December 2011) has no column; a date it had twice
+(Kwajalein, 30 September 1969) has one, with the waking hours of both rounds.
+
+Shaded time counts as pool unless you say `--set shadeInPool=off`. Then the
+POOL row, the counts of days and the windows go by clear time alone: no day is
+s or %, and a slash means four waking hours or more struck or shaded. In 2027,
+with the money pool, the 17 open and 5 cut days stay as they are; of the 86
+shaded ones (17 of them cut as well) two keep enough clear hours to be part
+days, and the rest are gone.
+
+- **Rules.** Retrograde, combustion with cazimi as an exception, under the
+  beams, hard aspects from Mars and Saturn with separate applying and
+  separating orbs, detriment and fall with reception, stations, besiegement,
+  bounds, difficult fixed stars, support from Venus or Jupiter; for the Moon
+  void of course, beams, applying to a malefic, Scorpio, Capricorn, via
+  combusta, slow, eclipses. Each can be off, shade or strike, and every number
+  can be changed: `--set station=shade,stationDays=5,orbOut=8`. `--help` lists
+  them all; what each one means exactly is in the header of `core-elect.js`.
+- **Finder.** `--find` lists concrete windows with start and end times:
+  `node elect.js --find --from 2027-05-01 --to 2027-06-30 --pool Moon,Venus --min 2 --moon-to benefic --asc Leo --asc-ruler`.
+  `--min` has to fit in one unbroken piece of waking time. `--moon-to` leaves a
+  benefic out when it is itself struck (retrograde, combust, hit by a malefic),
+  whatever the pool; `--moon-to-struck` lists it too, and any window that points
+  at a struck or shaded benefic says so ("trine Jupiter (Sat 19:46), but Jupiter
+  is retrograde"). Time that turns from clear to shaded is two windows, so clear
+  hours stay on top, and each says how it goes on ("continues shaded until ...").
+  A window that the dates themselves cut off says that too, and one that runs
+  from one year into another names both.
+- **One chart.** `--natal "2000-01-01 12:00 +0 +0 51.5 0 female"` adds a strip
+  for Mars or Saturn in hard aspect to that chart's planets, angles and Lot of
+  Fortune.
+- **Files.** `--csv` writes every stretch as a row. `--json` writes the same
+  plus the raw positions, so a page can apply its own dials without an
+  ephemeris (`skyOfTable` in `core-elect.js`).
+
+Edges are solved to the instant, not read off daily positions, and verified
+against Swiss Ephemeris for 2026-2031, every one of them. How far off they are:
+
+| | Moon | Sun | Mercury | Venus | Mars | Jupiter | Saturn |
+|---|---|---|---|---|---|---|---|
+| typically | 7 s | 20 s | 40 s | 40 s | 40 s | 1.3 min | 3 min |
+| at worst | 1.5 min | 8 min | 15 min | 24 min | 37 min | 56 min | 55 min |
+
+The worst are slow edges, where a planet nearly stands still and a few
+arcseconds of position take many minutes to cover. The `--natal` strip is
+typically off by a minute, at worst by an hour and a half (Saturn turning on
+one point). Other years use the same method but were not checked edge by edge.
+
+**The page.** `elect.html` (linked from the top of the main page) is the same
+calendar in a browser, worked out there by the same engine: a strip per body
+and one for the pool, a cell per day with that day drawn underneath from
+midnight to midnight (short pieces a little wider than they are, so that they
+can be seen), the exact clock times and reasons for any day, the rule switches
+and their numbers, named and saved rule sets, the hour finder, an optional natal
+chart, and CSV and calendar-file downloads. It never shows an old calendar
+beside new settings: with dates that cannot be, it shows none and says why. On a
+phone each month slides sideways; with a keyboard, Tab goes from row to row and
+the arrow keys from day to day. Its script is `elect-app.js`.
+
+```
+node elect.js --selftest    # 28 checks
+node tests-elect.js         # 5259 checks, against fixtures-elect-swiss.json
+node tests-elect-page.js    # 167 checks: the page's own code against elect.js, and the page in use
+node tests-elect-review.js  # 14 checks an independent reviewer wrote (REVIEW-ELECT.md)
+node tests-elect-review2.js # 8 checks a second reviewer wrote (REVIEW-ELECT-2.md)
+node tests-elect-wide.js    # 61199 checks: every edge of 2026-2031 against a second Swiss Ephemeris reference
 ```
