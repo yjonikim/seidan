@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>seidan 星団 · technique board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* the palette, fonts and plain square boxes of index.html and elect.html. The two tones of a strip only tell one period
+   from the next: no colour on this page carries a meaning. */
+:root{
+  --paper:#F2F1EC;--ink:#1E2438;--ink-faded:#626777;--seal:#A63A2E;--thread:#8C7A45;--rule:#C9C7BE;
+  --tone-a:#E3E1D8;--tone-b:#D3D8DE;--band:rgba(166,58,46,.13);
+  --mono:ui-monospace,Menlo,Consolas,monospace;--labw:6.2rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{font-size:16px}
+body{background:var(--paper);color:var(--ink);font-family:'Gowun Batang','Noto Serif KR','Noto Serif CJK KR',serif;line-height:1.55;padding:1rem;max-width:68rem;margin:0 auto;font-variant-numeric:tabular-nums;overflow-x:hidden}
+a{color:inherit}
+header{margin:.5rem 0 1rem;border-bottom:2px solid var(--ink);padding-bottom:.6rem}
+header h1{font-size:1.6rem;font-weight:700;letter-spacing:.02em}
+header h1 a{text-decoration:none}
+header p{color:var(--ink-faded);font-size:.85rem}
+h2{font-size:1.05rem;font-weight:700;margin:1.2rem 0 .4rem}
+fieldset,details.box{border:1px solid var(--rule);padding:.8rem .9rem;margin-bottom:1rem;min-width:0}
+legend{padding:0 .4rem;font-size:.85rem;color:var(--ink-faded)}
+details.box>summary{cursor:pointer;font-size:.95rem;font-weight:700;padding:.1rem 0}
+details.box[open]>summary{margin-bottom:.6rem}
+label{font-size:.78rem;color:var(--ink-faded)}
+input,select{font:inherit;font-size:.95rem;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--ink);padding:.15rem 0;border-radius:0;max-width:100%}
+input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--ink);flex:none}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+button{font:inherit;font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--ink);padding:.35rem .8rem;cursor:pointer;border-radius:0}
+.btnrow button:hover:not(:disabled),.profilebar button:hover{background:var(--ink);color:var(--paper)}
+button:disabled{border-color:var(--rule);color:var(--ink-faded);cursor:default}
+button.seal{border-color:var(--seal);color:var(--seal)}
+.btnrow button.seal:hover{background:var(--seal);color:var(--paper)}
+.note{font-size:.85rem;color:var(--ink-faded)}
+.note+.note{margin-top:.35rem}
+.err{border:1px solid var(--seal);color:var(--seal);padding:.4rem .6rem;font-size:.85rem;margin:.5rem 0}
+.profilebar{display:flex;gap:.6rem;align-items:end;margin-bottom:.8rem;flex-wrap:wrap}
+.profilebar>div{flex:1;min-width:9rem}
+.profilebar label{display:block;margin-bottom:.15rem}
+.profilebar select{width:100%}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .8rem}
+@media (min-width:900px){.formgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.formgrid .wide{grid-column:1 / -1}
+@media (max-width:359px){.formgrid{grid-template-columns:minmax(0,1fr)}}
+.formgrid label{display:block;margin-bottom:.15rem}
+.formgrid input,.formgrid select{width:100%}
+.formgrid input[type=checkbox]{width:1rem}
+.tick{display:inline-flex!important;gap:.4rem;align-items:center;font-size:.88rem;color:var(--ink);margin:0!important}
+.picks{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin-top:.6rem}
+.btnrow{display:flex;gap:.5rem;margin-top:.8rem;flex-wrap:wrap;align-items:center}
+#status{font-size:.88rem;margin:.4rem 0}
+
+/* the board: one time axis for every strip. The label column stays put while the strips scroll sideways on a narrow screen. */
+#scroll{overflow-x:auto;border:1px solid var(--rule);padding:.3rem 0 .5rem}
+#board{min-width:calc(var(--labw) + var(--years,10) * 4.4rem)}
+@media (min-width:900px){#board{min-width:0}}
+.ln{display:grid;grid-template-columns:var(--labw) minmax(0,1fr);align-items:center}
+.lab{position:sticky;left:0;z-index:3;background:var(--paper);font-size:.72rem;color:var(--ink-faded);padding:0 .35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:stretch;display:flex;align-items:center}
+.rh{font-size:.74rem;font-weight:700;letter-spacing:.04em;margin-top:.45rem;border-top:1px solid var(--rule);padding-top:.15rem}
+.rh span{position:sticky;left:0;display:inline-block;padding:0 .35rem;background:var(--paper)}
+.tk{position:relative;height:22px;border-left:1px solid var(--rule);overflow:hidden}
+.ln.pe{margin-top:2px}
+.ln.es .tk{height:18px;background:linear-gradient(var(--rule),var(--rule)) 0 50%/100% 1px no-repeat}
+.ax .tk{height:1.2rem;overflow:visible}
+.ax i{position:absolute;top:0;bottom:-2000px;border-left:1px solid var(--rule);padding-left:3px;font:400 11px/1.2rem var(--mono);color:var(--ink-faded);font-style:normal;pointer-events:none;z-index:0}
+#board{position:relative;overflow:hidden}
+.sg{position:absolute;top:0;bottom:0;min-width:2px;padding:0 3px;border:none;border-right:1px solid var(--paper);background:var(--tone-a);font-size:11px;line-height:22px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:clip;color:var(--ink);z-index:1}
+.sg.alt{background:var(--tone-b)}
+.sg.cl{border-left:2px dotted var(--ink-faded)}
+.sg.cr{border-right:2px dotted var(--ink-faded)}
+.ev{position:absolute;top:1px;bottom:1px;width:11px;margin-left:-5px;padding:0;border:none;background:linear-gradient(var(--ink),var(--ink)) 50% 0/3px 100% no-repeat;z-index:1}
+.cb{position:absolute;top:0;bottom:0;min-width:3px;background:var(--band);pointer-events:none;z-index:2}
+.cl .tk{height:14px;overflow:visible}
+.cm{position:absolute;top:2px;bottom:2px;min-width:7px;padding:0;border:1px solid var(--seal);background:var(--band);z-index:1}
+.sg:hover,.sg.on{background:var(--ink);color:var(--paper)}
+.ev:hover,.ev.on{background:linear-gradient(var(--seal),var(--seal)) 50% 0/5px 100% no-repeat}
+.cm:hover,.cm.on{background:var(--seal)}
+#detail{border:1px solid var(--ink);padding:.5rem .7rem;margin-top:.6rem;position:sticky;bottom:.4rem;background:var(--paper);z-index:5;max-height:40vh;overflow:auto}
+#detail h3{font-size:.8rem;font-weight:400;color:var(--ink-faded)}
+#detail p{font-size:.88rem;overflow-wrap:anywhere}
+#clusters ol{list-style:none}
+.lnk{border:none;padding:.2rem 0;font-family:var(--mono);font-size:.78rem;text-align:left;text-decoration:underline;text-decoration-color:var(--rule);display:block;overflow-wrap:anywhere}
+.lnk:hover{color:var(--seal)}
+pre{font:400 .74rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:26rem;overflow:auto;border:1px solid var(--rule);padding:.5rem .6rem}
+#notes p,#natalLine{font-size:.8rem;color:var(--ink-faded);overflow-wrap:anywhere}
+#notes b{color:var(--ink);font-size:.74rem;letter-spacing:.04em}
+footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-size:.75rem;color:var(--ink-faded)}
+@media (max-width:480px){body{padding:.7rem}:root{--labw:4.9rem}}
+@media print{fieldset,details.box,.btnrow,.profilebar,footer{display:none!important}#scroll{overflow:visible}#detail{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">seidan <span style="font-weight:400;font-size:.7em">星団</span></a></h1>
+  <p>technique board: every timing technique side by side over the years · <a href="index.html">back to the charts</a></p>
+</header>
+
+<details class="box" data-fold="about">
+  <summary>What am I looking at?</summary>
+  <p class="note">One chart, many clocks. Each strip is one timing technique drawn along the same line of years: a block is a period (who rules it, from when to when), a tick is one dated event (an exact transit, an eclipse on a natal point, a progressed aspect). Tap or hover any piece to read its dates.</p>
+  <p class="note">Facts only. The page shows periods, lords, handover dates and exact hits. It does not say what any of them means, and no colour stands for anything: the two tones of a strip only tell one period from the next. A dotted edge means the period runs on past the edge of the span.</p>
+  <p class="note">The line called clusters, and the tinted bands down the board, mark the stretches where several different techniques have a boundary close together. The once-a-year turnovers every chart has (the birthday, the Chinese solar and lunar new years) are left out of that count unless you tick the box.</p>
+  <p class="note">Dates are UT calendar days. Slow planets make slow edges: a pass of Uranus, Neptune or Pluto near a station can be most of a day off, and the bounds strip moves by about a year for every four minutes of birth time. Everything is worked out in this browser, and nothing you type leaves it. Charts are saved on the main page; this page only reads them.</p>
+</details>
+
+<div class="profilebar" id="profileBar" hidden>
+  <div>
+    <label for="profileSel">Saved charts</label>
+    <select id="profileSel"></select>
+  </div>
+  <button type="button" id="loadBtn">Load</button>
+</div>
+
+<fieldset>
+  <legend>Birth data</legend>
+  <div class="formgrid">
+    <div class="wide"><label for="pname">Name</label><input id="pname" type="text" autocomplete="off"></div>
+    <div><label for="bdate">Date</label><input id="bdate" type="date"></div>
+    <div><label for="btime">Clock time</label><input id="btime" type="time"></div>
+    <div><label for="clockoff">Clock UTC offset (incl. DST, e.g. +10)</label><input id="clockoff" type="number" step="0.25"></div>
+    <div><label for="stdoff">Standard offset for BaZi/ZWDS (usually same, minus DST)</label><input id="stdoff" type="number" step="0.25"></div>
+    <div><label for="lat">Latitude (° north)</label><input id="lat" type="number" step="0.0001"></div>
+    <div><label for="lon">Longitude (° east)</label><input id="lon" type="number" step="0.0001"></div>
+    <div><label for="gender">Gender (ZWDS)</label>
+      <select id="gender"><option value="female">female</option><option value="male">male</option></select>
+    </div>
+    <div class="wide">
+      <label class="tick"><input type="checkbox" id="solartime" checked> True solar time for BaZi/ZWDS hour (longitude + equation of time)</label>
+    </div>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>What to show</legend>
+  <div class="formgrid">
+    <div><label for="from">From year</label><input id="from" type="number" min="1583" max="2999" step="1" inputmode="numeric"></div>
+    <div><label for="to">To year (included)</label><input id="to" type="number" min="1583" max="2999" step="1" inputmode="numeric"></div>
+    <div><label for="clusterDays">A cluster is boundaries within this many days</label><input id="clusterDays" type="number" min="1" max="366" step="1" inputmode="numeric"></div>
+    <div><label for="clusterMin">of at least this many different rows</label><input id="clusterMin" type="number" min="2" max="12" step="1" inputmode="numeric"></div>
+    <div><label for="circKey">Key of the bounds strip</label><select id="circKey"><option value="ptolemy">Ptolemy: 1° = 1 year</option><option value="naibod">Naibod: 0°59′08″ = 1 year</option></select></div>
+  </div>
+  <div class="picks">
+    <label class="tick"><input type="checkbox" id="gloss"> English beside Chinese and Sanskrit terms</label>
+    <label class="tick"><input type="checkbox" id="deep"> Vimshottari sub-sub-periods too</label>
+    <label class="tick"><input type="checkbox" id="yearly"> Count the once-a-year turnovers in clusters</label>
+  </div>
+  <div class="btnrow">
+    <button type="button" id="calcBtn" class="seal">Show the board</button>
+    <button type="button" id="csvBtn" disabled title="Every period and event of the board as one table: row, start, end, label, detail">Download CSV</button>
+  </div>
+</fieldset>
+
+<div class="err" id="errbox" hidden role="alert"></div>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="out" hidden>
+  <p id="natalLine"></p>
+  <div id="scroll" tabindex="-1"><div id="board"></div></div>
+  <div id="detail" hidden aria-live="polite"></div>
+  <h2 id="clusterHead">Clusters</h2>
+  <div id="clusters"></div>
+  <details class="box" style="margin-top:1rem"><summary id="handoverHead">Handovers</summary><pre id="handovers"></pre></details>
+  <details class="box"><summary>What each row follows</summary><div id="notes"></div></details>
+</div>
+
+<footer>Engine: core-board.js on astronomy-engine (planets, eclipses), lunar-javascript (pillars), iztro (palaces); Jyotish: Lahiri ayanamsa. The same engine prints <code>node board.js</code>. All calculation runs in your browser; the span and switches live in this device's localStorage only.</footer>
+
+<script src="astronomy.browser.min.js?v=2.1.19"></script>
+<script src="lunar.js?v=1.7.9"></script>
+<script src="iztro.min.js?v=2.7.1"></script>
+<script src="synastry.js?v=10"></script>
+<script src="extras.js?v=14"></script>
+<script src="core-west.js?v=3"></script>
+<script src="core-chinese.js?v=5"></script>
+<script src="core-jyotish.js?v=3"></script>
+<script src="core-board.js?v=1"></script>
+<script src="board-app.js?v=1"></script>
+</body>
+</html>

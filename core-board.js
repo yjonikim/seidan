@@ -24,7 +24,8 @@
                 events: [{ t, label, detail }] }]
              A segment is a period: it holds from `start` up to `end` (exclusive). Segments are listed when they
              touch the span and keep their own dates, so the first may begin before the span and the last may
-             end after it. A continuous track tiles the span with no gap and no overlap. An event is one instant.
+             end after it. A continuous track tiles the span with no gap and no overlap. An event is one instant;
+             the transit row's events also say which planet's line they belong on (`group`), for the page.
              start or end is null only where the turn lies outside what was searched.
      handovers  every boundary of every row inside the span, in time order: [{ t, row, yearly, labels }].
              A boundary is a segment's start (when the segment before it ended there, so the first breath of a
@@ -345,7 +346,7 @@ function build(A, person, o) {
           const grp = raw.map(exact);
           grp.forEach((t, k) => {
           if (!inSpan(t)) return;
-          events.push({ t, label: `${m} ${ASPECT_WORD[ang]} natal ${n.body}, pass ${k + 1} of ${grp.length} (${speedOf(m)(t) < 0 ? "retrograde" : "direct"})`,
+          events.push({ t, group: m, label: `${m} ${ASPECT_WORD[ang]} natal ${n.body}, pass ${k + 1} of ${grp.length} (${speedOf(m)(t) < 0 ? "retrograde" : "direct"})`,
             detail: `${m} at ${fmt(pt)}${grp.length > 1 ? "; passes " + grp.map(ymd).join(", ") : ""}` });
           });
         }
@@ -359,7 +360,7 @@ function build(A, person, o) {
         for (const n of targets) for (const ang of [0, 90, 180]) { const orb = Math.abs(sep(L, n.lon) - ang); if (orb <= 2.5) hits.push({ orb, txt: `${ASPECT_WORD[ang]} natal ${n.body} (${orbTxt(orb)})` }); }
         if (!hits.length) continue;
         hits.sort((x, y) => x.orb - y.orb);
-        events.push({ t, label: `Mars stations ${s.retro ? "retrograde" : "direct"} at ${fmt(L)}: ${hits.map((h) => h.txt).join(", ")}`, detail: "" });
+        events.push({ t, group: "Mars stations", label: `Mars stations ${s.retro ? "retrograde" : "direct"} at ${fmt(L)}: ${hits.map((h) => h.txt).join(", ")}`, detail: "" });
       } }
     add("transit", { events });
   }
