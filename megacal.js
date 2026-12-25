@@ -57,26 +57,10 @@ const noon = (s) => Date.parse(s + "T12:00:00Z");
 const fmt = (L) => `${Math.floor(L % 30)}° ${SG[Math.floor(n360(L) / 30)]}`;
 const ord = (n) => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
 
-/* ---------- circumambulation: the Ascendant directed through the bounds ---------- */
-const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-/* oblique ascension of ecliptic longitude L (no latitude) at geographic latitude lat; eps in degrees. NaN where the point never rises */
-function obliqueAscension(L, lat, eps) {
-  const l = L * D2R, e = eps * D2R, dec = Math.asin(Math.sin(e) * Math.sin(l));
-  return n360((Math.atan2(Math.sin(l) * Math.cos(e), Math.cos(l)) - Math.asin(Math.tan(dec) * Math.tan(lat * D2R))) * R2D);
-}
-const PARTNER_ASPECTS = [[0, "body"], [60, "sextile"], [90, "square"], [120, "trine"], [180, "opposition"]];
-/* o: { asc, lat, eps (degrees), planets: [{ body, lon }], maxArc } -> events in arc order, or null inside the polar circles.
-   event: { arc, kind: "bound"|"partner", lon, lord (bound) | body + aspect (partner) } */
-function circumambulation(o) {
-  const oa0 = obliqueAscension(o.asc, o.lat, o.eps); if (!isFinite(oa0)) return null;
-  const arcTo = (L) => n360(obliqueAscension(L, o.lat, o.eps) - oa0), ev = [];
-  const push = (L, e) => { const arc = arcTo(L); if (!isFinite(arc)) return false; if (arc > 1e-9 && arc <= o.maxArc && n360(L - o.asc) < 180) ev.push({ arc, lon: n360(L), ...e }); return true; };
-  for (let s = 0; s < 12; s++) { let start = 0;
-    for (const [lord, end] of CW.BOUNDS[s]) { if (!push(s * 30 + start, { kind: "bound", lord })) return null; start = end; } }
-  for (const p of o.planets) for (const [ang, name] of PARTNER_ASPECTS) for (const sgn of ang === 0 || ang === 180 ? [1] : [1, -1])
-    if (!push(p.lon + sgn * ang, { kind: "partner", body: p.body, aspect: name })) return null;
-  return ev.sort((a, b) => a.arc - b.arc);
-}
+/* The table searches (daily crossings, stations, eclipses) and the circumambulation live in core-board.js, which the technique
+   board (board.js) uses too: one copy of each. The rules above are untouched. */
+const BD = require("./core-board.js"), { circumambulation, obliqueAscension } = BD;
+const R2D = 180 / Math.PI;
 
 function build(person, o) {
   const noTime = person.time === "-";
@@ -96,8 +80,7 @@ function build(person, o) {
     dial = { name: o.dial.map((n) => n.slice(0, 2).toUpperCase()).join("/") + " mp", lon: mp };
   }
   /* daily positions */
-  const N = Math.round((e1 - e0) / DAY) + 1, P = {};
-  for (const b of TRACK) { P[b] = new Float64Array(N); for (let i = 0; i < N; i++) P[b][i] = CW.bodyLon(A, b, new Date(e0 + i * DAY)); }
+  const N = Math.round((e1 - e0) / DAY) + 1, P = BD.dailyLons(A, TRACK, e0, N);
   const idx = (t) => Math.round((t - e0) / DAY);
   const rows = [], inRange = (t) => t >= tFrom - DAY / 2 && t <= tTo + DAY / 2;
   const watch = new Set(o.watch || []);
@@ -105,13 +88,9 @@ function build(person, o) {
 
   /* exact crossings -> loops and single contacts */
   for (const m of MOVERS) for (const n of targets) for (const [ang, nm] of HARD) for (const sgn of ang === 90 ? [1, -1] : [1]) {
-    const pt = n360(n.lon + sgn * ang), xs = [];
-    for (let i = 1; i < N; i++) {
-      const d0 = signed(P[m][i - 1], pt), d1 = signed(P[m][i], pt);
-      if (Math.abs(d0) < 5 && Math.abs(d1) < 5 && d0 * d1 <= 0 && d0 !== d1) xs.push(e0 + (i - 1) * DAY + DAY * Math.abs(d0) / (Math.abs(d0) + Math.abs(d1)));
-    }
-    const gap = (m === "Mars" ? 300 : 500) * DAY; let grp = [];
-    const flush = () => {
+    const pt = n360(n.lon + sgn * ang), xs = BD.dailyCrossings(P[m], e0, pt);
+    const gap = (m === "Mars" ? 300 : 500) * DAY;
+    for (const grp of BD.groupByGap(xs, gap)) {
       grp.forEach((t, k) => {
         if (!inRange(t)) return;
         const multi = grp.length > 1;
@@ -119,28 +98,21 @@ function build(person, o) {
         rows.push({ t, type: multi ? "loop" : "exact", summary: `${m} ${nm} natal ${n.body}${multi ? `, pass ${k + 1} of ${grp.length}` : ""}`,
           detail: multi ? "passes: " + grp.map(iso).join(", ") : `${m} at ${fmt(pt)}`, flags: flagWatch([n.body]) });
       });
-      grp = [];
-    };
-    for (const t of xs) { if (grp.length && t - grp[grp.length - 1] > gap) flush(); grp.push(t); }
-    flush();
+    }
   }
 
   /* stations */
-  for (const b of TRACK) for (let i = 2; i < N; i++) {
-    const v0 = signed(P[b][i - 1], P[b][i - 2]), v1 = signed(P[b][i], P[b][i - 1]);
-    if (v0 * v1 >= 0) continue;
-    const t = e0 + (i - 1) * DAY, L = P[b][i - 1]; if (!inRange(t)) continue;
+  for (const b of TRACK) for (const st of BD.dailyStations(P[b], e0)) {
+    const t = st.t, L = st.lon; if (!inRange(t)) continue;
     for (const n of targets) for (const [ang, nm] of HARD) {
       const orb = Math.abs(sep(L, n.lon) - ang);
-      if (orb <= o.stationOrb) rows.push({ t, type: "station", summary: `${b} stations ${v1 < 0 ? "retrograde" : "direct"} ${nm} natal ${n.body}`,
+      if (orb <= o.stationOrb) rows.push({ t, type: "station", summary: `${b} stations ${st.retro ? "retrograde" : "direct"} ${nm} natal ${n.body}`,
         detail: `${b} at ${fmt(L)}, orb ${orb.toFixed(1)}°`, flags: flagWatch([n.body]) });
     }
   }
 
   /* eclipses */
-  const ecl = [];
-  for (let e = A.SearchGlobalSolarEclipse(new Date(tFrom - DAY)); e.peak.date.getTime() <= tTo + DAY; e = A.NextGlobalSolarEclipse(e.peak)) ecl.push({ t: e.peak.date.getTime(), kind: `solar eclipse (${e.kind})`, L: CW.bodyLon(A, "Sun", e.peak.date) });
-  for (let e = A.SearchLunarEclipse(new Date(tFrom - DAY)); e.peak.date.getTime() <= tTo + DAY; e = A.NextLunarEclipse(e.peak)) ecl.push({ t: e.peak.date.getTime(), kind: `lunar eclipse (${e.kind})`, L: CW.bodyLon(A, "Moon", e.peak.date) });
+  const ecl = BD.eclipsesBetween(A, tFrom - DAY, tTo + DAY).map((e) => ({ t: e.t, kind: `${e.body} eclipse (${e.type})`, L: e.lon }));
   for (const e of ecl) for (const n of targets) for (const [ang, nm] of [[0, "conj"], [180, "opp"]]) {
     const orb = Math.abs(sep(e.L, n.lon) - ang);
     if (orb <= o.eclipseOrb) rows.push({ t: e.t, type: "eclipse", summary: `${orb < 1 ? "★ " : ""}${e.kind} ${nm} natal ${n.body}`, detail: `at ${fmt(e.L)}, orb ${orb.toFixed(1)}°`, flags: flagWatch([n.body]) });
@@ -215,19 +187,17 @@ function build(person, o) {
     }
   }
   if (o.layers.includes("circ")) {
-    const key = o.circKey === "naibod" ? X.NAIBOD : 1, when = (arc) => birth + (arc / key) * YEAR;
-    const ev = circumambulation({ asc: nat.asc, lat: person.lat, eps: nat.eps * R2D, planets: nat.rows.filter((r) => CW.PLANETS7.includes(r.body)), maxArc: Math.min(179, ((tTo - birth) / YEAR + 40) * key) });
-    if (!ev) rows.push({ t: tFrom, type: "circ", summary: "circumambulation unavailable at this latitude (part of the zodiac never rises)", detail: "", flags: [] });
+    const key = o.circKey === "naibod" ? X.NAIBOD : 1;
+    const st = BD.boundStays({ asc: nat.asc, lat: person.lat, eps: nat.eps * R2D, planets: nat.rows.filter((r) => CW.PLANETS7.includes(r.body)), maxArc: Math.min(179, ((tTo - birth) / YEAR + 40) * key), birth, key });
+    if (!st) rows.push({ t: tFrom, type: "circ", summary: "circumambulation unavailable at this latitude (part of the zodiac never rises)", detail: "", flags: [] });
     else {
-      const bounds = ev.filter((e) => e.kind === "bound"), partners = ev.filter((e) => e.kind === "partner");
+      const segs = st.segs, partners = st.partners;
       const pName = (e) => e.aspect === "body" ? `natal ${e.body}` : `the ${e.aspect} of ${e.body}`;
       const tag = `key: ${o.circKey === "naibod" ? "Naibod" : "Ptolemy, 1° = 1 year"}; birth-time sensitive`;
-      let cur = { lord: CW.boundLord(nat.asc), t: birth, lon: nat.asc };
-      const segs = []; for (const b of bounds) { segs.push({ ...cur, end: when(b.arc) }); cur = { lord: b.lord, t: when(b.arc), lon: b.lon }; }
-      const at = segs.find((g) => tFrom >= g.t && tFrom < g.end), lastP = [...partners].reverse().find((e) => when(e.arc) <= tFrom);
-      if (at) rows.push({ t: tFrom, type: "circ", summary: `distributor at start: ${at.lord} (bound from ${fmt(at.lon)}), ${iso(at.t)} to ${iso(at.end)}${lastP ? `; partner ${pName(lastP)} since ${iso(when(lastP.arc))}` : ""}`, detail: tag, flags: [] });
+      const at = segs.find((g) => tFrom >= g.t && tFrom < g.end), lastP = [...partners].reverse().find((e) => e.t <= tFrom);
+      if (at) rows.push({ t: tFrom, type: "circ", summary: `distributor at start: ${at.lord} (bound from ${fmt(at.lon)}), ${iso(at.t)} to ${iso(at.end)}${lastP ? `; partner ${pName(lastP)} since ${iso(lastP.t)}` : ""}`, detail: tag, flags: [] });
       for (const g of segs) if (g.t > tFrom + DAY / 2 && inRange(g.t)) rows.push({ t: g.t, type: "circ", summary: `directed Asc enters the bound of ${g.lord} at ${fmt(g.lon)}: distributor ${g.lord}`, detail: `until ${iso(g.end)}; ${tag}`, flags: [] });
-      for (const e of partners) { const t = when(e.arc); if (inRange(t)) rows.push({ t, type: "circ", summary: `directed Asc meets ${pName(e)} at ${fmt(e.lon)} (partner)`, detail: tag, flags: flagWatch([e.body]) }); }
+      for (const e of partners) { const t = e.t; if (inRange(t)) rows.push({ t, type: "circ", summary: `directed Asc meets ${pName(e)} at ${fmt(e.lon)} (partner)`, detail: tag, flags: flagWatch([e.body]) }); }
     }
   }
   const order = ["profection", "firdaria", "zr", "circ", "eclipse", "station", "peak", "loop", "exact"];
