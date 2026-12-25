@@ -23,7 +23,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | index.html | The page itself: layout, styles, and the list of scripts it loads | "the page HTML" |
 | app.js | Everything the website does: draws the tabs, wheel and boards, saves charts in the browser, import/export, blind-test tab | "the site code" |
 | elect.html | The strike calendar's own page (linked from the top of the main page): layout and styles | "the strike calendar page" |
-| elect-app.js | Everything that page does: draws the year, the day panel, the rule switches, the hour finder, saves rules in the browser, CSV and calendar downloads | "the strike calendar page code" |
+| elect-app.js | Everything that page does: draws the year, the day panel, the rule switches, the hour finder, keyboard use, saves rules in the browser, CSV and calendar downloads | "the strike calendar page code" |
 | **Command line** | | |
 | chart.js | Prints one full chart as text; the command-line twin of the site | "the CLI" or "chart.js" |
 | cliargs.js | Checks command-line input (dates, offsets, coordinates, flags) for chart.js, synastry.js, tree.js, blind.js, megacal.js, elect.js | "the argument checker" |
@@ -43,17 +43,20 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
 | tests-elect.js | Every edge of the 2027 strike calendar against Swiss Ephemeris, its rules, finder and command line | "the election tests" |
-| tests-elect-page.js | The strike calendar page's own code, without a browser, against elect.js | "the election page tests" |
+| tests-elect-page.js | The strike calendar page's own code against elect.js, and the page itself in use, in a very small browser written inside the test | "the election page tests" |
 | tests-elect-review.js | The checks the strike calendar's independent reviewer wrote: seven findings, all fixed, and four things to keep | "the election review tests" |
+| tests-elect-review2.js | The checks of the second independent review (the page, and the fixes), all fixed | "the second election review tests" |
+| tests-elect-wide.js | Every edge of the strike calendar 2026-2031, all rules and variants, against a second Swiss Ephemeris reference; elect-wide/README.md says how it is made | "the wide election tests" |
 | tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
-| review/ | The independent fresh-eyes harness (Python + pyswisseph); not part of the normal test run | "the review harness" |
+| review/ | The independent fresh-eyes harness (Python + pyswisseph), and elect_page_review2.js, the strike calendar page in a real browser; not part of the normal test run | "the review harness" |
 | **Records** | | |
 | README.md | What the tool does, flags, conventions | "the README" |
 | AUDIT-2026-12.md | December audit: what was fixed, test list, open items | "the audit" |
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
+| REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
-| fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
+| fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
 | libs.js | Loads the three files below for the command line and the tests; its header says how to update one | "the library loader" |
 | astronomy.browser.min.js | Planet positions (astronomy-engine). Do not edit | "the vendored libraries" |
@@ -115,9 +118,11 @@ node tests-site.js           # 582, ~7 s
 node tests-synastry-tree.js  # 19, ~1 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
-node tests-elect.js          # 5239, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
-node tests-elect-page.js     # 74, ~4 s (elect-app.js against elect.js; run it when either, or core-elect.js, changes)
+node tests-elect.js          # 5258, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
+node tests-elect-page.js     # 164, ~17 s (elect-app.js against elect.js, and the page in use; run it when either, elect.html or core-elect.js changes)
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
+node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
+node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 110 checks
 ```
@@ -134,9 +139,9 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.
-- elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). The Moon's line and the lines on how a window goes on are made once, in core-elect.js (`moonLine`, `joins`). Do not take the engine's words apart on the page: an aspect carries its numbers as `asp`. It ships with no chart and no place filled in. A real-browser pass (Playwright driving Chrome at 1100 and 380 px, reading every day cell of 2027 and the finder's list off the page and comparing them with what elect.js prints) was done on 2026-12-24, again after the review's fixes; the script is not in the repo.
+- elect.html is a separate page, not a tab: it loads astronomy.browser.min.js (same version tag as index.html), extras.js, core-west.js, core-elect.js, then elect-app.js, each with `?v=N`; bump the number there too when one of them changes. elect-app.js only draws, stores and wires: its first half is DOM-free functions (exported under Node for tests-elect-page.js), and its window, CSV and chip text must stay the same as elect.js prints (the tests compare them). The Moon's line and the lines on how a window goes on are made once, in core-elect.js (`moonLine`, `joins`). Do not take the engine's words apart on the page: an aspect carries its numbers as `asp`. It ships with no chart and no place filled in. In elect-app.js, `C` is the run on screen and is null whenever none is (first load, working, dates that cannot be): make files and open days from `C` only, and never leave a calendar standing beside settings it was not made with (`blank`). Whatever comes out of storage goes through `cleanState`, `cleanSets` or `natalOf`; own sets are a Map, read afresh before each write. Whatever redraws a control puts the focus back on it. Every day of every row is a button of class `dc`, one Tab stop per row (`stopAt`, `neighbour`); the pool row's are also called `cell`, which is what review/elect_page_review2.js counts. tests-elect-page.js uses the page in a small DOM of its own, without layout, so a change of layout needs a real browser: run review/elect_page_review2.js (its header says how; no line may start with BAD), and look at 320, 380, 768 and 1100 px. That was last done on 2026-12-24, together with a comparison of every cell, strip, number and finder line of 2027 with elect.js under five settings.
 - megacal.js is its own command (not loaded by chart.js or the site); its rules are frozen as v1 in its header, so a rule change is a new version, not an edit. Do not grow chart.js output for megacal's sake.
-- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides (the few that exist only here are listed above DEFAULTS). What a day letter means is written above `days()`, what the hour finder promises above `find()`; review/elect_find_ref.py checks a printed `--find` list against both, minute by minute. The questions of doctrine in REVIEW-ELECT.md section 2 are the owner's: do not settle one in passing. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
+- core-elect.js is a pure engine like the core-*.js files (global SeidanElect in a page, after core-west.js and extras.js). index.html does not load it; elect.html does. The sky is passed in: `skyOf(A)`, or `skyOfTable()` on the measurements in `elect.js --json`, which rebuilds the calendar without the astronomy library. Rule and dial names, defaults and the four sets are those of the owner's strike calendar page: keep them the same on both sides (the few that exist only here are listed above DEFAULTS). What a day letter means is written above `days()` (with `shadeInPool` off the Pool goes by clear time alone: letters, counts, windows and finder alike), what the hour finder promises above `find()`; the text of a window (`fromTo`, `joins`, `beyond`, `moonLine`) is made there once for command and page; review/elect_find_ref.py checks a printed `--find` list against both, minute by minute. The questions of doctrine in REVIEW-ELECT.md section 2 are the owner's: do not settle one in passing. A new rule needs its instants cut exactly (`cross`, `track`), a line in its header, and a line in the second reading in tests-elect.js. Do not grow chart.js for it.
 - dlr.py is standalone Python 3, stdlib only; it imports nothing from the JS side.
 - Do not edit astronomy.browser.min.js, lunar.js, iztro.min.js by hand. To update one, follow the header of libs.js.
 - The site ships with no example chart: the page is public, so with nothing saved the form opens empty. Do not seed one.
@@ -152,7 +157,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 ### Known limits and gotchas
 
 - Dates are limited to 1583-2999 (the libraries disagree on the calendar before the Gregorian switch).
-- Planet longitudes are within about 18″ of Swiss Ephemeris for 1900-2050 (astronomy-engine precision). Saturn is about 10″ behind in 2025-2028, which moves his own slow edges in elect.js by up to an hour; the Moon's are good to half a minute. D20+ varga cells for a planet within ~20″ of a division edge are undecided.
+- Planet longitudes are within about 18″ of Swiss Ephemeris for 1900-2050 (astronomy-engine precision). In elect.js that is, for 2026-2031, typically 7 s for the Moon, 20 s the Sun, 40 s Mercury to Mars, 1.3 min Jupiter and 3 min Saturn; slow edges near a station are off by up to 56 min (Jupiter), 55 (Saturn), 37 (Mars), 24 (Venus), 15 (Mercury), 8 (Sun) and 1.5 (Moon). D20+ varga cells for a planet within ~20″ of a division edge are undecided.
 - After about 2100 the Moon, dashas and later the angles are indicative only (Delta-T guess); before 1800 the Moon drifts 15-45″.
 - BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
 - Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Settled by the owner on 2026-12-20: keep that rule. chart.js prints the minute-exact start on a line under the luck pillars whenever the two differ.

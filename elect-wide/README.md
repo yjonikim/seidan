@@ -71,12 +71,3 @@ prints into `make_fixture.py`. Two ways to check the reference itself: `make_fix
 rule again at random moments, and `--compare fixtures-elect-swiss-wide.json --moshier` makes everything from Moshier's formulas
 in place of the JPL files. On 2026-12-24 the first found no difference in 3.7 million questions, and the second gave the same
 events, the Moon's within 4 seconds.
-
-## For CLAUDE.md
-
-One row for the file table, one line for the list of tests:
-
-```
-| tests-elect-wide.js | Every edge of the strike calendar 2026-2031, all rules and variants, against a second Swiss Ephemeris reference; elect-wide/README.md says how it is made | "the wide election tests" |
-node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
-```
