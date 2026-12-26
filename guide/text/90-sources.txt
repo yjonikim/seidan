@@ -2,10 +2,12 @@
 
 **The rules** (what seidan computes and which side it takes) were read from seidan's own code, its README and its list of open questions, and every example was copied from a real run.
 
-**The meanings** are summaries in our own words of what these traditions commonly teach. The books below are the standard places where those teachings stand. They are named so that you can look further. **The books themselves were not opened for this draft**, and no page or verse was checked. Web searches made for this draft confirmed some points and left others open:
+**The meanings** are summaries in our own words of what these traditions commonly teach. The books below are the standard places where those teachings stand, named so that you can look further. **Most of them were not opened for this draft.** What was and was not checked:
 
-- *Supported by web pages:* the two orders of the firdaria nodes and the equal sevenths; Paulus's and Valens's different recipes for Eros and Necessity; zodiacal releasing resting on Valens, with disputes over the 360-day year and over Capricorn; the points and the floor of 18 in the 36-point match; Jupiter in an angle from the Moon as the core of Gajakesari; dhaiyya as the 4th and 8th from the Moon; the pheasant as the animal of the Stomach mansion; the differing verses for Heavenly Noble; the doubts about Kala Sarpa; and the poor showing of matching tests.
-- *Not confirmed:* the Behenian natures and the purposes of the Arabic mansions; the meanings of the 38 small stars; most keywords of the twelve generals; which star receives Ke in the disputed stems; the exact wording of the yogas in the Sanskrit books. Treat these as probable, not as checked.
+- *Compared with the text itself, online:* the purposes of the Arabic mansions (Agrippa, book II, chapter 33, in English); Gajakesari, Amala, Kemadruma and the yogas beside the Moon (Parashara, Santhanam's translation); the five "great person" yogas and the Viparita trio (Phaladeepika, Sastri's translation); the names of the punishments and the Heavenly Noble table (San Ming Tong Hui); the four transformations (Zi Wei Dou Shu Quan Shu); the spirits of Da Liu Ren (Da Liu Ren Da Quan, chapter 2).
+- *Compared with a reference page:* the natures of the Behenian stars and the origin of their name, and the rulers and deities of the nakshatras (Wikipedia).
+- *Supported by web searches only:* the two orders of the firdaria nodes and the equal sevenths; Paulus's and Valens's recipes for Eros and Necessity; the disputes about zodiacal releasing; the points and the floor of 18 in the 36-point match; dhaiyya as the 4th and 8th from the Moon; the pheasant as the animal of the Stomach mansion; the doubts about Kala Sarpa; and the poor showing of matching tests.
+- *Not confirmed, from general knowledge:* everything else. Least certain are the 38 small Zi Wei stars, the pictures of the na yin, the reputations of the daily yogas and lunar days, and the old reputations of the Behenian stars.
 
 {{SOURCES}}
 

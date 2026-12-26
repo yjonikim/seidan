@@ -324,17 +324,17 @@ en: General | Tradition says
 - 螣蛇 Tengshe (téng shé) Coiling Snake | alarm, strange dreams, entanglement
 - 朱雀 Zhuque (zhū què) Vermilion Bird | words, letters, disputes
 - 六合 Liuhe (liù hé) Harmony | agreements, matchmaking, secret deals
-- 勾陈 Gouchen (gōu chén) Hooked Array | delay, land, quarrels that hook on
+- 勾陈 Gouchen (gōu chén) Hooked Array | delay, land disputes, lawsuits that drag
 - 青龙 Qinglong (qīng lóng) Azure Dragon | money, joy, advancement
-- 天空 Tiankong (tiān kōng) Empty Sky | empty words, deceit
+- 天空 Tiankong (tiān kōng) Empty Sky | empty words, deceit; servants and small officials
 - 白虎 Baihu (bái hǔ) White Tiger | force, accidents, roads
 - 太常 Taichang (tài cháng) Constancy | food, clothing, ceremonies
 - 玄武 Xuanwu (xuán wǔ) Dark Warrior | theft, loss, secrets
-- 太陰 Taiyin (tài yīn) Great Yin | hidden help, women, plans kept quiet
+- 太陰 Taiyin (tài yīn) Great Yin | women, money, plans kept quiet; delay
 - 天后 Tianhou (tiān hòu) Celestial Empress | women, kindness, favour
 trad: Six are mild and six rough. What each does depends on the sign it rides.
 weight: Core.
-schools: seidan turns the ring forward or backward by the seat of the Noble Man, the usual rule. The keywords are condensed from general knowledge of the tradition; only a few could be confirmed in a source.
+schools: seidan turns the ring forward or backward by the seat of the Noble Man, the usual rule. The keywords were compared with chapter 2 of the Da Liu Ren Da Quan, which gives each spirit a good and a bad side.
 time: Very high for the hour of the question.
 src: lrdq
 

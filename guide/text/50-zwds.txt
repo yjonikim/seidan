@@ -145,7 +145,7 @@ cn: Tradition says | Word in synastry and tree
 - 忌 | Jì | a knot: worry, attachment, blockage | obstruction
 trad: Follow Lu and Ji first: where things flow and where they stick. Ji also presses on the palace opposite. It is not a curse. It marks where a person cannot let go.
 weight: Core. In the flying-star school this **is** the system.
-schools: Which stars belong to the stems Wu, Geng and Ren is an old dispute, chiefly about who receives Ke. seidan follows iztro's common table: You Bi for Wu, Tai Yin for Geng, Zuo Fu for Ren. Another school's chart can show a different star.
+schools: Which stars belong to the stems Wu, Geng and Ren is an old dispute, chiefly about who receives Ke. seidan follows iztro's common table: You Bi for Wu, Tai Yin for Geng, Zuo Fu for Ren. The rhyme in the old handbook (as printed on Wikisource) agrees on Wu and Geng but gives Tian Fu for Ren. Another school's chart can show yet another star.
 time: Low for which stars are chosen (the year decides), very high for where they land.
 src: zwqs, iztro
 
@@ -203,7 +203,7 @@ cn: Tradition says
 - 天伤=天傷 | Tiān Shāng | a burden through friends; always in Friends
 trad: A single one means little. Pairs that belong together (Red Phoenix with Sky Happiness, Dragon Pool with Phoenix Pavilion, Three Terraces with Eight Seats) count for more.
 weight: Minor.
-schools: The list differs from school to school, and many readers skip most of it. The one-word meanings above come from general knowledge of the tradition and could not be checked star by star against a standard book. Treat them as uncertain.
+schools: The list differs from school to school, and many readers skip most of it. Most of them do not appear in the old handbook at all, and the one-word meanings above could not be checked against a source. Treat them as uncertain.
 time: Very high for their palace.
 src: zwqs, wangtz
 

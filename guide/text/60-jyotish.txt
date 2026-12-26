@@ -417,7 +417,7 @@ sk: What seidan looks for | Tradition says
 - Mangal (Kuja) dosha=Maṅgal (Kuja) doṣa=Mangal=Kuja | MUHNG-guhl DOH-shuh | Mars in 1, 2, 4, 7, 8 or 12 from Lagna, Moon or Venus | heat in marriage
 trad: A yoga promises something only if its planets are strong and their period comes round. A list of names without that check means little.
 weight: Strong for the Raja, Dhana, Yogakaraka and five "great person" yogas (the first five rows). Folklore for Kala Sarpa, which is missing from the main classical texts as popularly told, and for the scare stories about Mangal dosha.
-schools: Definitions vary everywhere. seidan uses the simple form of Gajakesari, while stricter books also want Jupiter in good condition and favourably aspected. Kemadruma is listed even when the same line says that it is cancelled. The 2nd house in the Mars rule is a southern Indian custom. The rules were read from seidan's code. They were not compared verse by verse with the classics.
+schools: Definitions vary everywhere. seidan uses the simple form of Gajakesari. Parashara's text asks for more: a benefic with Jupiter or looking at him, and Jupiter not debilitated, combust or in an enemy's sign. It also lets the angle be counted from the Ascendant. For Kemadruma the same text wants the angles from the Ascendant empty too, so seidan lists it more often, and lists it even when the same line says that it is cancelled. The 2nd house in the Mars rule is a southern Indian custom. The Viparita trio agrees with the Phaladeepika, which accepts any of the three houses. The remaining rules were read from seidan's code and not compared with the classics.
 time: High for everything counted from the Lagna or by rulers, low for those counted from the Moon or the Sun.
 src: raman, bphs, phal
 

@@ -212,7 +212,7 @@ time: Low.
 src: ptol, valens
 
 ## behenian | The fifteen Behenian stars | | | Behenian; Behenian stars; fixed star; fixed stars
-what: Fifteen bright stars that medieval magicians thought especially powerful. The name comes from an Arabic word for "root".
+what: Fifteen bright stars that medieval magicians thought especially powerful. The name goes back through Arabic to a Persian term, linked by several scholars with the desert, where travellers steer by the stars.
 read: seidan lists only planets or angles within one degree of one of them. For most charts the line ends in "none", as Ann's does.
 ex: Behenian stars within 1° (positions computed for the birth date): none
 en: Star | Nature given by Agrippa | Old reputation
@@ -233,9 +233,9 @@ en: Star | Nature given by Agrippa | Old reputation
 - Deneb Algedi | Saturn and Mercury | law and good counsel, with ups and downs
 trad: A star colours the planet that stands with it. It is said to act suddenly, and mostly when the contact is very tight.
 weight: Minor for most readers. A close contact with Regulus, Spica, Algol or Antares gets more attention.
-schools: seidan goes by position along the zodiac alone. Others ask that star and planet rise or stand overhead together. The old lists were copied many times, and the names and natures of a few stars wander.
+schools: seidan goes by position along the zodiac alone. Others ask that star and planet rise or stand overhead together. The natures shown are those of Agrippa's list. The reputations are a mixture of his and later writers'.
 time: Low for planets, high for the Asc and MC.
-src: agrippa, robson
+src: agrippa, robson, wikibeh
 
 ## manazil | The 28 Arabic lunar mansions | | | lunar mansion; Arabic lunar mansion; manazil; mansion; --mansion; Arabic mansion; Moon in mansion; already in it; past the window
 what: The zodiac in 28 equal stations, one for roughly each night of the Moon's monthly round.
@@ -244,7 +244,7 @@ ex: Moon in mansion 18 Al Qalb (8°34′ Scorpio – 21°25′ Scorpio)
 en: Mansion | Begins at | What the magical books use it for
 - Al Sharatain | 0° Aries | journeys; sowing discord
 - Al Butain | 12°51′ Aries | finding hidden things
-- Al Thurayya | 25°42′ Aries | hunters, sailors, craft with fire; all good things
+- Al Thurayya | 25°42′ Aries | hunters, sailors, alchemists
 - Al Dabaran | 8°34′ Taurus | hindering, quarrels
 - Al Haq'a | 21°25′ Taurus | learning, safe return, goodwill
 - Al Han'a | 4°17′ Gemini | hunting, sieges
@@ -262,16 +262,16 @@ en: Mansion | Begins at | What the magical books use it for
 - Al Qalb | 8°34′ Scorpio | conspiracy and discord; freeing captives
 - Al Shaula | 21°25′ Scorpio | sieges, driving people out
 - Al Na'am | 4°17′ Sagittarius | taming animals, strengthening prisons
-- Al Balda | 17°08′ Sagittarius | harvest, gain, building
+- Al Balda | 17°08′ Sagittarius | harvest, gain, building; parting
 - Sa'd al-Dhabih | 0° Capricorn | escapes, healing charms
 - Sa'd Bula | 12°51′ Capricorn | parting, freeing captives
 - Sa'd al-Su'ud | 25°42′ Capricorn | goodwill in marriage, victory
 - Sa'd al-Akhbiya | 8°34′ Aquarius | sieges, revenge; swift messengers
-- Al Fargh al-Mukdim | 21°25′ Aquarius | union, love, freeing captives
+- Al Fargh al-Mukdim | 21°25′ Aquarius | union, love; breaking down prisons
 - Al Fargh al-Thani | 4°17′ Pisces | harvest, income
 - Batn al-Hut | 17°08′ Pisces | trade, safe travel, happy couples
-trad: The mansions belong mainly to magic and to choosing times. The purposes above are condensed from the list Agrippa printed in the sixteenth century, which goes back through the Picatrix to Arabic sources. They are talisman recipes, not personality types.
+trad: The mansions belong mainly to magic and to choosing times. The purposes above are condensed from the list Agrippa printed in the sixteenth century (book II, chapter 33), which rests on older Arabic material. They are talisman recipes, not personality types.
 weight: Minor in a birth chart, strong for people who work with talismans.
-schools: seidan cuts the zodiac equally from 0° Aries, as the Picatrix does. Others use the actual stars, which now lie about a month's worth of days further on. **These are not the Indian [[nakshatras]] nor the Chinese [[daymansion|day mansions]]**, though all three count about 28 stations. The purposes were written down from general knowledge of Agrippa's list and not compared line by line with an edition.
+schools: seidan cuts the zodiac equally from 0° Aries, and its borders are the ones Agrippa gives. He measured from the starry sphere, though, and by the stars the borders now lie some 24 degrees further on. **These are not the Indian [[nakshatras]] nor the Chinese [[daymansion|day mansions]]**, though all three count about 28 stations. Other handbooks give other purposes for some mansions.
 time: Low to middling. The Moon spends a little under a day in each.
 src: agrippa, picatrix

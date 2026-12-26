@@ -169,7 +169,7 @@ en: Word | Which branches | Tradition says
 - clash 冲 (chōng) | animals six places apart, such as Rat–Horse | movement, breaks, change
 - harm 害 (hài) | Rat–Goat, Ox–Horse, Tiger–Snake, Rabbit–Dragon, Monkey–Pig, Rooster–Dog | quiet undermining
 - punish 刑 (xíng) | Tiger–Snake–Monkey, Ox–Dog–Goat, Rat–Rabbit, and Dragon, Horse, Rooster or Pig with itself | strain, repeated trouble
-trad: A clash is not simply bad: it can open what was locked. The three-animal punishments have names, printed by the Da Liu Ren command: "bullying" for Ox–Dog–Goat and "ungrateful" for Tiger–Snake–Monkey. A few books swap those two names.
+trad: A clash is not simply bad: it can open what was locked. The three-animal punishments have names, printed by the Da Liu Ren command: "bullying" for Ox–Dog–Goat and "ungrateful" for Tiger–Snake–Monkey. The San Ming Tong Hui uses the same names and calls Rat with Rabbit the "rude" punishment. A few books swap the first two.
 weight: Strong for clash and combination, supporting for punishment, minor for harm.
 schools: Many insist that a half harmony must include the middle animal (Rat, Horse, Rooster or Rabbit). seidan lists any two of the three. Two of a three-animal punishment are listed as well, where some schools want all three.
 time: Low, except for the hour pillar.
@@ -192,7 +192,7 @@ cn: Tradition says
 - 空亡 | Kōng Wáng | emptiness: the matter there is hollow, delayed, or free of weight
 trad: Stars add colour once the elements have been read. They seldom decide anything by themselves.
 weight: Supporting for Heavenly Noble, Peach Blossom, Travel Horse, Yang Blade and Void; minor for the others. Many Ziping purists ignore them all.
-schools: The tables for Heavenly Noble differ. seidan gives stems Jia, Wu and Geng the Ox and the Goat, and prints that choice in its own line; an old text gives Geng another pair. Yang Blade is given here only to the five yang stems, as many teachers insist. Peach Blossom counted from the year or the day is another dispute, so both are listed.
+schools: The tables for Heavenly Noble differ. seidan gives stems Jia, Wu and Geng the Ox and the Goat, as the San Ming Tong Hui does, and prints that choice in its own line. Another old verse leaves Geng out and gives it a different pair. Yang Blade is given here only to the five yang stems, as many teachers insist. Peach Blossom counted from the year or the day is another dispute, so both are listed.
 time: Low, except for stars on the hour.
 src: smth, yhzp
 

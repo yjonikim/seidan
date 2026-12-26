@@ -28,10 +28,25 @@ Change a gloss there, run the build again, and the guide agrees.
 
 The sources section of the guide says the same to its readers.
 
-- The books named there were not opened. Meanings were written from general knowledge, and web searches confirmed only some.
-- Least certain: the 38 small Zi Wei stars, the keywords of the twelve Da Liu Ren generals, the natures of the Behenian stars, the
-  purposes of the 28 Arabic mansions, and the reputations of the 27 daily yogas.
-- Which star receives 科 for the stems 戊, 庚 and 壬 differs between schools. The guide says so without listing who teaches what.
+- Most of the books named there were not opened. Six were read online for particular points, and the guide lists which. The rest is general knowledge.
+- Least certain: the 38 small Zi Wei stars (most are not in the old handbook at all), the na yin pictures, the reputations of the 27 daily
+  yogas and of the lunar days, and the old reputations of the Behenian stars.
+- skyscript.co.uk and ziwei.pro could not be read, and Tetrabiblos at penelope.uchicago.edu neither, so the Western keywords and iztro's own notes are unchecked.
+
+## What the old texts say about four open questions (STITCH2-QUESTIONS.md)
+
+For the owner to weigh. Nothing was changed in the program.
+
+- **14, the 科 star.** The rhyme in the Zi Wei Dou Shu Quan Shu (Wikisource) has 右弼 for 戊 and 太陰 for 庚, as seidan does, but 天府 for 壬, where seidan
+  has 左辅.
+- **16, Kemadruma.** Parashara (Santhanam) also wants no planet in an angle from the Ascendant. With that condition many of the "cancelled" ones would
+  not be listed.
+- **17, Gajakesari.** Parashara (Santhanam) does ask for the stricter form: joined or aspected by a benefic, and not debilitated, combust or in an enemy's sign.
+  He counts the angle from the Ascendant or from the Moon.
+- **18, Viparita.** The Phaladeepika accepts any of the three houses, as seidan does.
+
+## More that is uncertain
+
 - Rough sounds for pinyin are made by rule and only approximate. Sanskrit sounds were written by hand.
 
 ## seidan wording that looks wrong or confusing (nothing was changed)
