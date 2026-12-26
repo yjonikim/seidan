@@ -52,7 +52,7 @@ function readWest(c) {
   const said = X.zodiacalReleasing({ fortune, spirit, ut, asof }), signAt = (name) => W.SIGNS.indexOf(name), soon = (lot) => {
     const at = said.findIndex((l) => l.includes(`From ${lot}`)), rest = said.slice(at + 2), l2 = rest.slice(0, rest.concat("").findIndex((l) => !l.includes("L2:")));
     return [signAt((said[at + 1].match(/(\w+) \S+ ◀/) || [])[1]), l2.map((l) => { const m = l.match(/ \/ (\w+) +(\S+)/) || []; return [signAt(m[1]), m[2], +(l.match(/\[(\d+)\w\w from Fortune/) || [0, 0])[1]]; }), l2.findIndex((l) => l.includes("◀"))]; };
-  const yearly = X.profections({ asc: n.asc, birth: c.date, asof }).map((l) => l.match(/age +(\d+) \(from (\d+)-\S+ (\d+)\w\w house, (\w+) .* (\w+?)( +◀)?$/)).filter(Boolean);
+  const yearly = X.profections({ asc: n.asc, birth: c.date, asof }).map((l) => l.match(/age +(\d+) \(from (\S+)\): (\d+)\w\w house, (\w+) .* (\w+?)( +◀)?$/)).filter(Boolean);
   const release = (lot) => { const l1 = X.zrLevel1(Math.floor(lot / 30), ut.getTime(), asof.getTime() + 1);
     return { L1: l1.map((p) => [p.sign, ymd(p.start)]), L2: X.zrLevel2(l1[l1.length - 1]).map((p) => [p.sign, ymd(p.start)].concat(p.lb ? ["LB"] : [])) }; };
   const ret = X.solarReturn(A, { rows: n.rows, asc: n.asc, ut, year: ay, lat: c.lat, lon: c.lon, birth: c.date }).join("\n"), at = ret.match(/(\d{4}-\d\d-\d\d) (\d\d:\d\d)/);
@@ -73,7 +73,7 @@ function readWest(c) {
     progressedHits: tm.hits.filter((h) => h.tag === "prog").map((h) => [`${h.t} ${h.nm} ${h.n}`, h.orb]),
     arcHits: tm.hits.filter((h) => h.tag === "SA").map((h) => [`${h.t} ${h.nm} ${h.n}`, h.orb]),
     firdaria: { proportional: lord("proportional", "middle"), equal: lord("equal", "middle"), "nodes at the end": lord("proportional", "end") },
-    profections: yearly.map((m) => [+m[1], +m[2], +m[3], signAt(m[4]), m[5]]), profectionMark: yearly.findIndex((m) => m[6]), releasingNow: { Spirit: soon("Spirit"), Fortune: soon("Fortune") },
+    profections: yearly.map((m) => [+m[1], m[2], +m[3], signAt(m[4]), m[5]]), profectionMark: yearly.findIndex((m) => m[6]), releasingNow: { Spirit: soon("Spirit"), Fortune: soon("Fortune") },
     profection: [pf.age, pf.profSign, pf.lord], releasing: { Spirit: release(spirit), Fortune: release(fortune) },
     return: [at ? `${at[1]}T${at[2]}:00Z` : ret.slice(0, 80), readLon(ret, "Return Asc"), readLon(ret, "MC")],
     returnChart: Object.fromEntries(W.PLANETS7.map((b) => { const m = ret.match(new RegExp(`^ *${b} .* (\\d+) / (\\d+)$`, "m")) || []; return [b, [readLon(ret, "\n *" + b + " +").toFixed(4), +m[1], +m[2]]]; })),

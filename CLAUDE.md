@@ -64,6 +64,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
 | REVIEW-BOARD.md | Independent review of the technique board: what was wrong (B1 to B9, fixed), what was left (B10, B11), and the questions still open for the owner | "the board review" |
+| TORTURE-WEST.md | Second round of trying to break the Western side: what was covered, W1 and W2 (fixed), four questions open for the owner | "the Western torture test" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -140,13 +141,13 @@ All pass as of 2026-12-25. Each suite exits nonzero on failure. Full set takes a
 
 ```
 node run-tests.js            # 91, ~1 s (--full also runs tests-board.js and tests-board-page.js)
-node tests-west.js           # 3179, ~3 s
+node tests-west.js           # 3183, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 149, ~26 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
-node tests-synastry-tree.js  # 117, ~2 s
+node tests-synastry-tree.js  # 119, ~2 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
 node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)

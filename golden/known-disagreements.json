@@ -4,7 +4,7 @@
  "chart '*' with a shift is a steady offset in every chart: seidan must sit at that offset, within the usual allowance."],
 "issues": {
  "late new moon": {"short": "the new or full moon before birth is about 40 seconds late, its place 22 seconds of arc too far on",
-  "verdict": "Seidan is slightly off, in every chart. The library's moon-phase search (SearchMoonPhase, used by prenatalSyzygy in core-west.js) leaves aberration out of the Sun's place; the positions seidan prints include it, and so do almanacs. The printed minute of arc is one too high in 18 of the 48 golden charts."},
+  "verdict": "Seidan is slightly off, in every chart. The library's moon-phase search (SearchMoonPhase, used by prenatalSyzygy in core-west.js) leaves aberration out of the Sun's place; the positions seidan prints include it, and so do almanacs. The printed minute of arc is one too high in 18 of the first 48 golden charts. A birth in the 33 to 47 seconds after an exact New or Full Moon is given the lunation before it. TORTURE-WEST.md, W3, has the measurements and a proposed fix."},
  "old Moon": {"short": "the Moon in 1615 is 48 seconds of arc off, where CLAUDE.md puts the limit at 45",
   "verdict": "Not a mistake in seidan but the reach of its astronomy library, and the written limit is a little low: measured day by day, the Moon is up to 58 seconds of arc off in the early 1600s."}
 },
