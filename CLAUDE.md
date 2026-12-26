@@ -78,6 +78,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The website looks wrong but the command line is right: app.js (or index.html for layout). If an engine change does not show on the site, check the `?v=` number on its script tag in index.html.
 - A planet, house, aspect, lot or dignity is off: core-west.js.
 - A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js. A whole day off, near the date line: `dateLineDays` in core-chinese.js.
+- The day-by-day BaZi list (`--daily`) is off: `baziDays` in core-chinese.js; the relation wording comes from synastry.js. Command line only so far, not on the site. Each row is the pillars a birth at the birthplace would have at noon of that date on the chart clock, made by the same `pillars()` as the natal chart (so beside the date line too). The "Pillars for DATE" line reads month and year at Beijing's noon instead (`pillarsOn`), so on the day a solar term falls the two can differ.
 - A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
 - A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
 - Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
@@ -122,8 +123,8 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 ```
 
 - DATE `YYYY-MM-DD` (1583-2999); TIME `HH:MM` (chart.js requires a time); offsets in hours, decimal or `+5:30`, -12..+14. CLOCK_OFF includes DST; STD_OFF does not (same number when no DST). LAT strictly between -90 and 90; LON -180..180, east positive.
-- `--only west,bazi,zwds,jyotish,timing` (aliases western, vedic): prints only those sections. Use it to keep output small; a full chart is long. `--fly` adds zwds; `--transit`, `--return`, `--mansion` always print.
-- Other flags: `--asof DATE`, `--transit DATE`, `--return YEAR`, `--fly [DATE]`, `--full`, `--gloss`, `--std-time`, `--mansion N [--days D] [--tz OFFSET]`, `--firdaria equal|proportional`, `--firdaria-nodes middle|end`, `--av jhora|alt`, `--sb double,raman-values,modern-mean,declination,raman-war,degree-moola,equal-hora`, `--karakas 7|8`. Unknown or repeated flags are a one-line error, exit 1.
+- `--only west,bazi,zwds,jyotish,timing` (aliases western, vedic): prints only those sections. Use it to keep output small; a full chart is long. `--fly` adds zwds; `--transit`, `--return`, `--mansion`, `--daily` always print.
+- Other flags: `--asof DATE`, `--transit DATE`, `--return YEAR`, `--fly [DATE]`, `--full`, `--gloss`, `--std-time`, `--mansion N [--days D] [--tz OFFSET]`, `--daily [N]` (BaZi day by day from the --asof date, default 14 days; always prints), `--firdaria equal|proportional`, `--firdaria-nodes middle|end`, `--av jhora|alt`, `--sb double,raman-values,modern-mean,declination,raman-war,degree-moola,equal-hora`, `--karakas 7|8`. Unknown or repeated flags are a one-line error, exit 1.
 - `node synastry.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--self "..."] [--selfname N] [--only ...]`
 - `node tree.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--line] [--self "..."]`
 - `node blind.js odds N | score "REVEAL" "A=..,B=.." [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR]`
@@ -143,7 +144,7 @@ node tests-west.js           # 3179, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
-node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
+node tests-cli.js            # 149, ~26 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
 node tests-synastry-tree.js  # 117, ~2 s
 node tests-timing.js         # 6540, ~50 s

@@ -236,6 +236,55 @@ function baziExtras(o) {
     { ct: o.ct, utMs: o.utMs, gender: o.gender, asof: o.asof, rel: { stemRel: L.rel.stemRel, branchRel: L.rel.branchRel }, gl: o.gl || null });
 }
 
+/* ---------------- BaZi day by day ---------------- */
+const SS_LU = { "甲":"寅","乙":"卯","丙":"巳","丁":"午","戊":"巳","己":"午","庚":"申","辛":"酉","壬":"亥","癸":"子" };   /* 祿: the branch where a stem stands at its own root */
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/* each calendar day's pillar against that day's month and year pillars, the luck pillar in effect, and the four natal pillars.
+   o: { ct, utMs, gender, fromYmd ("YYYY-MM-DD"), days (count), place: { lat, lon, clockoff, stdoff, useSolar } (the birth's, as for chineseTime) }
+   A date here is a date on the chart's own clock, at the birthplace. Its three pillars are the ones a birth there at noon on
+   that clock would have, from the same pillars() as the natal chart: the day by the clock's date (beside the date line too,
+   and kept until midnight), the month and year by the instant against 節. (pillarsOn, the "Today's pillars" line, reads
+   month and year at Beijing's noon, so on the day a 節 falls the two can differ.)
+   -> { natal: [gz x4], dayMaster, xunKong,
+        rows: [{ ymd, weekday, day, month, year, luck (gz or null before the first luck pillar),
+                 god (ten god of the day's stem to the day master; "比肩" when it is the same stem),
+                 rel: [{ against ("month" | "year" | "luck" | "natal year" | "natal month" | "natal day" | "natal hour"), gz, hits: [relation text from synastry.js] }],
+                 trines: [{ branches ("申子辰"), element, from: [where the other two branches sit] }] (a full three-harmony the day's branch completes),
+                 marks: ["yuepo" 月破 day branch clashes the month branch | "suipo" 歲破 clashes the year branch | "noble" 天乙貴人 by the natal day stem |
+                         "lu" 祿 of the day master | "void" the day's branch is one of the natal void branches] }] }
+   This lists relations only. It gives no score: how much each one weighs is the reader's judgement. */
+function noonOn(ymdMs, place, guess) {   /* the instant (UT ms) at which the chart's clock shows noon on that date; guess: near it */
+  let t = guess;
+  for (let i = 0; i < 2; i++) { const c = chineseTime(Object.assign({ ut: t }, place)); t += ymdMs + 12 * 3600e3 - Date.UTC(c.y, c.m - 1, c.d, c.hh, c.mm); }
+  return t;
+}
+function baziDays(o) {
+  const L = lib(), shift = Date.UTC(o.ct.y, o.ct.m - 1, o.ct.d, o.ct.hh, o.ct.mm) - o.utMs,   /* UT -> chart clock, at birth */ n0 = bazi({ ct: o.ct, utMs: o.utMs, gender: o.gender });
+  const natal = n0.pillars.map(p => p.gz), dm = n0.dayMaster, xk = n0.xunKong;
+  const yun = lunarOf(o.ct, o.utMs).getEightChar().getYun(o.gender === "male" ? 1 : 0), allLuck = L.X.luckPillars(yun);
+  const pairRel = (x, y) => [L.rel.stemRel(x[0], y[0]), ...L.rel.branchRel(x[1], y[1])].filter(Boolean);
+  const t0 = Date.UTC(+o.fromYmd.slice(0, 4), +o.fromYmd.slice(5, 7) - 1, +o.fromYmd.slice(8, 10)), rows = [];
+  for (let i = 0; i < o.days; i++) {
+    const t = new Date(t0 + i * 864e5), ymd = `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+    const at = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), hh: 12, mm: 0 };
+    const { year, month, day } = pillars({ ct: at, utMs: noonOn(t.getTime(), o.place, t.getTime() + 12 * 3600e3 - shift) }), lk = allLuck.find(x => ymd >= x.start && ymd < x.end), luck = lk ? lk.pillar.getGanZhi() : null;
+    const others = [["month", month], ["year", year], ["luck", luck], ["natal year", natal[0]], ["natal month", natal[1]], ["natal day", natal[2]], ["natal hour", natal[3]]].filter(x => x[1]);
+    const rel = others.map(([against, gz]) => ({ against, gz, hits: pairRel(day, gz) })).filter(r => r.hits.length);
+    const trines = [];
+    const [grp, element] = SANHE[SS_GROUP[day[1]]], rest = [...grp].filter(b => b !== day[1]);
+    const from = rest.map(b => others.filter(x => x[1][1] === b).map(x => x[0]));
+    if (from.every(f => f.length)) trines.push({ branches: grp, element, from: rest.map((b, k) => ({ branch: b, at: from[k] })) });
+    const marks = [];
+    if (L.rel.B_CLASH[day[1]] === month[1]) marks.push("yuepo");
+    if (L.rel.B_CLASH[day[1]] === year[1]) marks.push("suipo");
+    if ((SS_TIANYI[dm] || "").includes(day[1])) marks.push("noble");
+    if (SS_LU[dm] === day[1]) marks.push("lu");
+    if (xk.includes(day[1])) marks.push("void");
+    rows.push({ ymd, weekday: WEEKDAY[t.getUTCDay()], day, month, year, luck, god: L.LunarUtil.SHI_SHEN[dm + day[0]] || "?", rel, trines, marks });
+  }
+  return { natal, dayMaster: dm, xunKong: xk, rows };
+}
+
 /* ---------------- ZWDS ---------------- */
 /* iztro's time index: 0 = early 子 (0:xx), 1-11 = 丑..亥 by double hour, 12 = late 子 (23:xx) */
 function zwdsTimeIndex(hh) { return hh === 23 ? 12 : Math.floor((hh + 1) / 2); }
@@ -346,7 +395,7 @@ function zwdsSpan(chart, o) {
   return { years, decades: decades.map(({ key, known, ...d }) => d) };
 }
 
-const API = { use, dateLineDays, pillarRelations, liChunMs, baziSpan, zwdsSpan, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras,
+const API = { use, dateLineDays, pillarRelations, liChunMs, baziSpan, zwdsSpan, trueSolarLocal, standardLocal, chineseTime, timeLabel, pillars, shenSha, pillarsOn, bazi, baziExtras, baziDays,
               zwdsTimeIndex, zwdsChart, zwdsBoard, palaceStarsText, zwdsFly };
 if (IS_NODE) module.exports = API; else window.SeidanChinese = API;
 })();
