@@ -141,3 +141,9 @@ Protocol v1 saved 2026-12-26T20:55:42Z
 - **Material.** Beside the articles the readers get the dated family facts of Wikidata (marriages, children's births, deaths of parents, spouses and children). Every event must
   carry a word-for-word quotation, which a program looks up in the material; an event whose quotation or year is not there is thrown out.
 - About ten people are read twice, independently, to measure how far two readers agree.
+
+## Amendment 3 (2026-12-26T21:48Z); seen so far: event lists of the first wave (100 people, 55 with enough events). No charts
+
+- Ten people read twice: 73 events by each reader, 70 of them the same (kind and year).
+- Later waves fetch more people than needed, always the next in order; the sample is then what the rule gives when applied strictly in order to those with enough events.
+- A person whose biography states a birth time that contradicts the registry one by more than 15 minutes is left out (found in one case; the biographies are not otherwise searched for it, and readers do not see it).
