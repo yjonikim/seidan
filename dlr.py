@@ -10,8 +10,9 @@ heaven/earth plates, four lessons (四课), course-type cascade (课体),
 three transmissions (三传) with hidden stems (遁干) and the twelve
 generals (十二天将), plus optional benming/xingnian (本命/行年) overlays.
 
-Pure Python 3, stdlib only. No ephemeris files needed (built-in solar
-longitude good to ~0.01°, way more than enough for 30° yue jiang bins).
+Pure Python 3, stdlib only. No ephemeris files needed: the built-in solar
+longitude is good to ~0.01°, and beside a 30° edge, where the yue jiang
+changes, a finer one takes over (the instant is then right to a minute or so).
 
 USAGE
     python3 dlr.py YYYY-MM-DD HH:MM UTC_OFFSET LAT LON [options]
@@ -73,6 +74,8 @@ CONVENTIONS / SCHOOLS (documented so future instances don't re-litigate)
       a day late); in a nearer clock a date-line place is dated by longitude
       (Samoa in UT, a day early).
     · Yue jiang by solar longitude (zhongqi boundaries): sun-in-Libra → 辰, etc.
+      It turns at the zhongqi instant itself, to about a minute. (Fixed Dec 26,
+      2026; before that the change could come up to 13 minutes early or late.)
     · Day/night for the noble man: hour branch 卯–申 = day, 酉–寅 = night.
     · Guiren rotation: seat on earth plate 亥..辰 → forward, 巳..戌 → reverse.
     · Duplicate lessons are deduped before strike-counting (不备 counts once);
@@ -198,6 +201,51 @@ def sun_longitude(jd):
     lam = L0 + C - 0.00569 - 0.00478*math.sin(math.radians(125.04 - 1934.136*T))
     return lam % 360.0
 
+# Earth's heliocentric longitude, VSOP87B (Bretagnon & Francou 1988), the terms above 0.25": amplitude, phase, rate
+EARTH_L0 = (
+    (1.75347045673, 0, 0), (0.03341656453, 4.66925680415, 6283.0758499914), (0.00034894275, 4.62610242189, 12566.1516999828),
+    (0.00003417572, 2.82886579754, 3.523118349), (0.00003497056, 2.74411783405, 5753.3848848968),
+    (0.00003135899, 3.62767041756, 77713.7714681205), (0.00002676218, 4.41808345438, 7860.4193924392),
+    (0.00002342691, 6.13516214446, 3930.2096962196), (0.00001273165, 2.03709657878, 529.6909650946),
+    (0.00001324294, 0.74246341673, 11506.7697697936), (0.00000901854, 2.04505446477, 26.2983197998),
+    (0.00001199167, 1.10962946234, 1577.3435424478), (0.00000857223, 3.50849152283, 398.1490034082),
+    (0.00000779786, 1.17882681962, 5223.6939198022), (0.0000099025, 5.23268072088, 5884.9268465832),
+    (0.00000753141, 2.53339052847, 5507.5532386674), (0.00000505267, 4.58292599973, 18849.2275499742),
+    (0.00000492392, 4.20505711826, 775.522611324), (0.00000356672, 2.91954114478, 0.0673103028),
+    (0.00000284125, 1.89869240932, 796.2980068164), (0.00000242879, 0.34481445893, 5486.777843175),
+    (0.00000317087, 5.84901948512, 11790.6290886588), (0.00000271112, 0.31486255375, 10977.078804699),
+    (0.00000206217, 4.80646631478, 2544.3144198834), (0.00000205478, 1.86953770281, 5573.1428014331),
+    (0.00000202318, 2.45767790232, 6069.7767545534), (0.00000126225, 1.08295459501, 20.7753954924),
+    (0.00000155516, 0.83306084617, 213.299095438))
+EARTH_L1 = ((6283.0758499914, 0, 0), (0.00206058863, 2.67823455808, 6283.0758499914), (0.00004303419, 2.63512233481, 12566.1516999828))
+# clock drift TT - UT in seconds; between the years a straight line (after about 2030 a forecast)
+DELTA_T = ((1583, 115), (1600, 89), (1650, 44), (1700, 14), (1800, 19), (1870, 2), (1900, -2), (1920, 22), (1940, 24), (1960, 33),
+           (1980, 51), (2000, 64), (2020, 69), (2050, 75), (2100, 93), (2200, 163), (2400, 520))
+
+def sun_longitude_fine(jd):
+    """The same longitude to about 2" (a minute or so of time, against up to a quarter of an hour for
+    sun_longitude). Used where that decides something: beside a zhongqi, and for 立春."""
+    y = 2000 + (jd - 2451545.0) / 365.25
+    y = min(max(y, DELTA_T[0][0]), DELTA_T[-1][0])
+    (y0, a), (y1, b) = next(p for p in zip(DELTA_T, DELTA_T[1:]) if y <= p[1][0])
+    T = (jd - 2451545.0 + (a + (b - a) * (y - y0) / (y1 - y0)) / 86400.0) / 36525.0
+    t = T / 10.0
+    L = sum(A * math.cos(p + w * t) for A, p, w in EARTH_L0) + t * sum(A * math.cos(p + w * t) for A, p, w in EARTH_L1) \
+        + t * t * 0.00008721859 * math.cos(1.07253635559 + 6283.0758499914 * t)
+    M  = math.radians(357.52911 + 35999.05029 * T)
+    om = math.radians(125.04452 - 1934.136261 * T)
+    l2 = math.radians(2 * (280.4665 + 36000.7698 * T))
+    m2 = math.radians(2 * (218.3165 + 481267.8813 * T))
+    sec = (5029.0966 * T + 1.11161 * T * T                                       # precession to the date
+           - 17.20 * math.sin(om) - 1.32 * math.sin(l2) - 0.23 * math.sin(m2) + 0.21 * math.sin(2 * om)   # nutation
+           - 20.4955 * (1 + 0.0167 * math.cos(M)) - 0.09)                        # aberration; FK5 frame
+    return (math.degrees(L) + 180.0 + sec / 3600.0) % 360.0
+
+def sun_for_plate(jd):
+    """sun_longitude, or beside a 30° edge (where the yue jiang changes) the fine one"""
+    lam = sun_longitude(jd)
+    return sun_longitude_fine(jd) if abs((lam + 15.0) % 30.0 - 15.0) < 0.02 else lam
+
 def equation_of_time_min(jd):
     T  = (jd - 2451545.0) / 36525.0
     L0 = math.radians((280.46646 + 36000.76983*T) % 360)
@@ -249,7 +297,7 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
     utc = local - datetime.timedelta(hours=utc_off)
     jd  = jd_from_utc(utc)
 
-    lam = sun_longitude(jd)
+    lam = sun_for_plate(jd)
     eot = equation_of_time_min(jd)
     solar = utc + datetime.timedelta(days=date_line_days(utc_off, lon),
                                      hours=lon/15.0, minutes=eot)
@@ -327,15 +375,15 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
             return top[0], "涉害 Shehai (Wading Through Harm)"
         m = [l for l in top if seat(l[0]) in MENG]
         if len(m) == 1:
-            bd.notes.append("she-hai tie → meng seat (见机)")
+            bd.notes.append("she-hai tie → meng seat (见机 seeing the chance: seated on Tiger, Snake, Monkey or Pig)")
             return m[0], "涉害 Shehai · 见机 (meng-seat tiebreak)"
         # several meng seats tie → meng still outranks zhong: go to 复等
         z = [l for l in top if seat(l[0]) in ZHONG] if not m else []
         if len(z) == 1:
-            bd.notes.append("she-hai tie → zhong seat (察微)")
+            bd.notes.append("she-hai tie → zhong seat (察微 noticing the small: seated on Rat, Horse, Rabbit or Rooster)")
             return z[0], "涉害 Shehai · 察微 (zhong-seat tiebreak)"
         pick = k1 if bd.yang_day else k3
-        bd.notes.append("she-hai unresolved → 复等: %s-day takes %s top"
+        bd.notes.append("she-hai unresolved → 复等 (still equal): %s-day takes %s top"
                         % ("yang" if bd.yang_day else "yin",
                            "stem" if bd.yang_day else "branch"))
         return pick, "涉害 Shehai · 复等 (fallback)"
@@ -370,7 +418,7 @@ def cast(date, clock_hm, utc_off, lon, use_solar=True,
             initial = l[0]
         else:
             initial = k1[0] if bd.yang_day else k3[0]
-            course += " · 无克: " + ("自任 yang-day stem-top" if bd.yang_day
+            course += " · 无克 (no strike): " + ("自任 yang-day stem-top" if bd.yang_day
                                      else "自信 yin-day branch-top")
         if initial in SELF_XING:
             if initial == k1[0]:
@@ -651,7 +699,7 @@ def _num(s, what, lo, hi):
 def _date(s, what):
     parts = s.split("-")
     try:
-        if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        if len(parts) != 3 or not all(p.isdecimal() for p in parts):
             raise ValueError
         return datetime.date(*map(int, parts))
     except ValueError:
@@ -663,7 +711,7 @@ def lichun_utc(year):
     hi = jd_from_utc(datetime.datetime(year, 2, 15))
     for _ in range(50):
         mid = (lo + hi) / 2
-        if (sun_longitude(mid) - 315.0 + 180.0) % 360.0 - 180.0 < 0:
+        if (sun_longitude_fine(mid) - 315.0 + 180.0) % 360.0 - 180.0 < 0:
             lo = mid
         else:
             hi = mid
@@ -677,7 +725,7 @@ def birth_year(s, utc_off):
     立春, as for the BaZi year pillar); with no birth time, the date is
     taken as midday at the cast's clock offset, and a date within a day and
     a half of the 立春 moment is flagged so the reader can force the year."""
-    if s.isdigit() and len(s) <= 4:
+    if s.isdecimal() and len(s) <= 4:
         y = int(s)
         if y < 1:
             raise ArgError("--birth year must be 1-9999, got %r" % s)
@@ -749,7 +797,7 @@ def _main(argv):
 
     date = _date(pos[0], "date")
     tparts = pos[1].split(":")
-    if len(tparts) != 2 or not all(p.isdigit() for p in tparts) or \
+    if len(tparts) != 2 or not all(p.isdecimal() for p in tparts) or \
             not (0 <= int(tparts[0]) <= 23 and 0 <= int(tparts[1]) <= 59):
         raise ArgError("time must be HH:MM (00:00-23:59), got %r" % pos[1])
     hh, mm = map(int, tparts)

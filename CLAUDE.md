@@ -65,6 +65,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
 | REVIEW-BOARD.md | Independent review of the technique board: what was wrong (B1 to B9, fixed), what was left (B10, B11), and the questions still open for the owner | "the board review" |
 | TORTURE-WEST.md | Second round of trying to break the Western side: what was covered, W1 and W2 (fixed), four questions open for the owner | "the Western torture test" |
+| TORTURE-CHINESE.md | Second round of trying to break the Chinese side: what was run, what was wrong (C1 to C4, fixed), school questions for the owner | "the Chinese torture test" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -160,7 +161,7 @@ node tests-board-page.js     # 82, ~12 s (board-app.js against core-board.js; ru
 node tests-board-review.js   # 13, ~30 s (the reviewer's checks; run it with tests-board.js)
 node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
-python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
+python3 dlr.py --selftest; python3 tests-dlr.py   # 150 checks (part 7 reads golden/dlr.json, made by golden/tools/make_dlr.py)
 ```
 
 Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. Run tests-golden.js after any change to an engine, libs.js or a vendored library. Its answers are made by the scripts in golden/tools; never type one in by hand or widen a tolerance to get a pass (golden/README.md says how to read a failure). review/ needs pyswisseph and is not part of the normal run.

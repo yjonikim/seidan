@@ -279,12 +279,12 @@ for (const p of zb.palaces) {
   }
 }
 if (flyDate) {
-  console.log(`\n=== FLYING 四化 for ${flyDate} (order: ${["祿", "權", "科", "忌"].map(gl).join(" ")}) ===`);
+  console.log(`\n=== FLYING ${gl("四化")} for ${flyDate} (order: ${["祿", "權", "科", "忌"].map(gl).join(" ")}) ===`);
   const fly = CN.zwdsFly(chart, flyDate, date), LABEL = { decadal: "Decadal 大限", yearly: "Yearly 流年", monthly: "Monthly 流月", daily: "Daily 流日" };
-  if (!fly.ok) console.log(`Flying 四化 unavailable for ${flyDate} (iztro: ${fly.error})`);
+  if (!fly.ok) console.log(`Flying ${gl("四化")} unavailable for ${flyDate} (iztro: ${fly.error})`);
   for (const ly of fly.layers) {
-    if (!ly.inEffect) console.log(`${LABEL[ly.key]}: none in effect (${fly.beforeBirth ? `${flyDate} is before birth` : `${flyDate} is past the last 大限`})`);
-    else console.log(`${LABEL[ly.key]} ${gl(ly.gz)}: ${ly.mutagen.map(gl).join(gloss ? ", " : " ")}  (命宮→natal ${gl(ly.palace)})`);
+    if (!ly.inEffect) console.log(`${LABEL[ly.key]}: none in effect (${fly.beforeBirth ? `${flyDate} is before birth` : `${flyDate} is past the last ${gl("大限")}`})`);
+    else console.log(`${LABEL[ly.key]} ${gl(ly.gz)}: ${ly.mutagen.map(gl).join(gloss ? ", " : " ")}  (${gl("命宮")}→natal ${gl(ly.palace)})`);
   }
 }
 }

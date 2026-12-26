@@ -151,7 +151,7 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   check("synthetic leap-month chart --gloss --full", ["1990-07-01", "05:20", "+8", "+8", "31.23", "121.47", "male", "--asof", "2031-03-03", "--gloss", "--full", "--fly", "--std-time"]);
   for (const s of ["Year 戊辰 Wu-Dragon  Month 庚申 Geng-Monkey  Day 乙巳 Yi-Snake  Hour 丙戌 Bing-Dog", "正财 Direct Wealth (年 year)", "戊 yang earth · 正财 Direct Wealth", "華蓋 Canopy @ 年 year (辰 Dragon) [从年 from year branch]",
     "己未 Ji-Goat · 偏财 Indirect Wealth @5 (1992)", "官禄 Career", "贪狼 Tan Lang (平 neutral) ·禄 Lu", "(右弼 You Bi ·科 Ke, 陀罗 Tuo Luo)", "◀身 Body", "天喜 Sky Happiness", "life stage 临官 Office, spirit 博士 Scholar",
-    "(order: 祿 Lu 權 Quan 科 Ke 忌 Ji)", "Decadal 大限 己未 Ji-Goat: 武曲 Wu Qu, 贪狼 Tan Lang, 天梁 Tian Liang, 文曲 Wen Qu  (命宮→natal 子女 Children)", "大林木 Great Forest Wood", "(lunar 1988, month 7, day 7)"])
+    "(order: 祿 Lu 權 Quan 科 Ke 忌 Ji)", "Decadal 大限 己未 Ji-Goat: 武曲 Wu Qu, 贪狼 Tan Lang, 天梁 Tian Liang, 文曲 Wen Qu  (命宮 Life palace→natal 子女 Children)", "大林木 Great Forest Wood", "(lunar 1988, month 7, day 7)"])
     ok(`(c) fixture --gloss prints "${s}"`, out.includes(s));
   ok("(c) leap month reads as a leap month", cli(["1990-07-01", "05:20", "+8", "+8", "31.23", "121.47", "male", "--gloss", "--only", "bazi", "--std-time"]).includes("(lunar 1990, leap month 5, day 9)"));
 }

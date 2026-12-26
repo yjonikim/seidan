@@ -151,7 +151,7 @@ function readZwds(c) {
   const small = all((p) => p.adjectives), changed = Object.fromEntries(b.palaces.flatMap((p) => p.majors.concat(p.minors)).filter((s) => s.mutagen).map((s) => [s.mutagen, s.name])), ld = chart.rawDates.lunarDate;
   small["截路 空亡"] = [small["截路"], small["空亡"]].sort((x, y) => BRANCHES.indexOf(x) - BRANCHES.indexOf(y)).join(""); delete small["截路"]; delete small["空亡"];
   return {
-    lunar: [ld.lunarYear, ld.lunarMonth, ld.lunarDay, ld.isLeap], lunarText: inFigures(b.lunarEn), hourIndex: C.zwdsTimeIndex(ct.hh), centre: b.chineseDate, bureau: b.bureau, body: b.palaces.filter((p) => p.isBody).map((p) => p.branch).join(""),
+    lunar: [ld.lunarYear, ld.lunarMonth, ld.lunarDay, ld.isLeap], lunarText: inFigures(b.lunarEn), hourIndex: C.zwdsTimeIndex(ct.hh), centre: b.chineseDate, sentYear: ((p) => p.lunarYearStem + p.lunarYearBranch)(C.pillars({ ct, utMs: ut.getTime() })), bureau: b.bureau, body: b.palaces.filter((p) => p.isBody).map((p) => p.branch).join(""),
     palaces: Object.fromEntries(BRANCHES.map((z) => [z, at(z).stem + at(z).name])), life: b.palaces.filter((p) => p.isLife).map((p) => p.branch).join(""),
     majors: all((p) => p.majors), minors: all((p) => p.minors), small, changes: ["禄", "权", "科", "忌"].map((k) => changed[k]),
     stages: BRANCHES.map((z) => z + at(z).changsheng12).join(" "), scholars: BRANCHES.map((z) => z + at(z).boshi12).join(" "),
@@ -340,7 +340,7 @@ function main(argv) {
       same("luck count", k.luck.length, g.luck.length); k.luck.forEach((p, i) => same(`luck.${i + 1}`, p, g.luck[i]));
     },
     zwds(c, k, g) {
-      for (const f of ["lunar", "hourIndex", "centre", "bureau", "body", "changes", "stages", "scholars", "decades"]) same(f, k[f], g[f]); same("lunar in English", k.lunar, g.lunarText);
+      for (const f of ["lunar", "hourIndex", "centre", "bureau", "body", "changes", "stages", "scholars", "decades"]) same(f, k[f], g[f]); same("lunar in English", k.lunar, g.lunarText); same("centre year, sent into another board", k.centre.split(" ")[0], g.sentYear);   /* 太歲入卦 in synastry.js and tree.js */
       for (const z of BRANCHES) same(`palaces.${z}`, k.palaces[z], g.palaces[z]);
       same("palaces marked Life", BRANCHES.find((z) => k.palaces[z].slice(1) === "命宫"), g.life);
       for (const f of ["majors", "minors", "small"]) { for (const s of Object.keys(k[f])) same(`${f}.${s}`, k[f][s], g[f][s]); same(`${f} and nothing else`, [], Object.keys(g[f]).filter((s) => !(s in k[f]))); }
