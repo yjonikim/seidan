@@ -117,3 +117,19 @@ life by a random number of months. A result that holds only against (ii) is an e
 
 Anything else is exploratory and will be called that. If the main result is null, it is reported as null.
 Protocol v1 saved 2026-12-26T20:55:42Z
+
+## Amendment 1 (2026-12-26T21:20Z); seen so far: counts of candidates by country, sex and occupation. No events, no charts
+
+- **Birth data source.** Astro-Databank, the source of Rodden ratings, bars automated agents (this one by name) and is not used, nor are copies of it. In its place: the
+  Open Gauquelin Database (opengauquelin.org, CC-BY-SA), only its records published by the Gauquelins' laboratory, which collected them from birth registries
+  (the equivalent of AA). Records known only from Müller's lists are left out: their source codes could not be verified. Consequence: people are from
+  France, Italy, Germany, Belgium, the Netherlands, Algeria under France and the United States.
+- **Candidates.** A record is tied to a Wikidata entry by the exact birth date and the family name; entries with several birth dates, or several records, are left
+  out; so are entries with fewer than 20 Wikipedia language versions (too thinly documented). The identifier hashed for the order is the Wikidata one.
+- **Clock.** The offset is worked out from the source (its local time against its universal time) and compared with the IANA history of the birthplace, found from its
+  coordinates: local mean time from the longitude while that history says "LMT", the zone's own offset after. Allowed difference 5 minutes. Where the source gives universal time only,
+  the history's offset must turn it into a clock time within a minute of a multiple of five, as registries write them; otherwise the person is left out. The Netherlands (missing from the
+  packaged history): local mean time to April 1909, Amsterdam time after, October to March only.
+- **Fields** for the quota: stage and screen (music included), sport, politics and military and business, letters, science and medicine, visual arts.
+- **Biography** used for events: the person's Wikipedia articles, English and that of the country. The events are drawn up by readers (AI agents) who are given only the articles.
+- **Learned mixture**: fitted by contrast between real charts and decoys (a ridge-regularised discriminant), so that it cannot learn age.
