@@ -47,6 +47,10 @@ const ymd = (t) => new Date(t).toISOString().slice(0, 10);
   for (const [bad, re] of [[{ date: "" }, /Date/], [{ date: "2001-02-29" }, /Date/], [{ date: "1500-01-01" }, /Date/], [{ time: "" }, /Clock time/], [{ clockoff: "" }, /Clock UTC offset/], [{ clockoff: "15" }, /Clock UTC offset/], [{ stdoff: "-13" }, /Standard offset/], [{ lat: "90" }, /Latitude/], [{ lat: "" }, /Latitude/], [{ lon: "181" }, /Longitude/], [{ gender: "" }, /Gender/]])
     ok(`bad form ${JSON.stringify(bad)} is one plain sentence`, re.test(P.personOf({ ...form, ...bad }).error || ""), P.personOf({ ...form, ...bad })); }
 
+{ const good = { date: "2000-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 51.5, lon: 0, gender: "female" }, blank = { date: "", time: "", clockoff: null, stdoff: null, lat: null, lon: null, gender: "female" };
+  ok("the page opens on the first saved chart it can use: a blank or broken one is passed over", P.firstUsable({ Bb: good, Aa: blank, A0: null, A1: 5, A2: { ...good, lat: 95 } }) === "Bb" && P.firstUsable({ Zz: good, Bb: good }) === "Bb");
+  ok("with no usable chart it opens on the empty form", P.firstUsable({}) === null && P.firstUsable({ Aa: blank }) === null); }
+
 /* ---------- the strips against the engine ---------- */
 for (const [args, o] of [["2000-01-01 12:00 0 0 51.5 0 female", { from: 2027, to: 2036, gloss: true }], ["1975-06-10 03:15 -4 -5 40.7 -74 male", { from: 2030, to: 2032, deep: true, clusterYearly: true }], ["2029-03-03 22:10 9 9 35 139 female", { from: 2029, to: 2031 }], ["1990-02-02 03:00 2 2 69.6 18.9 male", { from: 2027, to: 2028 }]]) {
   const a = args.split(" "), person = { date: a[0], time: a[1], clockoff: +a[2], stdoff: +a[3], lat: +a[4], lon: +a[5], gender: a[6] };

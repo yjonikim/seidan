@@ -7,6 +7,7 @@
    First half: plain functions without the DOM, exported under Node for tests-board-page.js.
      cleanState(raw, nextYear, siteGloss)  what comes out of storage, made safe
      personOf(form)                        the birth form -> { person } or { error }, by the rules of cliargs.js
+     firstUsable(profiles)                 the saved chart the page opens on, or null
      layout(res)                           build()'s result -> strips with every period and event placed on one time axis
      boardHtml(L), detailOf(L, s, i), clusterListHtml(res), handoverText(res)
    Second half: the page. Storage: calculador.board.v1 (span, switches). It reads the main page's saved charts
@@ -52,6 +53,12 @@ function personOf(f) {
   const gender = f.gender === "male" ? "male" : f.gender === "female" ? "female" : null;
   if (!gender) return { error: "Gender: male or female (ZWDS and the BaZi luck pillars need it)." };
   return { person: { date: d[0], time: `${String(+tm[1]).padStart(2, "0")}:${tm[2]}`, clockoff, stdoff, lat, lon, gender } };
+}
+
+/* the name of the first saved chart a board can be made for, or null: the main page's Save took blank charts until 2026-12-26 */
+function firstUsable(all) {
+  const n = Object.keys(all).sort().find((k) => all[k] && typeof all[k] === "object" && !personOf({ gender: "female", ...all[k] }).error);
+  return n === undefined ? null : n;
 }
 
 /* ---------- the strips ----------
@@ -120,7 +127,7 @@ function clusterDetail(res, k, yearly) {
   return [BD.clusterLine(c)].concat(res.handovers.filter((h) => h.t >= c.start && h.t <= c.end && (yearly || !h.yearly)).map((h) => `${ymd(h.t)}  ${h.row.padEnd(8)} ${h.labels.join("; ")}`));
 }
 
-const PURE = { cleanState, spanOf, personOf, layout, detailOf, boardHtml, clusterListHtml, handoverText, clusterDetail, esc, YEAR_MIN, YEAR_MAX, MAX_SPAN };
+const PURE = { cleanState, spanOf, personOf, firstUsable, layout, detailOf, boardHtml, clusterListHtml, handoverText, clusterDetail, esc, YEAR_MIN, YEAR_MAX, MAX_SPAN };
 if (IS_NODE) { module.exports = PURE; return; }
 
 /* =====================================================================================================
@@ -138,7 +145,6 @@ function fillProfiles() {
   const names = Object.keys(profiles()).sort(), sel = $("profileSel");
   sel.innerHTML = names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
   $("profileBar").hidden = !names.length;
-  return names;
 }
 function fillForm(name) {
   const p = profiles()[name]; if (!p || typeof p !== "object") return false;
@@ -226,8 +232,8 @@ $("csvBtn").addEventListener("click", () => { if (R) download(`seidan-board-${R.
 for (const id of ["gloss", "deep", "yearly", "circKey"]) $(id).addEventListener("change", () => { if (R) calculate(); });
 
 showControls();
-const names = fillProfiles();
-if (names.length && fillForm(names[0])) calculate();       /* as the main page: it opens on the first saved chart, else on an empty form */
+const first = firstUsable(profiles()); fillProfiles();
+if (first !== null) { $("profileSel").value = first; fillForm(first); calculate(); }       /* as the main page: it opens on the first saved chart it can use, else on an empty form */
 else blank("Fill in the birth data and press Show the board. Everything is worked out in this browser.", false);
 window.SeidanBoardPage = { state: () => ({ ...S }), result: () => R };
 })();

@@ -573,12 +573,13 @@
     const e = $("errbox");
     e.textContent = msg; e.style.display = msg ? "block" : "none";
   }
-  /* range checks shared by the form and by imported files; returns a message or "" */
+  /* range checks shared by the form, Save and imported files; returns a message or "" */
   function validateChart(p) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || "")) return "Date must be YYYY-MM-DD.";
     const [y, m, d] = p.date.split("-").map(Number), dt = new Date(Date.UTC(y, m - 1, d));
     dt.setUTCFullYear(y);
     if (dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return `${p.date} is not a calendar date.`;
+    if (y < 1583 || y > 2999) return `The year must be between 1583 and 2999 (${p.date}).`;   /* as cliargs.js: before 1583 the pillars and the planets would be read from two different calendars */
     const tm = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(p.time || "");
     if (!tm || +tm[1] > 23 || +tm[2] > 59) return "Time must be HH:MM (00:00 to 23:59).";
     if (!Number.isFinite(p.clockoff) || Math.abs(p.clockoff) > 14) return "Clock UTC offset must be a number from -14 to +14.";
@@ -586,6 +587,11 @@
     if (!Number.isFinite(p.lat) || Math.abs(p.lat) > 90) return "Latitude must be between -90 and 90.";
     if (!Number.isFinite(p.lon) || Math.abs(p.lon) > 180) return "Longitude must be between -180 and 180 (east positive).";
     return "";
+  }
+  /* what the form still lacks, by the names its fields carry; "" when every one is filled in */
+  function missingFields(p) {
+    const need = [["date", p.date], ["clock time", p.time], ["clock UTC offset", p.clockoff], ["standard offset", p.stdoff], ["latitude", p.lat], ["longitude", p.lon]];
+    return need.filter(([, v]) => v === "" || Number.isNaN(v)).map(([n]) => n).join(", ");
   }
   function calculate() {
     showError("");
@@ -681,6 +687,8 @@
   $("saveBtn").addEventListener("click", () => {
     const p = readForm();
     if (!p.name) { showError("Give the chart a name to save it."); return; }
+    const missing = missingFields(p), bad = missing ? `Still missing: ${missing}.` : validateChart(p);
+    if (bad) { showError(`Chart not saved. ${bad}`); return; }   /* an unusable chart in the list would greet every visit with an error */
     const all = getProfiles(); all[p.name] = p; setProfiles(all);
     refreshProfileList(); $("profileSel").value = p.name; showError("");
   });
@@ -892,11 +900,12 @@
   });
   document.querySelector('nav [data-tab="synastry"]').addEventListener("click", renderSynPick);
 
-  /* start on the first saved chart. With nothing saved the form stays empty and one line says how to begin:
+  /* start on the first saved chart that can be calculated: until 2026-12-26 Save also took blank ones, and one of those
+     may still be in the list (Load shows what is wrong with it, Delete removes it). With nothing saved the form stays empty and one line says how to begin:
      the page is public, so it ships with nobody's birth data in it. */
   refreshProfileList();
-  const first = getProfiles()[$("profileSel").value];
-  if (first) { fillForm(first); calculate(); }
+  const stored = getProfiles(), first = Object.keys(stored).sort().find(n => stored[n] && !validateChart(stored[n]));
+  if (first !== undefined) { $("profileSel").value = first; fillForm(stored[first]); calculate(); }
   else $("startNote").hidden = false;
   renderBlindPick(); renderBlindState(); renderSynPick(); renderMansion();
 })();

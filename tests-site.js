@@ -131,6 +131,29 @@ ok("app.js starts in the stub and opens the first saved chart", /Sun/.test($("pl
   ok("first visit: app.js carries no birth date of its own", !/\b(19|20)\d\d-\d\d-\d\d\b/.test(APP.replace(/\/\*[\s\S]*?\*\//g, "")), (APP.replace(/\/\*[\s\S]*?\*\//g, "").match(/.{0,40}\b(19|20)\d\d-\d\d-\d\d\b.{0,20}/) || [""])[0]);
 }
 
+/* ---------- Save chart: only a chart that can be calculated goes into the list ---------- */
+{
+  const PKEY = "calculador.profiles.v1", BLANK = { name: "Aa", date: "", time: "", clockoff: null, stdoff: null, lat: null, lon: null, gender: "female", solartime: true };
+  const s = makeSite(null), q = s.$, F = { pname: "Made up", bdate: "1975-03-09", btime: "06:15", clockoff: "-5", stdoff: "-5", lat: "40.7", lon: "-74" };
+  const save = (o) => { for (const [k, v] of Object.entries({ ...F, ...o })) q(k).value = v; q("saveBtn").click(); return q("errbox").style.display === "block" ? q("errbox").textContent : ""; };
+  const list = () => JSON.parse(s.store.get(PKEY) || "{}");
+  const all = save({ bdate: "", btime: "", clockoff: "", stdoff: "", lat: "", lon: "" });
+  ok("save: an empty form is refused, and the message names every missing field", all === "Chart not saved. Still missing: date, clock time, clock UTC offset, standard offset, latitude, longitude." && !s.store.has(PKEY), all);
+  for (const [o, re] of [[{ bdate: "" }, /Still missing: date\.$/], [{ btime: "" }, /Still missing: clock time\.$/], [{ clockoff: "" }, /Still missing: clock UTC offset\.$/], [{ stdoff: "" }, /Still missing: standard offset\.$/],
+    [{ lat: "" }, /Still missing: latitude\.$/], [{ lon: "" }, /Still missing: longitude\.$/], [{ lat: "95" }, /Latitude/], [{ lon: "200" }, /Longitude/], [{ clockoff: "20" }, /Clock UTC offset/], [{ bdate: "2001-02-29" }, /not a calendar date/], [{ bdate: "0975-03-09" }, /between 1583 and 2999/]]) {
+    const e = save(o); ok(`save: ${JSON.stringify(o)} is refused and says why`, /^Chart not saved\. /.test(e) && re.test(e) && !s.store.has(PKEY), e); }
+  ok("save: a complete chart is saved and the message goes", save({}) === "" && list()["Made up"] && list()["Made up"].lat === 40.7);
+  const kept = JSON.stringify(list()); save({ lat: "" });
+  ok("save: a refused save leaves the chart of that name as it was", JSON.stringify(list()) === kept, list());
+  ok("a year outside 1583-2999 is not calculated either (the command line's limits)", ["1582-12-31", "3000-01-01", "0019-05-17"].every(d => /between 1583 and 2999/.test(s.calc([d, "06:15", 0, 0, 40, 0, "male"]))) && ["1583-01-01", "2999-12-31"].every(d => s.calc([d, "06:15", 0, 0, 40, 0, "male"]) === ""));
+  /* a blank chart saved before this check: the page opens on the next good one, or as on a first visit */
+  const two = makeSite({ Aa: BLANK, Seed: SAVED.Seed }), one = makeSite({ Aa: BLANK });
+  ok("a blank chart left in the list is passed over: the page opens on the first usable one, without an error", !two.$("errbox").textContent && two.$("bdate").value === "1970-01-01" && two.$("profileSel").value === "Seed" && /Sun/.test(two.$("planetTable").querySelector("tbody").innerHTML), two.$("errbox").textContent);
+  ok("with only a blank chart in the list the page opens as on a first visit", !one.$("errbox").textContent && one.$("startNote").hidden === false && one.store.has(PKEY), one.$("errbox").textContent);
+  one.$("profileSel").value = "Aa"; one.$("loadBtn").click();
+  ok("Load on the blank chart still says what it lacks", /Need date, time/.test(one.$("errbox").textContent), one.$("errbox").textContent);
+}
+
 /* ---------- parity against the CLI ---------- */
 function cli(c, tz) {
   const [date, time, co, so, lat, lon, gender, solar, asof] = c;
@@ -324,7 +347,7 @@ for (const [where, clock, std, lat, lon] of [["New York", -5, -5, 40.7, -74.0], 
     [["", "", 1, 1, "", "", "male", true, ""], /Need date/],
   ];
   for (const [c, re] of cases) { let msg; try { msg = site.calc(c); } catch (e) { msg = "THREW " + e.message; } ok(`validation: ${re} for ${JSON.stringify(c.slice(0, 6))}`, re.test(msg), msg); }
-  let msg; try { msg = site.calc(["3500-03-03", "12:00", 1, 1, 10, 10, "male", true, "2026-01-01"]); } catch (e) { msg = "THREW " + e.message; }
+  let msg; try { msg = site.calc(["2990-03-03", "12:00", 1, 1, 10, 10, "male", true, "2026-01-01"]); } catch (e) { msg = "THREW " + e.message; }
   const tx = $("dignityOut").textContent + $("timingExtra").textContent;
   ok("as-of before birth: no 'undefined' in profections", !msg && !/undefined/.test(tx), msg || (tx.match(/.{0,40}undefined.{0,10}/) || [""])[0]);
 }

@@ -69,6 +69,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | TORTURE-CHINESE.md | Second round of trying to break the Chinese side: what was run, what was wrong (C1 to C4, fixed), school questions for the owner | "the Chinese torture test" |
 | TORTURE-JYOTISH.md | Second Jyotish stress test: what was covered, what was found (J1 to J7, fixed), and the questions of school still open for the owner | "the Jyotish torture report" |
 | STITCH-2026-12-26.md | What the branch of 26 December 2026 puts together (board, `--daily`, three stress tests), what changes in print, and one numbered list of every question still open for the owner | "the stitch note" |
+| STITCH2-QUESTIONS.md | The 31 open questions of STITCH-2026-12-26.md in plain words, each with a recommendation, and what the check of that branch found, fixed and ran | "the question sheet" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -97,7 +98,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The strike calendar: a rule, an orb or an edge is off: core-elect.js. The printout, a flag, the CSV or JSON: elect.js. Its page looks wrong, or a switch, the day panel or a download misbehaves: elect-app.js (elect.html for layout).
 - The technique board: a date, a lord, a missing or extra line, a handover or a cluster is off: core-board.js (a BaZi or ZWDS line: `baziSpan` / `zwdsSpan` in core-chinese.js). A flag or the way it prints: board.js. Its page looks wrong, or a tap, a switch or the download misbehaves: board-app.js (board.html for layout).
 - Da Liu Ren board: dlr.py only. It is Python and separate from everything else.
-- Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form.
+- Saved charts, import/export, toggles that stick between visits: app.js. With nothing saved the page opens on an empty form. Save and import take only a chart that `validateChart` accepts; the page opens on the first saved chart that passes it (board.html: `firstUsable` in board-app.js).
 
 ### The technique board
 
@@ -152,7 +153,7 @@ node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-torture-jyotish.js  # 13, ~10 s (the checks left by the second Jyotish stress test)
 node tests-cli.js            # 149, ~26 s (--fuzz N [--seed S] for more)
-node tests-site.js           # 705, ~8 s
+node tests-site.js           # 723, ~8 s
 node tests-synastry-tree.js  # 126, ~2 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 132, ~60 s
@@ -162,7 +163,7 @@ node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with test
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
 node tests-board.js          # 170, ~2 min (--quick leaves out the 120 random charts: 167, ~30 s; --fuzz N [--seed S]; prints its largest gaps from Swiss Ephemeris)
-node tests-board-page.js     # 82, ~12 s (board-app.js against core-board.js; run it when either or board.html changes)
+node tests-board-page.js     # 84, ~12 s (board-app.js against core-board.js; run it when either or board.html changes)
 node tests-board-review.js   # 13, ~30 s (the reviewer's checks; run it with tests-board.js)
 node tests-golden.js         # 66861, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
@@ -218,7 +219,7 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.
 - index.html requests a web font from fonts.googleapis.com; chart data never leaves the browser.
 - extras.js solar return keeps its own position code (AUDIT open item).
-- The technique board: all dates are UT calendar days (a turn late in the evening in Asia or early in the morning in America falls on the neighbouring local day). A transit pass is as exact as the planet is slow: within about 30″ of Swiss Ephemeris (the transiting and the natal planet each bring their own error), which is minutes for Jupiter and up to most of a day for Uranus, Neptune or Pluto near a station. Progressed stations of the slow planets are good to weeks at best. The bounds row moves by about a year for every four minutes of birth time. ZWDS decade and year dates are iztro's (both turn at the lunar new year); before the first decade iztro gives the childhood limit, listed as such. Vimshottari stops after its 120 years. BaZi luck pillars keep the day-count start rule (see above).
+- The technique board: all dates are UT calendar days (a turn late in the evening in Asia or early in the morning in America falls on the neighbouring local day). A transit pass is as exact as the planet is slow: within about 30″ of Swiss Ephemeris (the transiting and the natal planet each bring their own error), which is minutes for Jupiter and up to a day, now and then two or three, for Uranus, Neptune or Pluto near a station (58 hours in the worst of 56 invented charts). Progressed stations of the slow planets are good to weeks at best. The bounds row moves by about a year for every four minutes of birth time. ZWDS decade and year dates are iztro's (both turn at the lunar new year); before the first decade iztro gives the childhood limit, listed as such. Vimshottari stops after its 120 years. BaZi luck pillars keep the day-count start rule (see above).
 
 ### Where to look first
 
