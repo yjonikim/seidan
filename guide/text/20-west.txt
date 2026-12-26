@@ -1,0 +1,277 @@
+#! west | Western: the birth chart
+
+This is the older, traditional Western toolkit, from Greek and medieval sources, with Uranus, Neptune and Pluto added. The zodiac is **tropical**: it starts from the spring equinox, not from the stars.
+
+## signs | The twelve signs | | | zodiac; tropical; sign
+what: The Sun's yearly path cut into twelve equal pieces of 30 degrees, used as an address system.
+read: A position is a degree within a sign. Short forms such as Cnc (Cancer), Sco (Scorpio) and Aqu (Aquarius) appear in the calendars.
+ex: Moon     13°19′ Scorpio  WS8 P7
+en: Sign | Short | Ruler | Element and kind | Tradition's picture
+- Aries=Ari | Ari ♈ | Mars | fire, starting | bold, quick, first through the door
+- Taurus=Tau | Tau ♉ | Venus | earth, fixed | steady, sensual, slow to move
+- Gemini=Gem | Gem ♊ | Mercury | air, double | curious, talkative, two-minded
+- Cancer=Cnc=Can | Can, Cnc ♋ | Moon | water, starting | protective, homely, changeable
+- Leo | Leo ♌ | Sun | fire, fixed | proud, warm, central
+- Virgo=Vir | Vir ♍ | Mercury | earth, double | careful, skilled, critical
+- Libra=Lib | Lib ♎ | Venus | air, starting | fair, social, weighing
+- Scorpio=Sco | Sco ♏ | Mars | water, fixed | intense, private, stubborn
+- Sagittarius=Sag | Sag ♐ | Jupiter | fire, double | restless, frank, far-seeing
+- Capricorn=Cap | Cap ♑ | Saturn | earth, starting | patient, ambitious, dry
+- Aquarius=Aqu | Aqu ♒ | Saturn | air, fixed | principled, detached, contrary
+- Pisces=Pis | Pis ♓ | Jupiter | water, double | gentle, porous, imaginative
+trad: Older books use signs mainly to judge how comfortable a planet is. Long personality portraits of signs are mostly a twentieth-century habit.
+weight: Core, as the frame for everything else. As a description of character on its own, much lighter.
+schools: Vedic astrology measures the signs from the stars, so its signs differ (see [[ayanamsa]]). Some modern astrologers give Scorpio, Aquarius and Pisces to Pluto, Uranus and Neptune. seidan uses the seven old rulers only.
+time: Low, except for the Moon and any planet near the edge of a sign.
+src: ptol, lilly, brennan
+
+## planets | The planets | | | Sun; Moon; planet; body; benefic; malefic; Node; North Node; South Node; luminary; outer planets
+what: The ten moving lights whose positions make up the chart. Old usage counts the Sun and Moon as planets too.
+read: One line each: place, houses, and Rx if moving backwards.
+ex: Saturn   10°23′ Taurus  WS2 P1  Rx
+en: Planet | Glyph | Tradition's keywords | Old label
+- Sun | ☉ | vitality, honour, fathers, authority | light of the day
+- Moon | ☽ | body, moods, mothers, daily change | light of the night
+- Mercury | ☿ | speech, trade, learning, wit | neutral
+- Venus | ♀ | love, art, pleasure, agreement | gentle benefic
+- Mars | ♂ | drive, conflict, heat, cutting | difficult: lesser malefic
+- Jupiter | ♃ | growth, luck, law, generosity | great benefic
+- Saturn | ♄ | limits, time, duty, endurance | difficult: greater malefic
+- Uranus | ♅ | breaks, invention, surprise | modern
+- Neptune | ♆ | dreams, fog, longing | modern
+- Pluto | ♇ | power, endings, depth | modern
+- Node=NNode=SNode | ☊ ☋ | the two points where the Moon crosses the Sun's path. North Node: appetite and increase. South Node: release and decrease | used in firdaria and synastry
+trad: **Benefic** means "doer of good" and **malefic** "doer of harm". Both are labels for a planet's usual manner, not for its result in every chart.
+weight: Core for the seven visible planets. Modern for Uranus, Neptune and Pluto, which were found in 1781, 1846 and 1930, long after the rules were written.
+schools: Strict traditional astrologers leave the three outer planets out. seidan prints them but gives them no dignities and skips aspects between two of them.
+time: Low for all but the Moon, which moves a degree in about two hours.
+src: ptol, valens, lilly
+
+## retrograde | Retrograde, direct and stations | | | Rx; direct; station; stations; stationary; stations retrograde; stations direct
+what: A planet that seems to move backwards for a while, because Earth is overtaking it or being overtaken.
+read: Rx beside the planet. "Stations retrograde" is the moment it stops to turn back, and "stations direct" the moment it goes forward again.
+ex: Mars stations retrograde at 10°25′ Virgo: square natal Pluto (1°01′)
+trad: Read as delay, second thoughts, or matters that return. A planet standing still is thought especially loud.
+weight: Supporting in a birth chart, strong when choosing dates.
+schools: Medieval authors counted it a weakness. Many modern astrologers read it as an inward turn. seidan's mark looks one hour ahead, so it switches about half an hour early at a station (question 2 on the owner's list).
+time: Low, unless the planet turned that very day.
+src: lilly, biruni
+
+## asc | Ascendant and Midheaven | | | Asc; Ascendant; rising sign; MC; Midheaven; Dsc; Descendant; IC; angle; angles; angular; Asc MC
+what: The degree of the zodiac rising in the east at birth, and the one at the top of the sky.
+read: Two lines, Asc and MC, below the planets. The **Dsc** (Descendant) is the point opposite the Asc, and the **IC** is opposite the MC. All four are called the angles.
+ex: Asc      24°17′ Aries
+ex: MC        9°36′ Capricorn
+trad: The Ascendant is the person: body, manner, and the ship the life sails in. The Midheaven is standing, work and what the world sees. The Descendant is the partner, the IC home and roots. A planet close to an angle is thought to speak loudest. Ann has Jupiter less than a degree from the Ascendant.
+weight: Core. Most traditional reading starts here.
+schools: No dispute about the points themselves. Inside the polar circles the usual formula can give the wrong side; seidan always takes the point that is truly rising.
+time: High. A degree passes every four minutes on average, and a whole sign in about two hours.
+src: ptol, valens, brennan
+
+## houses | The twelve houses | | | house; houses; WS; whole-sign; whole sign; Placidus; Placidus cusps; cusp; cusps; Porphyry; Porphyry cusps; Po; house overlay
+what: Twelve slices of the sky around the birthplace, each given a department of life.
+read: Two numbers per planet. **WS** (whole-sign) counts the rising sign as house 1, the next sign as 2, and so on. **P** (Placidus) divides the sky by time and has uneven slices whose starting points, the **cusps**, are listed. **Po** (Porphyry) replaces P only near the poles, where Placidus cannot be worked out.
+ex: Mars     27°57′ Aquarius  WS11 P12
+en: House | Tradition's department
+- 1st house | body, character, life itself
+- 2nd house | possessions, income
+- 3rd house | siblings, neighbours, short journeys, messages
+- 4th house | home, parents, land, endings
+- 5th house | children, pleasure, creativity
+- 6th house | labour, illness in the old books, service
+- 7th house | marriage, partners, open opponents
+- 8th house | death, inheritance, other people's money
+- 9th house | long journeys, religion, higher learning
+- 10th house | career, reputation, rulers
+- 11th house | friends, allies, hopes
+- 12th house | isolation, hidden enemies, confinement
+trad: Houses 1, 4, 7 and 10 are the strong, visible ones. Houses 6, 8 and 12 are called dark, because they have no easy angle to the Ascendant. When the two numbers differ, readers who use both take the whole-sign house for the topic and the Placidus house for how strongly it shows.
+weight: Core.
+schools: This is one of astrology's longest quarrels. The oldest texts mostly use whole signs. Placidus became standard through printed tables and is still the commonest in the West. seidan shows both and does not choose, except that the lists on the main tab put Placidus first and the profections use whole signs.
+time: High. All house numbers rest on the Ascendant.
+src: houlding, valens, brennan
+
+## wheel | The wheel | | | wheel; chart wheel; spokes; Save wheel PNG
+what: The round drawing on the Western tab, a map of the sky at birth.
+read: The Ascendant is on the left. The outer ring holds the signs, and the numbered slices are the houses. Lines through the centre join planets in aspect: red for the hard ones and gold for the soft ones.
+trad: The same facts as the table, in the form astrologers are used to.
+weight: Bookkeeping.
+schools: The wheel draws lines within 7 degrees (4 for sextiles), which is not the rule of the printed aspect list. A line in one and not in the other is therefore no mistake.
+time: High for the houses and the turning of the wheel, low for the planets.
+
+## sect | Day chart or night chart | | | sect; diurnal; nocturnal; of sect; out of sect; Diurnal chart; Nocturnal chart; sect unknown
+what: Whether the Sun was above the horizon (diurnal) or below it (nocturnal) at birth.
+read: One line for the chart, and in the last column of the dignity table "of sect" or "out of sect" for each planet. Mercury belongs to either side, so seidan leaves its place empty.
+ex: Diurnal chart.
+trad: Sun, Jupiter and Saturn belong to the day; Moon, Venus and Mars to the night. A planet of the chart's own side is thought more cooperative. The usual rule of thumb: in a day chart Mars is the harder of the two malefics, in a night chart Saturn.
+weight: Strong in Hellenistic and early medieval work, forgotten for centuries, and central again since the 1990s.
+schools: The rules are agreed. In the few minutes around sunrise and sunset seidan goes by the Sun's centre on the true horizon.
+time: High near sunrise and sunset, otherwise low. It also flips the lots and the firdaria.
+src: brennan, valens, ptol
+
+## dignities | Dignities: how well seated a planet is | | | dignity; essential dignity; peregrine; domicile; exaltation; exalted; triplicity; triplicity(part); triplicity (part.); bound; own bound; bounds; terms; face; own face; decan; detriment; fall
+what: A list of the ways a planet can be at home, a guest, or a stranger in the degree where it stands.
+read: One line per planet. The words after its name are its own dignities. "bound:" and "face:" then name the planets that own that small stretch of the zodiac, whoever stands there.
+ex: Moon     fall, triplicity(part)                 bound:Mercury  face:Sun      out of sect
+en: Word | What it means | Picture
+- domicile | in a sign it rules | in its own house
+- exaltation | in one special sign of honour | a guest at the high table
+- triplicity | one of the three helpers of that element | among friends
+- triplicity(part) | the third helper, called "participating". The word does not mean "partly" | a friend of friends
+- own bound | in a small stretch it rules (Egyptian table; also called "terms") | in its own room
+- own face | in a ten-degree slice it rules (also called "decan") | on its own doorstep
+- detriment | opposite its own sign | far from home
+- fall | opposite its exaltation | unheard, out of favour
+- peregrine | none of the helpful ones | a traveller with no papers
+trad: Dignity is about the means a planet has, not about luck. A dignified malefic is thought more orderly, a planet in fall less able to deliver what it means. Ann's Moon is in fall but has a minor helper.
+weight: Core for domicile and exaltation, strong for detriment, fall and triplicity, supporting for bound, minor for face.
+schools: seidan follows the Dorothean triplicities (three helpers) and the Egyptian bounds, the usual choices in revived traditional astrology. Renaissance practice after Lilly has two triplicity rulers and Ptolemy's bounds, so an "own bound" can differ. Some strict authors call a planet peregrine even in detriment; seidan prints "peregrine" only when no word at all applies.
+time: Low, except for a planet close to the end of a bound, and the Moon. Day or night chooses the triplicity helper.
+src: doro, ptol, lilly
+
+## aspects | Aspects: planets in conversation | | | aspect; conjunct; conjunction; sextile; square; trine; opposite; opposition; conj; sext; sq; opp; orb; orbs; applying; separating; out of sign; traditional orbs; hard aspect; soft aspect; averse
+what: Certain distances between two planets at which they are said to see each other.
+read: Planet, aspect, planet, distance from exact, then whether it is still closing.
+ex: Sun      trine     Saturn    0°01′  applying
+en: Aspect | Distance | Tradition says
+- conjunct | 0° | joined, for better or worse
+- sextile | 60° | friendly, an opening
+- square | 90° | friction, pressure
+- trine | 120° | ease, support
+- opposite | 180° | tug of war, or awareness of the other
+- averse | any other distance by sign | no sight of each other; used in the synastry print
+trad: **Applying** (still closing) is read as growing or yet to come, **separating** as fading or past. The smaller the orb, the stronger. **Out of sign** means that the distance fits but the two signs do not, for instance a trine from the last degree of one sign to the first of another. Many traditional readers discount those.
+weight: Core. The tightest three or four matter far more than the rest of the list.
+schools: Orbs differ from book to book. seidan gives each planet its own (Sun 15°, Moon 12°, Mars 8°, Jupiter and Saturn 9°, Mercury and Venus 7°, outer planets 5°) and allows the average of the two, close to Lilly's method. Aspects to Asc and MC take half the planet's orb. Modern minor aspects are left out.
+time: Low between planets, high for anything that touches Asc, MC or a tight aspect of the Moon.
+src: ptol, lilly
+
+## solarphase | Near the Sun: cazimi, combust, under the beams | | | solar phase; cazimi; CAZIMI; combust; under the beams; free of the beams; oriental; occidental; waxing; waning; from Sun
+what: How close each planet stands to the Sun, and on which side.
+read: One word for the distance and one for the side, with the distance in brackets.
+ex: Mercury combust, oriental (8°28′ from Sun)
+en: Word | Limit used here | Tradition says
+- cazimi | within 0°17′ | "in the heart" of the Sun: suddenly very strong
+- combust | within 8°30′ | burnt up, unseen, overruled
+- under the beams | within 15° | dimmed, working in private
+- free of the beams | beyond 15° | visible
+- oriental | rises before the Sun | a morning star: more forward
+- occidental | sets after the Sun | an evening star: more reflective
+- waxing | Moon between new and full | growing
+- waning | Moon between full and new | declining
+trad: A planet hidden in the Sun's glare could not be seen, so it was thought unable to act for itself. Cazimi, dead centre, is the famous exception.
+weight: Strong for combustion in traditional work, supporting for oriental and occidental.
+schools: The limits vary by a degree or two, and the size of cazimi between about 16′ and a full degree. Venus and Mercury can never be far from the Sun, so many readers are gentler with them. A planet in its own sign is often excused.
+time: Low, except for cazimi.
+src: lilly, biruni, brennan
+
+## lots | Fortune and Spirit | | | lot; lots; Lot of Fortune; Lot of Spirit; Part of Fortune; Arabic parts; Fortune; Spirit
+what: Two sensitive points made by laying the distance between Sun and Moon off from the Ascendant.
+read: One line with two positions. Neither is a body in the sky.
+ex: Fortune 27°14′ Aquarius   Spirit 21°19′ Gemini
+trad: **Fortune** is what happens to you: body, health, livelihood, circumstance. **Spirit** is what you do about it: intention, career, choices. Both are starting points for [[zr|zodiacal releasing]].
+weight: Strong in Hellenistic work. Later Western astrology kept Fortune alone, as a supporting point.
+schools: seidan swaps the formula for night births, as most ancient sources do. Ptolemy, and many modern programs, use the day formula always, so a night chart may show Fortune elsewhere.
+time: High. They move with the Ascendant.
+src: valens, paul, ptol
+
+## hermetic | The five Hermetic lots | | | Hermetic lots; Hermetic lots (Paulus); Eros; Necessity; Courage; Victory; Nemesis; Paulus
+what: Five more points of the same kind, one for each of the planets from Mercury to Saturn.
+read: One line, five positions.
+ex: Hermetic lots (Paulus): Eros 4°31′ Libra
+en: Lot | Planet | Tradition says
+- Eros | Venus | desire, friendship, what one is drawn to
+- Necessity | Mercury | constraint, struggle, what cannot be avoided
+- Courage | Mars | boldness, risk
+- Victory | Jupiter | trust, success, help
+- Nemesis | Saturn | what comes back, limits, downfall
+trad: Look at the house a lot falls in and at the state of the planet that rules its sign.
+weight: Minor. Many working astrologers never open them.
+schools: Two recipes survive for Eros and Necessity. Paulus builds them from Venus and Mercury; Valens builds them from Fortune and Spirit. seidan uses Paulus, reversed by night.
+time: High.
+src: paul, valens
+
+## planetaryhour | Planetary day and hour | | | planetary day; planetary hour; day hour; night hour; hour ruler; unavailable at this latitude
+what: The planet that rules the weekday, and the one that rules the hour, in an old seven-planet rota.
+read: Day and night are each cut into twelve, so "hours" are long in summer and short in winter. The day begins at sunrise, so a birth before dawn belongs to the day before.
+ex: Planetary day: Saturn · planetary hour: Mercury (day hour 6 of 12, each 40 min; day counted from sunrise)
+trad: The hour's planet lends its flavour to whatever begins in it. The names of our weekdays come from the same rota.
+weight: Minor for births, supporting for choosing times and for magic.
+schools: The method is agreed. Close to the poles, where the Sun may not rise or set, there is no such hour and seidan says "unavailable".
+time: High. An hour lasts roughly 40 to 80 minutes in middle latitudes.
+src: biruni, lilly, agrippa
+
+## syzygy | Prenatal syzygy | | | prenatal syzygy; syzygy; New Moon; Full Moon; New Moon (conjunction); Full Moon (opposition); days before birth
+what: The last new or full Moon before the birth.
+read: Which of the two it was, where the Moon stood, and how many days before.
+ex: Prenatal syzygy: Full Moon (opposition) with the Moon at 0°25′ Cancer, 9.8 days before birth
+trad: Ptolemy uses it to look for the ruler of a nativity, and others to judge vitality or to test a doubtful birth time.
+weight: Supporting in ancient work, rare today.
+schools: Some take the degree of whichever light was above the horizon at a full Moon. seidan prints the Moon's degree. Its moment is about 40 seconds late (question 1 on the owner's list).
+time: Low.
+src: ptol, valens
+
+## behenian | The fifteen Behenian stars | | | Behenian; Behenian stars; fixed star; fixed stars
+what: Fifteen bright stars that medieval magicians thought especially powerful. The name comes from an Arabic word for "root".
+read: seidan lists only planets or angles within one degree of one of them. For most charts the line ends in "none", as Ann's does.
+ex: Behenian stars within 1° (positions computed for the birth date): none
+en: Star | Nature given by Agrippa | Old reputation
+- Algol | Saturn and Jupiter | the demon's head: danger, but also boldness
+- Alcyone (Pleiades)=Alcyone | Moon and Mars | sight and insight, sorrow
+- Aldebaran | Mars and Venus | riches and honour
+- Capella | Jupiter and Saturn | favour with the great
+- Sirius | Venus | honour, goodwill, peace-making
+- Procyon | Mercury and Mars | favour, and quick rises
+- Regulus | Jupiter and Mars | the royal star: rank, with a warning against revenge
+- Alkaid | Venus and Moon | protection on journeys
+- Algorab | Saturn and Mars | boldness, spite, bad dreams
+- Spica | Venus and Mercury | gifts, gain, protection
+- Arcturus | Mars and Jupiter | prosperity by one's own road
+- Alphecca | Venus and Mars | honour, love and art
+- Antares | Mars and Jupiter | courage, obstinacy, extremes
+- Vega | Mercury and Venus | charm, music, magnetism
+- Deneb Algedi | Saturn and Mercury | law and good counsel, with ups and downs
+trad: A star colours the planet that stands with it. It is said to act suddenly, and mostly when the contact is very tight.
+weight: Minor for most readers. A close contact with Regulus, Spica, Algol or Antares gets more attention.
+schools: seidan goes by position along the zodiac alone. Others ask that star and planet rise or stand overhead together. The old lists were copied many times, and the names and natures of a few stars wander.
+time: Low for planets, high for the Asc and MC.
+src: agrippa, robson
+
+## manazil | The 28 Arabic lunar mansions | | | lunar mansion; Arabic lunar mansion; manazil; mansion; --mansion; Arabic mansion; Moon in mansion; already in it; past the window
+what: The zodiac in 28 equal stations, one for roughly each night of the Moon's monthly round.
+read: The birth line names the station of the Moon. The finder below it (or `--mansion 3`) lists when the Moon will next pass through a station you choose.
+ex: Moon in mansion 18 Al Qalb (8°34′ Scorpio – 21°25′ Scorpio)
+en: Mansion | Begins at | What the magical books use it for
+- Al Sharatain | 0° Aries | journeys; sowing discord
+- Al Butain | 12°51′ Aries | finding hidden things
+- Al Thurayya | 25°42′ Aries | hunters, sailors, craft with fire; all good things
+- Al Dabaran | 8°34′ Taurus | hindering, quarrels
+- Al Haq'a | 21°25′ Taurus | learning, safe return, goodwill
+- Al Han'a | 4°17′ Gemini | hunting, sieges
+- Al Dhira | 17°08′ Gemini | gain, friendship, lovers
+- Al Nathra | 0° Cancer | love, fellowship among travellers
+- Al Tarf | 12°51′ Cancer | hindering travellers, discord
+- Al Jabha | 25°42′ Cancer | love, strong buildings, help against rivals
+- Al Zubra | 8°34′ Leo | voyages, trade
+- Al Sarfa | 21°25′ Leo | harvests, improving helpers and companions
+- Al Awwa | 4°17′ Virgo | goodwill, gain, freedom
+- Al Simak | 17°08′ Virgo | married love; sea travel
+- Al Ghafr | 0° Libra | digging for treasure; parting
+- Al Zubana | 12°51′ Libra | hindering journeys and weddings
+- Al Iklil | 25°42′ Libra | mending bad luck, lasting love
+- Al Qalb | 8°34′ Scorpio | conspiracy and discord; freeing captives
+- Al Shaula | 21°25′ Scorpio | sieges, driving people out
+- Al Na'am | 4°17′ Sagittarius | taming animals, strengthening prisons
+- Al Balda | 17°08′ Sagittarius | harvest, gain, building
+- Sa'd al-Dhabih | 0° Capricorn | escapes, healing charms
+- Sa'd Bula | 12°51′ Capricorn | parting, freeing captives
+- Sa'd al-Su'ud | 25°42′ Capricorn | goodwill in marriage, victory
+- Sa'd al-Akhbiya | 8°34′ Aquarius | sieges, revenge; swift messengers
+- Al Fargh al-Mukdim | 21°25′ Aquarius | union, love, freeing captives
+- Al Fargh al-Thani | 4°17′ Pisces | harvest, income
+- Batn al-Hut | 17°08′ Pisces | trade, safe travel, happy couples
+trad: The mansions belong mainly to magic and to choosing times. The purposes above are condensed from the list Agrippa printed in the sixteenth century, which goes back through the Picatrix to Arabic sources. They are talisman recipes, not personality types.
+weight: Minor in a birth chart, strong for people who work with talismans.
+schools: seidan cuts the zodiac equally from 0° Aries, as the Picatrix does. Others use the actual stars, which now lie about a month's worth of days further on. **These are not the Indian [[nakshatras]] nor the Chinese [[daymansion|day mansions]]**, though all three count about 28 stations. The purposes were written down from general knowledge of Agrippa's list and not compared line by line with an edition.
+time: Low to middling. The Moon spends a little under a day in each.
+src: agrippa, picatrix

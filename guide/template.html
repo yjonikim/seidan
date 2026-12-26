@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>seidan 星団 · plain-English guide (draft)</title>
+<!-- Made by guide/build.js from guide/text. Change the text there, not here. -->
+<style>
+/* the palette, type and plain square boxes of index.html, elect.html and board.html. No web font is fetched: the page is one file */
+:root{--paper:#F2F1EC;--ink:#1E2438;--ink-faded:#626777;--seal:#A63A2E;--rule:#C9C7BE;--tone:#E9E7DF;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-padding-top:4.6rem}
+body{background:var(--paper);color:var(--ink);font-family:'Gowun Batang','Noto Serif KR','Noto Serif CJK KR',serif;line-height:1.6;padding:1rem;max-width:46rem;margin:0 auto;overflow-wrap:break-word}
+a{color:inherit;text-decoration-color:var(--seal);text-underline-offset:.15em}
+a:hover{color:var(--seal)}
+header{margin:.5rem 0 1rem;border-bottom:2px solid var(--ink);padding-bottom:.6rem}
+header h1{font-size:1.6rem;font-weight:700;letter-spacing:.02em}
+header p,.say,.src,.nt{color:var(--ink-faded);font-size:.85rem}
+.draft{border:1px solid var(--seal);color:var(--seal);padding:.4rem .6rem;font-size:.85rem;margin-bottom:1rem}
+#find{position:sticky;top:0;z-index:5;background:var(--paper);padding:.5rem 0;border-bottom:1px solid var(--rule);margin-bottom:1rem}
+#find label{display:block;font-size:.78rem;color:var(--ink-faded)}
+#q::placeholder{color:var(--ink-faded);opacity:.8}
+#q{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:transparent;border:none;border-bottom:1px solid var(--ink);padding:.2rem 0;border-radius:0}
+:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+#hits{list-style:none;max-height:60vh;overflow:auto}
+#hits:not(:empty){border:1px solid var(--ink);border-top:none}
+#hits li{border-bottom:1px solid var(--rule)}
+#hits a{display:block;padding:.45rem .6rem;text-decoration:none}
+#hits a:hover,#hits a:focus-visible{background:var(--ink);color:var(--paper);outline:none}
+#hits span{display:block;font-size:.82rem;opacity:.8}
+#count{font-size:.78rem;color:var(--ink-faded)}
+.toc h3{font-size:.85rem;font-weight:400;color:var(--ink-faded);margin-top:.6rem}
+.toc ul{list-style:none;columns:2;column-gap:1.5rem}
+.toc li{break-inside:avoid;padding:.15rem 0}
+details.box{border:1px solid var(--rule);padding:.7rem .9rem;margin:1rem 0;min-width:0}
+summary{cursor:pointer}
+summary h2{display:inline;font-size:1.15rem;font-weight:700}
+.box>p,.box>ol,.box>ul{margin:.7rem 0}
+.box ol,.box>ul{padding-left:1.4rem}
+.box li{margin:.35rem 0}
+article{border-top:1px solid var(--rule);margin-top:1.4rem;padding-top:.8rem}
+article h3{font-size:1.08rem;font-weight:700}
+article p{margin:.45rem 0}
+.h,.h2{font-weight:400}.h2{color:var(--ink-faded)}
+.lb{color:var(--seal);font-size:.85rem;margin-right:.25rem}
+.lb::after{content:":"}
+code,pre{font-family:var(--mono);font-size:.82em}
+pre{background:var(--tone);padding:.45rem .6rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:.45rem 0;line-height:1.45;font-size:.76rem}
+.tw{overflow-x:auto;margin:.6rem 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;vertical-align:top;padding:.3rem .5rem .3rem 0;border-bottom:1px solid var(--rule)}
+thead th{font-weight:400;font-size:.78rem;color:var(--ink-faded);border-bottom:1px solid var(--ink)}
+tbody th{font-weight:700}
+tbody th .h{font-size:1.1rem;white-space:nowrap}
+td i{color:var(--ink-faded);font-size:.85em}
+tr:target,article:target>h3{background:#E8D9C8}
+.az a{display:inline-block;min-width:1.7rem;padding:.2rem .3rem}
+#az h3{margin:1rem 0 .2rem;border-bottom:1px solid var(--ink)}
+.box .ix{list-style:none;padding:0;columns:2;column-gap:1.5rem;font-size:.88rem;margin:0}
+.ix li{break-inside:avoid;margin:.2rem 0;overflow-wrap:anywhere}
+footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-size:.75rem;color:var(--ink-faded)}
+@media (max-width:560px){
+  body{padding:.7rem}
+  details.box{padding:.6rem .6rem}
+  .toc ul,.box .ix{columns:1}
+  .toc a,.ix a{display:inline-block;padding:.12rem 0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table,tbody,tr,th[scope=row],td{display:block}
+  tr{border-bottom:1px solid var(--rule);padding:.4rem 0}
+  th[scope=row],td{border:none;padding:.05rem 0}
+  td::before{content:attr(data-h) ": ";color:var(--ink-faded);font-size:.8rem}
+  td br{display:none}td i{margin-left:.35em}
+}
+@media print{#find,.draft{display:none}pre{border:1px solid var(--rule)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>seidan <span style="font-weight:400;font-size:.7em">星団</span></h1>
+  <p>a plain-English guide to everything it prints</p>
+</header>
+<p class="draft">Draft, not yet approved. It describes what old traditions say, not established fact.</p>
+<div id="find" role="search" hidden>
+  <label for="q">Look up any word or sign from a printout</label>
+  <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rob Wealth, 正财, combust …" aria-controls="hits">
+  <p id="count" role="status"></p>
+  <ul id="hits"></ul>
+</div>
+<nav class="toc" aria-label="Contents">
+<!--TOC-->
+</nav>
+<main>
+<!--BODY-->
+</main>
+<footer>Works without a connection. Nothing you type leaves this page. Every example is an invented chart.</footer>
+<script>
+"use strict";
+const DATA = /*DATA*/;
+(function () {
+  const $ = (id) => document.getElementById(id), fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").toLowerCase();
+  const rows = DATA.map(([id, show, forms, say, under]) => ({ id, show, say, under, f: fold(forms).split(" ; "), all: fold(show + " " + forms), text: fold(say) }));
+  $("find").hidden = false;
+  /* 0 the very word, 1 a form begins with it, 2 a word in a form begins with it, 3 anywhere in a form, 4 in the sentence.
+     A longer paste ("戊午 Wu-Horse"): the terms it contains, the longest first */
+  function rank(r, q) {
+    if (r.f[0] === q) return -1;
+    if (r.f.includes(q)) return 0;
+    if (r.f.some((x) => x.startsWith(q))) return 1;
+    if (r.all.split(/[\s(]+/).some((w) => w.startsWith(q))) return 2;
+    if (r.all.includes(q)) return 3;
+    const ws = q.split(/\s+/); if (ws.length > 1 && ws.every((w) => r.all.includes(w))) return 3;
+    if (q.length > 2 && r.text.includes(q)) return 4;
+    const inside = r.f.filter((x) => (x.length > 3 || /[\u3400-\u9fff]/.test(x)) && q.includes(x)); if (inside.length) return 6 - Math.min(0.9, Math.max(...inside.map((x) => x.length)) / 40);
+    return 9;
+  }
+  /* spellings of Sanskrit and Chinese names wander: "sade sati" for Sadhe Sati, "nakshatras", "zi-wei" */
+  const loose = (s) => s.replace(/[^a-z\u3400-\u9fff]/g, "").replace(/h/g, "").replace(/w/g, "v").replace(/(.)\1+/g, "$1");
+  function look() {
+    const q = fold($("q").value.trim()), ul = $("hits"); ul.textContent = ""; $("count").textContent = "";
+    if (!q) return;
+    let near = rows.map((r, i) => [rank(r, q), i]).filter((x) => x[0] < 9);
+    if (!near.length && loose(q).length > 3) near = rows.map((r, i) => [loose(r.all).includes(loose(q)) ? 1 : 9, i]).filter((x) => x[0] < 9);
+    const found = near.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    $("count").textContent = found.length ? found.length + (found.length === 1 ? " match" : " matches") + (found.length > 40 ? ", the best 40 shown" : "") : "Nothing found. Try fewer letters, or one word at a time.";
+    for (const [, i] of found.slice(0, 40)) { const r = rows[i], li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("span");
+      a.href = "#" + r.id; a.textContent = r.show; s.textContent = (r.under ? r.under + ": " : "") + r.say; a.append(s); li.append(a); ul.append(li); }
+  }
+  /* a link into a closed section opens it first */
+  function go() { let el = null; try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* not one of ours */ }
+    if (!el) return; for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; el.scrollIntoView(); }
+  $("q").addEventListener("input", look);
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Escape") { $("q").value = ""; look(); } if (e.key === "Enter") { const a = $("hits").querySelector("a"); if (a) a.click(); } });
+  document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    if ($("hits").contains(a)) { $("hits").textContent = ""; $("count").textContent = ""; } if (a.getAttribute("href") === location.hash) { e.preventDefault(); go(); } });
+  addEventListener("hashchange", go); go();
+  addEventListener("beforeprint", () => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+#! synastry | Two people: synastry
+
+The **Synastry** tab, or `node synastry.js`. It lists what two charts do to each other in all four systems and scores nothing, apart from one Indian points table that is a score by nature. No astrological match decides whether two people suit each other.
+
+## synwest | Western synastry | | | synastry; SYNASTRY; Lights and angles by sign; Ptolemy's test of concord; harmonious; discordant; no sight of each other; averse (2/12); averse (6/8); same sign; House overlays; reception; receives; antiscia; antiscion; contra-antiscion; Antiscia contacts; Porphyry for Ann; skipped (needs a birth time); mutual reception; time unknown
+what: The planets of one person compared with the planets and houses of the other.
+read: Four blocks. **Lights and angles by sign** compares the main points by sign alone. **Aspects by degree** lists exact contacts, tightest first. **House overlays** say where one person's planets fall in the other's houses, whole-sign first, then Placidus. **Antiscia** are mirror contacts.
+ex: Ann Sun (Capricorn) – Bo Sun (Taurus): trine [harmonious]
+ex: Ann Moon         opposite  Bo Sun            1°30′   [Ann's Moon receives Bo's Sun (exaltation)]
+table: Word | What it means
+- harmonious, discordant | the two signs get along, or strain
+- averse (2/12), (6/8) | the signs are neighbours, or five apart: "no sight of each other"
+- receives | one planet stands in a sign the other rules or is exalted in, so the other is its host. Read as goodwill that softens a hard aspect
+- antiscion | the mirror image of a point across the line from 0° Cancer to 0° Capricorn; the two degrees have days of equal length. Read as a hidden contact
+- contra-antiscion | the same across the line from 0° Aries to 0° Libra. Read as a hidden strain
+trad: Sun, Moon and Ascendant of the two charts in friendly signs suggest ease together. Venus and Mars speak of attraction, and Saturn contacts of commitment or weight.
+weight: Core for the lights, Ascendant, Venus, Mars and Saturn. Supporting for overlays, minor for antiscia.
+schools: Any two charts show some thirty contacts, so the count means nothing and only the tightest are worth a look. Orbs here are 6° for conjunction and opposition, 5° for trine and square, 4° for sextile, and 2° more when the Sun or the Moon takes part.
+time: High for Asc, MC, houses and the Moon. Without a time seidan leaves these out.
+src: ptol, lilly
+
+## synbazi | BaZi between two people | | | Pillar-to-pillar relations; To Ann; Identical day pillars; the mirror; fu yin; fu yin 伏吟; 伏吟; FAN YIN; FAN YIN 反吟; fan yin; heaven-clash-earth-clash; Stars each chart assigns; nobleman; peach blossom; travelling horse; red phoenix; heavenly joy; falls in the void; none of the tracked set; supplies it; shared gap; nobleman 天乙貴人; peach blossom 桃花; travelling horse 驛馬; red phoenix 紅鸞; heavenly joy 天喜; void
+what: The eight signs of one person against the eight of the other.
+read: First the [[tengods|ten god]] each day master is to the other. Then every contact between pillars, day against day first. Then the surface elements, and the [[shensha|symbolic stars]] that one chart sees in the other.
+ex: To Ann, Bo is 比肩 — Friend (same element, same polarity — a peer)
+ex: Ann year × Bo month: branches harm 害 (Rabbit–Dragon)
+cn: Tradition says
+- 伏吟 | Fú Yín | "fu yin": the two day pillars are identical. A mirror, with closeness and rivalry
+- 反吟 | Fǎn Yín | "fan yin": the two day pillars clash above and below. Attraction with a constant pull apart
+trad: Day pillars weigh most, because the day branch is the partner's seat. A combination there is read as attachment, a clash as friction. If one has what the other lacks ("supplies it"), folk practice calls that a good sign.
+weight: Strong for the day pillars, supporting for the rest.
+schools: The star names here are worded a little differently from the BaZi tab: nobleman is Heavenly Noble, heavenly joy is Sky Happiness, travelling horse is Travel Horse. Synastry needs one of the four named stem clashes for fan yin. The tree screen accepts any controlling stem (question 7 on the owner's list).
+time: Medium. The hour pillar is left out when unknown.
+src: smth, yhzp
+
+## synzwds | Zi Wei between two people | 太歲入卦 | Tài Suì Rù Guà | birth year enters the chart; sits in; inside Ann's board; also strikes; Palace overlays; Mutual Life-star blessing; prosperity mark lands; Same year stem; cohort fact; ZWDS — birth year enters the chart 太歲入卦; one way; major star; empty
+what: One person's birth year is laid on the other's palace board.
+read: "Sits in Ann's Siblings palace" is where Bo's year animal falls. The four lines with arrows show where Bo's year sends its [[fourhua|four transformations]]. **Palace overlays** put the two boards on top of each other.
+ex: prosperity 禄 → Great Gate (Ju Men) in Ann's Health palace
+ex: obstruction 忌 → writing star Wen Chang in Ann's Partner palace (also strikes Career opposite)
+trad: The palace touched is the part of your life where that person is felt. Prosperity there is a gift, obstruction a knot. "Mutual Life-star blessing" means that each one's prosperity lands on a main star of the other's Life palace, and is read as strong mutual liking.
+weight: Strong in some schools, unknown in others.
+schools: A newer technique that several modern lineages teach differently. **Everyone born in the same year gives the same result**, as the printout itself points out for two people with the same year stem.
+time: Very high for the board. Low for the year sent into it.
+src: zwqs, iztro
+
+## ashtakoota | Ashtakoota: the 36-point match | अष्टकूट | uhsh-tuh-KOO-tuh | Ashtakoota; ashtakoota; 36 points; bride seat; groom seat; Seats swapped; TOTAL; traditional floor for a match is 18; Moon signs; counted each way; good; bad; Moon-nakshatra matching; Vashya open; koota; dosha; Brahmin; Kshatriya; Vaishya; Shudra; Chatushpada (quadruped); Manava (human); Jalachara (water); Vanachara (wild); Keeta (insect); Deva; Manushya; Rakshasa; Adi (vata); Madhya (pitta); Antya (kapha); sworn enemies; Bhakoot dosha; Nadi dosha; BHAKOOT DOSHA; NADI DOSHA; buffalo
+what: The Indian matchmaker's score, built entirely from the two birth Moons.
+read: Eight rows of points, then a total out of 36. The heading says who sits in the bride's seat, since three rows depend on direction. For two people of the same sex the total is printed both ways round.
+ex: TOTAL         27.5 / 36   (traditional floor for a match is 18)
+en: Row | Points | Say | What it compares
+- Varna | 1 | VUHR-nuh | four temperaments named after the old social orders: Brahmin (scholar), Kshatriya (warrior), Vaishya (trader), Shudra (worker)
+- Vashya | 2 | VUHSH-yuh | who sways whom, by kind of sign: Chatushpada (quadruped), Manava (human), Jalachara (water), Vanachara (wild), Keeta (insect)
+- Tara | 3 | TAH-rah | how the two birth stars count from each other
+- Yoni | 4 | YOH-nee | an animal for each star: physical ease
+- Graha Maitri | 5 | GRUH-huh MY-tree | friendship between the rulers of the two Moon signs
+- Gana | 6 | GUH-nuh | nature: Deva (gentle, "godly"), Manushya ("human"), Rakshasa (fierce, "demonic")
+- Bhakoot | 7 | bhuh-KOOT | distance between the two Moon signs
+- Nadi | 8 | NAH-dee | three "currents": Adi (vata), Madhya (pitta), Antya (kapha). Different is good, same scores zero
+trad: 18 is the usual floor, and above 24 is called good. **Dosha** (DOH-shuh) means "fault". A **Bhakoot dosha** is a zero for the distance (2/12, 5/9 or 6/8), a **Nadi dosha** a zero for the same current. The yoni animals are horse, elephant, sheep, serpent, dog, cat, rat, cow, buffalo, tiger, deer, monkey, mongoose and lion. A few pairs are "sworn enemies".
+weight: Core in arranged matches in northern India. Good astrologers there always look at the whole charts as well. The old ideas about caste, children and health behind some rows are social history, not knowledge.
+schools: Varna, Vashya and Gana tables differ from book to book, by a few points in the total. There are many exceptions that cancel a dosha, for example when both Moon signs have the same or a friendly ruler. seidan prints the plain score and applies none of them. In the south another system with ten checks is common.
+time: Low to medium. Only the Moon matters. If it changes star that day and the time is unknown, seidan skips the match.
+src: muhurta, onlinej
+
+## mangal | Mangal dosha in synastry | मंगल दोष | MUHNG-guhl DOH-shuh | Mangal dosha; Manglik; Kuja; one-sided; both carry it; clear; traditionally read as cancelling; Mars in H8; clear from Moon; lagna unknown; Mars affliction
+what: Mars standing in one of six houses, counted from the Lagna or the Moon, which folk tradition fears for marriage.
+read: "Clear", or the house and where it was counted from. "One-sided" means that only one of the two has it.
+ex: Mangal dosha (Mars in 1/2/4/7/8/12 from lagna or Moon): Ann: clear; Bo: Mars in H8 from lagna, H4 from Moon — one-sided
+trad: Said to bring heat and quarrels to a marriage. If both have it, it is held to cancel out.
+weight: Folklore with great social force. Counted from two or three points, it touches well over half of all people, and that alone shows how little it can single anyone out.
+schools: The long list of exceptions is itself disputed. The chart section also counts from Venus and synastry does not (question 8 on the owner's list), so one person can be "clear" here and flagged there, as Ann is.
+time: High from the Lagna, low from the Moon.
+src: raman, onlinej
+
+#! tree | The partnership screen
+
+`node tree.js`, on the command line only. It asks one narrow question that the owner of seidan wanted to look at: does this person rate the subject, and is the pairing good for the subject's income?
+
+## treescreen | The tree screen | | | TREE SCREEN; tree screen; tree; TREE; structural; fits; flags; felt; not tallied; [+]; [-]; [.]; info only; control pattern; control; Hypothesis v1; PEER / ANOTHER VINE; peer; vine; backer; BACKER; payer; PAYER; boss; BOSS; output; OUTPUT; the other-polarity peer; maximum mirror; MUTUAL Life-star blessing; one-way admiration; no validated threshold; the knot is ON a writing star; hidden labor; patron house; whose; NO BIRTH TIME; day branches clash; day branches combine
+what: A home-made checklist built from one single past case. It is not a traditional technique.
+read: `[+]` fits the wish, `[-]` repeats the pattern of that one case, `[.]` is information only. "Structural" counts the BaZi and Zi Wei lines, "felt" the Western ones, which are not added in.
+ex: [-] Day master Wu Earth → PEER / ANOTHER VINE (same stem: admiration by recognition, but peers split the same wealth)
+en: Role | The other person's day master is
+- PEER / ANOTHER VINE=another vine | the same stem: an equal who shares the same resources
+- the other-polarity peer | the same element in the other form. For a subject born on a Yi (vine) day this is Jia, the TREE that a vine climbs
+- BACKER | the element that feeds the subject
+- PAYER | the element the subject controls, called wealth
+- BOSS | the element that controls the subject
+- OUTPUT | the element the subject feeds
+trad: The picture of a vine climbing a tree is a classical teaching about Yi wood. The rest of the screen, and all of its plus and minus signs, are the owner's own hypothesis.
+weight: Modern and private. The printout itself says that it has no validated threshold.
+schools: No other program has this. It says "her" throughout, because it was written for one person.
+time: High for houses and the Zi Wei half. Without a time those lines are left out.
+src: dts
+
+#! blind | The blind test
+
+## blindtest | Blind test | | | Blind test; blind packet; SEIDAN BLIND PACKET; Build blind packet; Commitment; SHA-256; sealed key; Chance baseline; answer key; Score and reveal key; reader; packet; Vernon Clark; odds
+what: A fair way to check whether an astrologer can tell which chart belongs to whom.
+read: Tick three or more saved charts. seidan shuffles them and removes the names. A reader guesses, and the page then shows the score and how likely it was by luck.
+table: Word | What it means
+- packet | the text you hand to the reader
+- commitment | a fingerprint of the answers, printed in advance, so that nobody can change them later
+- chance baseline | what pure guessing would score. With three charts, all three are right by luck once in six tries
+trad: Named after the psychologist Vernon Clark, who ran matching tests with astrologers around 1960 and reported success. Later reviews put his results down to small samples, and a well-known controlled test published in Nature in 1985 found no better than chance.
+weight: Modern. This is a test and not a technique.
+schools: One round proves nothing either way. A chart also contains its birth date in disguise, so the reader must not know the birthdays.
+time: Not affected.
+src: carlson
+
+#! megacal | The calendar of loud days
+
+## megacalendar | megacal | | | megacal; megacal v1; loud here; PEAK; LOOP; EXACT; STATION; ECLIPSE; PROFECTION; ZR; FIRDARIA; CIRC; mp; dial; watch; [watch]; double-loaded; basket; ★; #1/365; top 10% per year; layers; midpoint; birth-time sensitive; --layers; --dial; rows; Jupiter dial SU/MO mp; ZR Spirit L2; until; SU/MO
+what: A list of days on which many slow transits press on one chart at the same time.
+read: One line for each event, with date, kind and details. The number after PEAK is the day's score, then its rank in the year.
+ex: 2027-09-19  PEAK       4.64 (#1/365)  Jupiter dial SU/MO mp; Saturn dial SU/MO mp; Jupiter sq Pluto  [watch]
+en: Row | What it means
+- PEAK | among the highest scores of its year
+- LOOP | one pass of a planet that crosses the same point several times
+- EXACT | a single exact contact from a slow planet
+- STATION | a planet stands still on a birth point
+- ECLIPSE | an eclipse on a birth point; ★ when closer than one degree
+- PROFECTION, ZR, FIRDARIA, CIRC=CIRC | background from other techniques, never scored. CIRC is the [[bounds|Ascendant through the bounds]]
+- [watch] | touches a point you asked to be told about
+- dial … mp=mp | a hard contact with the midpoint of two birth planets, here Sun and Moon
+- double-loaded | two moving planets together on one birth point
+- basket | three or more planets in easy aspect to one point
+trad: Transits are traditional. Adding them up into a score is not.
+weight: Modern. "Loud" means many contacts, and the program says itself that it cannot tell good from bad.
+schools: The scoring rules are seidan's own and frozen as version 1.
+time: Low for planets, high for Asc, MC and CIRC.
+src: ebertin
+
+#! elect | The strike calendar
+
+The page **election strike calendar**, or `node elect.js`. "Election" here means electing a moment: choosing when to begin something. It needs no birth chart. It crosses out poor time by old rules and shows what is left.
+
+## strikecal | How to read the calendar | | | election; elections; elect; strike calendar; strike; struck; shade; shaded; shades; pool; POOL; clear; awake; open; cut; both; part; waking hours; longest clear window; hatched; Common defaults; Strict; Lenient; Wide orbs both ways; rule set; none in the pool; Nothing left in the pool; Natal strip; THE POOL, MONTH BY MONTH; mostly shaded; open but cut; only overnight; Longest in the pool; follows shaded time; marked; count alike
+what: One row for each planet and one character or cell for each day, showing which rules spoil that day.
+read: **Struck** time is ruled out, **shaded** time is doubtful, and the **pool** is the time when none of the rows you count is struck. Those rows carry a star.
+ex: Moon *       298 h   204 h   179 h   lP./NB........P.XXf/lPlHllllN..
+en: Sign | What the day is like
+- . | open: eight waking hours or more are left
+- / | open but cut: as many left, yet four or more are gone
+- small letter | open but mostly shaded
+- CAPITAL | too little is left; the letter names the rule
+- P | part of the day is usable
+- N | only the night is usable
+- Z | the planet is in the heart of the Sun ([[solarphase|cazimi]]) in waking hours
+- + | the planet has support from Venus or Jupiter
+- s | on the POOL row: mostly shaded
+- % | on the POOL row: shaded and cut
+- - | nothing worth having is left
+trad: Choosing by elimination is how the old handbooks begin: first avoid the worst, then look for the best.
+weight: Core in this branch of astrology for the Moon rules, retrogrades and combustion. The colours and thresholds are seidan's design.
+schools: Every rule can be off, shade or strike. "Strict", "Lenient" and "Wide orbs" are ready-made sets. A struck day is only a day that breaks these rules. It is not a forecast.
+time: Not affected, except for the natal row.
+src: doro, lilly
+
+## electrules | The rules and their letters | | | Void of course; void of course; Void Moon; Applying to Mars or Saturn; Moon to malefic; Moon in Scorpio; Moon in Capricorn; Via combusta; via combusta; Slow Moon; Near an eclipse; Near a station; Enclosed by Mars and Saturn; Enclosure; besiegement; Bounds; Malefic bounds; Difficult fixed star; Supported; Supported by Venus or Jupiter; Hard aspect from Mars or Saturn; Malefic aspects; Detriment or fall; Moon beams; Under the Sun's beams; Under the beams; wider zone; reception clears; Natal; Natal points; retro; combust; combDeg; Vindemiatrix; Scheat; Unukalhai; malefic; benefic; station; encl; debil; mal
+what: Old reasons to avoid a moment, and one in its favour, each with its letter.
+read: The letter in a day's cell is the rule that takes most of that day. A small letter means that the rule only shades.
+ex: planets: R retrograde · C combust · U under the beams · M hard aspect from Mars or Saturn
+en: Letter and rule | What it means | Tradition says
+- R Retrograde=Retrograde | the planet moves backwards | matters stall or come undone
+- C Combust | within 8.5° of the Sun | it cannot act for itself
+- U Under the beams | within 15° of the Sun | dimmed
+- M Hard aspect from Mars or Saturn=M | conjunction, square or opposition with a malefic | hurt or blocked
+- D Detriment or fall | a sign where the planet is weak | lacks means
+- S Near a station | a few days either side of standing still | unstable
+- K Enclosed by Mars and Saturn | one malefic on each side | besieged, no way out
+- T Bounds | in a small stretch ruled by a malefic | in poor lodgings
+- A Difficult fixed star | with Algol, Alcyone, Antares, Vindemiatrix, Scheat or Unukalhai | an unlucky neighbour
+- + Supported by Venus or Jupiter=Supported | helped by Venus or Jupiter | a mark only: it never rescues a struck hour
+- V Void of course | the Moon makes no further aspect before leaving her sign | "nothing will come of the matter"
+- B Under the Sun's beams | the Moon within 12° of the Sun | too dark, around new Moon
+- H Applying to Mars or Saturn | her next aspect is a hard one to a malefic | heads into trouble
+- F Moon in Scorpio | her fall | ill at ease
+- D Moon in Capricorn | the sign of her detriment | a little out of her element
+- X Via combusta | the "burnt road", from 15° Libra to 15° Scorpio | avoided for journeys and purchases
+- L Slow Moon | she moves less than 12.5° a day | things drag
+- E Near an eclipse | within three days | unsettled light
+- M on the Natal row=Natal row=Mars or Saturn hard on a natal point | Mars or Saturn hard on a point of the birth chart you gave | personal pressure
+trad: The Moon rules come first, since she carries every undertaking along. The most quoted is **void of course**.
+weight: Core: V, B, H, R, C and M. Supporting: D, F, X, S, K, L, E. Minor: T, A and U.
+schools: Void of course has three definitions: no aspect before the sign ends (the default), none within orb, or none in the next 30 degrees, the oldest and rarest. The extent of the burnt road also differs. Some authors excuse a planet when the ruler of its sign helps it (**reception clears**).
+time: Not affected, except for the natal row.
+src: doro, lilly, biruni
+
+## dials | The numbers you can turn | | | dial; dials; --set; Adjust; orb; ORBS; retro; combust; combDeg; cazimi; cazMin; beams; beamsDeg; mal; orbIn; orbOut; wide; wideDeg; debil; recep; recepMal; station; stationDays; encl; enclDeg; enclBen; bounds; boundsMode; star; starOrb; starAlgol; starAlcyone; starAntares; starVindemiatrix; starScheat; starUnukalhai; sup; supIn; supOut; supConj; supEncl; supStrong; mVoid; voidBy; mBeams; mBeamsDeg; mHard; mFall; mDetr; mVia; viaFrom; viaTo; mSlow; mSlowSpeed; mEcl; eclDays; eclPen; nat; natIn; natOut; wakeFrom; wakeTo; clearH; cutH; partH; shadeInPool
+what: Every rule of the strike calendar has settings, under "Adjust" on the page and after `--set` on the command line.
+read: On the page they are in plain words. The command line uses short names, built from a few pieces.
+ex: orbIn=5                  orb while applying (0 to 15°)
+table: Name ends or begins with | It sets
+- …Deg, …Orb, …In, …Out, …Min | how close counts, in degrees or minutes; "In" while the aspect closes, "Out" after it has been exact
+- …Days, …Speed | how many days either side, or how slow the Moon
+- m… | a rule for the Moon: mVoid, mBeams, mHard, mFall, mDetr, mVia, mSlow, mEcl
+- star…, sup…, encl…, via…, nat…, ecl… | the fixed stars, support from benefics, enclosure, the burnt road, the natal row, eclipses
+- wakeFrom, wakeTo, clearH, cutH, partH | your waking hours, and how many clear or struck hours make a day open, cut or partly usable
+- shadeInPool | whether doubtful time still counts as usable
+trad: The tradition gives the rules. The exact numbers have always varied from author to author.
+weight: Bookkeeping.
+schools: The defaults are middle-of-the-road. Change a number only when you know which author you are following.
+time: Not affected.
+src: lilly
+
+## hourfinder | The hour finder | | | hour finder; --find; windows; window; Find windows; best first; Leo rising; ruler Sun; ruler of the Ascendant; Moon to a benefic; continues shaded; applying to; separating from; without reaching it; Asked; --asc; --moon-to; no matter; Money; Writing; People; Moon only; All seven
+what: A list of actual hours that survive the rules, best first.
+read: Start and end, length, clear or shaded, the rising sign if you asked for one, then where the Moon is going next.
+ex: 1  Wed May 12 10:31 to 13:02 · 2 h 31 m · shaded · Leo rising, ruler Sun
+ex: Moon in Leo: conjunction Jupiter (Wed 18:03)
+trad: An undertaking takes its character from the rising sign of its first moment and its course from the Moon's next aspect. A Moon heading for Venus or Jupiter is the classic wish.
+weight: Core in this branch.
+schools: The ready-made pools (Money: Moon, Venus, Jupiter. Writing: Moon, Mercury. People: Moon, Venus) are conveniences, not doctrine. The list knows nothing about the matter in hand.
+time: Not affected. The place matters for the rising sign.
+src: doro, lilly
+
+#! boardsection | The technique board
+
+## techboard | The board | | | technique board; seidan technique board; HANDOVERS; Handovers; handover; handovers; CLUSTERS; Clusters; cluster; prof; fird; prog; transit; bounds; zr; dasha; jtransit; bazi; zwds; Facts only; row; boundary; boundaries; clusters; JYOTISH TRANSITS; SECONDARY PROGRESSIONS; OUTER TRANSITS; block; tick; dotted edge; band; mahadasha; antardasha; year; Vimshottari sub-sub-periods; once-a-year turnovers; What each row follows
+what: Twelve timing techniques side by side along one line of years.
+read: On the page a **block** is a period, a **tick** a dated event, and a tinted **band** a cluster. Tap any of them for its dates. The command prints the same as text.
+ex: 2027-08-02 → 2027-08-29  4 rows: eclipse 08-02, transit 08-02, dasha 08-22, fird 08-29
+en: Row | Technique | Explained under
+- PROFECTIONS (prof)=prof | the yearly house | [[profections]]
+- FIRDARIA (fird)=fird | Persian periods | [[firdaria]]
+- SOLAR RETURNS (return)=SOLAR RETURNS | yearly charts | [[solarreturn]]
+- SECONDARY PROGRESSIONS (prog)=prog | a day for a year | [[progressions]]
+- OUTER TRANSITS (transit)=OUTER TRANSITS | slow planets on birth points | [[transits]]
+- ECLIPSES (eclipse)=ECLIPSES | eclipses on birth points | [[eclipses]]
+- BOUNDS (bounds)=BOUNDS | the moving Ascendant | [[bounds]]
+- ZODIACAL RELEASING (zr)=ZODIACAL RELEASING | sign by sign | [[zr]]
+- VIMSHOTTARI (dasha)=VIMSHOTTARI | Vedic periods | [[dasha]]
+- JYOTISH TRANSITS (jtransit)=jtransit | Saturn, Jupiter and the nodes, counted from Moon and Lagna | [[sadesati]]
+- BAZI (bazi)=BAZI | luck and year pillars | [[luck]]
+- ZI WEI DOU SHU (zwds)=ZI WEI DOU SHU | decade and year palaces | [[flying]]
+trad: Each row is a tradition of its own. Laying them together is a modern habit. Many astrologers trust a date more when several clocks turn at once.
+weight: Modern as a method. **Handovers** is every change of period in one list. **Clusters** are stretches of 30 days in which three or more rows change.
+schools: Clusters are common: an average chart has about 25 in ten years by the default setting, so one of them is nothing special. The Western and Vedic transit rows can also count the same Saturn twice.
+time: High for bounds, zr and the angles, medium for dasha, low for most others. Dates are world-time days and can be a day off from yours.
+src: brennan
+
+#! dlr | Da Liu Ren: the question board
+
+`python3 dlr.py`, on the command line only. This is not a birth chart. It is an oracle from China: you ask a question, and the board is cast for the moment of asking.
+
+## dlrboard | The board, step by step | 大六壬 | Dà Liù Rén | Da Liu Ren; DA LIU REN; DA LIU REN 大六壬; clock; yue jiang; yue jiang 月将; 月将; day pillar; xun voids; xun voids 空亡; voids; hour 时; 时; noble man rotation; scheme B; scheme A; PLATES; earth → heaven; day-stem lodging; void above; day branch; yin day; yang day; lodging; sun λ; hour branch from TRUE SOLAR time; hidden stem; VOID; ◦VOID◦; frame; xun; triggers; forward; reverse; meng; zhong; yang-day; yin-day; branch-top; stem-top; heaven plate; earth plate; riding; Q; ordinal phases; Tiangang; transmissions are ordinal phases
+what: A ring of twelve earth positions with a second ring of twelve heaven positions turned on top of it, according to the season and the hour.
+read: From top to bottom: the moment, the **yue jiang** (month general, the sign that marks where the Sun stands), the day pillar with its two empty branches, then the table of plates: earth sign, the heaven sign now above it, and the spirit riding there.
+ex: 辰 │ 丑 │ 青龙 Qinglong (Azure Dragon) ◄ day-stem lodging
+en: Name of the month general | Branch
+- 神后 Shenhou (shén hòu) | Rat
+- 大吉 Daji (dà jí) | Ox
+- 功曹 Gongcao (gōng cáo) | Tiger
+- 太冲 Taichong (tài chōng) | Rabbit
+- 天罡 Tiangang (tiān gāng) | Dragon
+- 太乙 Taiyi (tài yǐ) | Snake
+- 胜光 Shengguang (shèng guāng) | Horse
+- 小吉 Xiaoji (xiǎo jí) | Goat
+- 传送 Chuansong (chuán sòng) | Monkey
+- 从魁 Congkui (cóng kuí) | Rooster
+- 河魁 Hekui (hé kuí) | Dog
+- 登明 Dengming (dēng míng) | Pig
+trad: The day stem stands for the one who asks, the day branch for the matter or the other side. Where a sign is **void**, that part is empty, delayed or not real, until the ten-day week (**xun**) ends.
+weight: Core for this art, one of the three great classical board oracles.
+schools: Two tables exist for the Noble Man. seidan uses its "scheme B", with "A" as a switch. "Day" here means the hours from Rabbit to Monkey, whatever the real Sun does. The rule of thumb at the foot of the print, about ninety days from the asking, is the convention of this household, not a law.
+time: Very high for the hour of the question.
+src: lrdq
+
+## fourlessons | The four lessons | 四课 | Sì Kè | FOUR LESSONS; FOUR LESSONS 四课; four lessons; 四課; K1; K2; K3; K4; lower strikes upper; upper strikes lower; 贼; 克; lesson; strike; strikes
+what: Four pairs of signs taken from the plates. They show how the asker and the matter stand to each other.
+read: K1 and K2 belong to the day stem, the asker. K3 and K4 belong to the day branch, the matter. An arrow marks a pair in which one element attacks the other.
+ex: K1: 丑 chou over 乙 yi (day stem)  ◄ lower strikes upper (贼)
+trad: "Lower strikes upper" (贼 zéi, "robber") is trouble rising from below, more urgent than "upper strikes lower" (克 kè).
+weight: Core.
+schools: Little dispute.
+time: Very high for the hour of the question.
+src: lrdq
+
+## course | The course: nine ways to begin | 课体 | Kè Tǐ | COURSE; COURSE 课体; course; 九宗門; 课体; no strike; 无克; strike present; 有克; 伏吟·有克; parity pick; tiebreak; fallback; 复等; 见机; 察微; seeing the chance; noticing the small; still equal; meng seat; zhong seat; she-hai; she-hai depth decided; fuyin; fanyin; self-xing; 自任; 自信; 虎视; 冬蛇掩目; heaven over earth; earth under heaven; Pellet; Arrow; Haoshi; Tanshe; 蒿矢; 弹射; chong; yi-ma; xing; sheng; single lower-strikes-upper
+what: The name of the rule that picked the first transmission. It also gives the board its general character.
+read: One line, with the English in brackets.
+ex: COURSE 课体: 重审 Zhongshen (Re-examination — single lower-strikes-upper)
+en: Course | When it applies | Tradition says
+- 元首 Yuanshou (yuán shǒu) Chief | one strike from above | orderly, straightforward
+- 重审 Zhongshen (chóng shěn) Re-examination | one strike from below | think twice, the junior side stirs
+- 知一 Zhiyi (zhī yī) Knowing the One | several strikes, one matches the day in yin or yang | choose the nearer, the like-minded
+- 涉害 Shehai (shè hài) Wading Through Harm | several strikes, decided by depth | success after hardship
+- 遥克 Yaoke (yáo kè) Distant Strike | no strike inside, one across to the day stem: Haoshi (hāo shǐ), a straw arrow, or Tanshe (tán shè), a pellet | weak, far off, much noise
+- 昴星 Maoxing (mǎo xīng) Pleiades | no strike at all, four different lessons | fear, watch and wait
+- 别责 Biéze (bié zé) Alternate Charge | no strike, only three different lessons | incomplete, rely on another
+- 八专 Bazhuan (bā zhuān) Eight Concentrations | stem and branch share one palace | blurred boundaries
+- 伏吟 Fuyin (fú yín) Hidden Hum | heaven sits exactly on earth | stillness, nothing moves
+- 返吟 Fanyin (fǎn yín) Returning Hum | heaven sits opposite earth | back and forth, reversal
+trad: The course is the headline and the transmissions are the story.
+weight: Core.
+schools: seidan prints ten names, because Yuanshou and Zhongshen are two faces of the first of the "nine gates". The depth count of Shehai is the step on which handbooks differ most. The spelling Zhongshen follows the program; read as "again", 重 is chóng.
+time: Very high for the hour of the question.
+src: lrdq
+
+## transmissions | The three transmissions | 三传 | Sān Chuán | THREE TRANSMISSIONS; THREE TRANSMISSIONS 三传; initial; middle; final; transmission; 三傳; Wealth; Officer/Ghost; Resource; Output; Peers; 兄弟; 父母; 子孙; 妻财; 官鬼; 三传 form; all three transmissions are earth; trine; the day stem strikes it; it strikes the day stem; generates the day stem; the day stem generates it; same element; three-punishment; bullying; ungrateful
+what: Three signs that tell the matter as beginning, middle and end.
+read: Each line has the sign, its spirit, and its relation to the day stem. A ★ marks a special group.
+ex: middle  戌 xu (Dog, earth)            朱雀 Zhuque (Vermilion Bird) · 妻财 Wealth (the day stem strikes it)
+en: Relation | How it stands to the asker | Tradition says
+- 兄弟 (xiōng dì) Peers | same element | rivals, friends, expense
+- 父母 (fù mǔ) Resource | feeds the asker | documents, elders, shelter
+- 子孙 (zǐ sūn) Output | the asker feeds it | relief, enjoyment, children
+- 妻财 (qī cái) Wealth | the asker controls it | money, goods, a wife in the old books
+- 官鬼 (guān guǐ) Officer/Ghost | controls the asker | office, or worry and harm
+trad: Read them as phases in order, not as equal stretches of time. If the middle one is void, the chain is said to break.
+weight: Core.
+schools: The frame of three is agreed.
+time: Very high for the hour of the question.
+src: lrdq
+
+## generals | The twelve generals | 十二天将 | Shí Èr Tiān Jiàng | twelve generals; general; generals; general riding there; noble man; Noble Man; Coiling Snake; Vermilion Bird; Harmony; Hooked Array; Azure Dragon; Empty Sky; White Tiger; Constancy; Dark Warrior; Great Yin; Celestial Empress; 太陰
+what: Twelve spirits that ride round the board behind the Noble Man, each with its own temper.
+read: On the right in the table of plates, and beside each transmission.
+ex: 亥 │ 申 │ 贵人 Guiren (Noble Man)
+en: General | Tradition says
+- 贵人 Guiren (guì rén) Noble Man | helpers, people of rank
+- 螣蛇 Tengshe (téng shé) Coiling Snake | alarm, strange dreams, entanglement
+- 朱雀 Zhuque (zhū què) Vermilion Bird | words, letters, disputes
+- 六合 Liuhe (liù hé) Harmony | agreements, matchmaking, secret deals
+- 勾陈 Gouchen (gōu chén) Hooked Array | delay, land, quarrels that hook on
+- 青龙 Qinglong (qīng lóng) Azure Dragon | money, joy, advancement
+- 天空 Tiankong (tiān kōng) Empty Sky | empty words, deceit
+- 白虎 Baihu (bái hǔ) White Tiger | force, accidents, roads
+- 太常 Taichang (tài cháng) Constancy | food, clothing, ceremonies
+- 玄武 Xuanwu (xuán wǔ) Dark Warrior | theft, loss, secrets
+- 太陰 Taiyin (tài yīn) Great Yin | hidden help, women, plans kept quiet
+- 天后 Tianhou (tiān hòu) Celestial Empress | women, kindness, favour
+trad: Six are mild and six rough. What each does depends on the sign it rides.
+weight: Core.
+schools: seidan turns the ring forward or backward by the seat of the Noble Man, the usual rule. The keywords are condensed from general knowledge of the tradition; only a few could be confirmed in a source.
+time: Very high for the hour of the question.
+src: lrdq
+
+## nianming | Year-fate overlays | 年命 | Nián Mìng | YEAR-FATE OVERLAYS; YEAR-FATE OVERLAYS 年命; benming; benming 本命; xingnian; xingnian 行年; 本命; 行年; topped by; xu-age; born before 立春; backward from; forward from; lichun; male; female
+what: Two more points, taken from the asker's birth year and age.
+read: **Benming** (běn mìng) is the branch of the birth year. **Xingnian** (xíng nián) walks one branch a year, forward from Tiger for men and backward from Monkey for women. **Xu-age** counts from 1 at birth. "Topped by" is the heaven sign above.
+ex: xingnian 行年 巳 si (female, backward from 申, xu-age 28) → topped by 寅 yin · 天空 Tiankong (Empty Sky)
+trad: They make a general board personal: the same moment can mean something else to people of different age.
+weight: Supporting.
+schools: seidan raises the age on 1 January but turns the birth year at Li Chun. This is question 12 on the owner's list, and it matters for casts in January.
+time: Low. Only the birth year is used.
+src: lrdq
+
+#! names | Two names for one thing
+
+seidan grew from several parts, and some of them translate the same Chinese word differently. If two screens seem to disagree, look here first.
+
+## samething | Same word, different English | | | wording; different English
+what: A list of the double names.
+read: The left column is the BaZi, ZWDS and board wording. The right column is what synastry and the tree screen print.
+table: Chinese | On the charts | In synastry and tree
+- 夫妻 | Spouse | Partner
+- 仆役 | Friends | Staff/Friends
+- 福德 | Wellbeing | Fortune
+- 禄 权 科 忌 | Lu, Quan, Ke, Ji | prosperity, authority, recognition, obstruction
+- 天乙貴人 | Heavenly Noble | nobleman
+- 天喜 | Sky Happiness | heavenly joy
+- 驛馬 | Travel Horse | travelling horse
+- 紫微 and the other major stars | Zi Wei, Tian Ji … | Emperor, Strategist …
+trad: One and the same thing in each case.
+weight: Bookkeeping.
+schools: The reverse also happens, one English word for different things. "Life palace" and "Body palace" mean pillars in BaZi and boxes in Zi Wei. "Sun" and "Moon" on the Zi Wei board are markers and not the bodies in the sky. "Fortune" is a Western lot and, in synastry, a palace. "Yoga" is a planetary pattern in one line and a kind of day in another. 六合 is a combination of branches in BaZi and a spirit in Da Liu Ren. "Lu" is a transformation, a star and the root of a day master.
+time: Not affected.

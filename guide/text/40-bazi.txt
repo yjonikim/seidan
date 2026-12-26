@@ -1,0 +1,326 @@
+#! bazi | BaZi: the four pillars
+
+Four pairs of characters for the year, month, day and hour of birth. Everything else is worked out from those eight signs and the five elements behind them. Koreans call the same system saju.
+
+## pillars | The four pillars | 四柱 | Sì Zhù | pillar; pillars; Year 年; Month 月; Day 日; Hour 時; year pillar; month pillar; day pillar; hour pillar; year stem; day stem; year branch; day branch; BAZI; BaZi; 年; 月; 日; 時; 八字; sixty cycle; natal month; natal year
+what: The birth moment written as four two-character codes from an old counting cycle of sixty.
+read: Each pillar is a [[stems|stem]] (above) and a [[branches|branch]] (below). seidan writes them in English as stem name and animal: 戊午 is Wu-Horse.
+ex: Year 己卯 Ji-Rabbit  Month 丙子 Bing-Rat  Day 戊午 Wu-Horse  Hour 戊午 Wu-Horse
+table: Pillar | Stands for | Time of life
+- Year | family line, the wider world | childhood
+- Month | parents, work, the season that feeds or starves the chart | youth
+- Day | upper half: you. Lower half: the partner | the middle years
+- Hour | children, plans, what comes last | later life
+trad: The month is usually called the strongest pillar, since it sets the season. The day stem is the person.
+weight: Core. There is no BaZi without it.
+schools: The year begins at the solar term [[lichun|Li Chun]], about 4 February, not at Chinese New Year; seidan follows this majority view. A birth from 23:00 on is harder: some schools start the new day at 23:00. seidan keeps the old day until midnight for BaZi, while its Zi Wei section changes at 23:00, so such a birth shows two different dates.
+time: High for the hour pillar, medium for the day pillar, low for month and year unless the birth falls on a day when they change.
+src: yhzp, smth, zpzq
+
+## stems | The ten heavenly stems | 天干 | Tiān Gān | stem; stems; heavenly stem
+what: Ten signs, each of the five elements in a yang (outgoing) and a yin (receiving) form.
+read: The upper character of every pillar. On the site the element is written underneath. In combined names you see the sound: Bing-Rat.
+cn: Tradition's picture
+- 甲 | Jiǎ | a tall tree
+- 乙 | Yǐ | a vine, grass, flowers
+- 丙 | Bǐng | the sun
+- 丁 | Dīng | a lamp, a candle
+- 戊 | Wù | a mountain, a dam
+- 己 | Jǐ | a garden, soft soil
+- 庚 | Gēng | an axe, raw ore
+- 辛 | Xīn | jewellery, a fine blade
+- 壬 | Rén | the sea, a great river
+- 癸 | Guǐ | rain, dew, mist
+trad: The stem of the day is the [[daymaster|day master]]. The pictures are teaching aids, and useful ones: a lamp needs wood, a jewel dislikes too much earth.
+weight: Core.
+schools: No dispute about the list.
+time: Low, except the hour's stem.
+src: dts, yhzp
+
+## branches | The twelve earthly branches | 地支 | Dì Zhī | branch; branches; earthly branch; animal; animals; zodiac animal
+what: Twelve signs that mark years, months, days and double hours, each with an animal as its popular name.
+read: The lower character of every pillar. The English glosses use the animal.
+cn: Element | Double hour | Season
+- 子 | Zǐ | water | 23–01 | midwinter
+- 丑 | Chǒu | earth | 01–03 | late winter
+- 寅 | Yín | wood | 03–05 | early spring
+- 卯 | Mǎo | wood | 05–07 | mid spring
+- 辰 | Chén | earth | 07–09 | late spring
+- 巳 | Sì | fire | 09–11 | early summer
+- 午 | Wǔ | fire | 11–13 | midsummer
+- 未 | Wèi | earth | 13–15 | late summer
+- 申 | Shēn | metal | 15–17 | early autumn
+- 酉 | Yǒu | metal | 17–19 | mid autumn
+- 戌 | Xū | earth | 19–21 | late autumn
+- 亥 | Hài | water | 21–23 | early winter
+trad: The branch is the ground a stem stands on. In serious BaZi the animal is only a label, and the element and season do the work.
+weight: Core. The popular "year of the …" reading, which uses the year animal alone, is folklore.
+schools: Some translate 丑 as Cow, 未 as Sheep and 亥 as Boar. seidan uses Ox, Goat and Pig.
+time: High for the hour's branch.
+src: yhzp, smth
+
+## elements | The five elements | 五行 | Wǔ Xíng | element; elements; wood; fire; earth; metal; water; Elements on the surface; yang; yin; yang wood; yin wood; feeds; controls
+what: Wood, fire, earth, metal and water: five phases of change, each feeding one and checking another.
+read: Behind every stem and branch. The synastry print counts them as five numbers in the order wood, fire, earth, metal, water. It counts only the surface, not the hidden stems.
+ex: Elements on the surface (wood/fire/earth/metal/water): Ann 1/3/3/0/1   Bo 0/2/4/1/1
+trad: **Feeding:** wood → fire → earth → metal → water → wood. **Checking:** wood breaks earth, earth dams water, water quenches fire, fire melts metal, metal cuts wood. A chart is judged by whether these forces reach a workable balance.
+weight: Core.
+schools: Simply counting elements ("no metal, so add metal") is popular and widely criticised. Season and position matter more than the tally.
+time: Medium. The hour pillar supplies two of the eight signs.
+src: dts, zpzq
+
+## daymaster | Day Master | 日主 | Rì Zhǔ | day master; Day Master; day masters
+what: The stem of the day of birth, taken as the person at the centre of the chart.
+read: The red character on the site, and the word "Day Master" in the ten-gods line. Every other stem is named by its relation to this one.
+ex: 十神 ten gods: 劫财 Rob Wealth (年 year) · 偏印 Indirect Resource (月 month) · 日主 Day Master · 比肩 Friend (時 hour)
+trad: The first question is whether the day master is **strong** (in season, helped by its own and its parent element) or **weak**. A strong one is said to need outlets and challenges, a weak one support. seidan leaves that judgement to the reader and prints no verdict.
+weight: Core. This is the great shift of the Song dynasty: before it, readers centred on the year.
+schools: How to weigh strength is the central quarrel of BaZi, and so is what to do with extreme charts that "follow" the strongest element.
+time: Low, unless born close to midnight.
+src: yhzp, dts
+
+## tengods | The ten gods | 十神 | Shí Shén | ten gods; Seven Killings; To Ann, Bo is
+what: Ten names for how any stem stands towards the day master: same, made by it, controlled by it, controlling it, or feeding it, each in a steady and an unsteady version.
+read: Beside each stem, hidden stem, luck pillar and year. The two-person command adds the longer wording shown in the last column.
+cn: Relation to you | Tradition says | In synastry
+- 比肩 | Bǐ Jiān | same element, same polarity | peers, siblings, independence, sharing | same element, same polarity — a peer
+- 劫财=劫財 | Jié Cái | same element, other polarity | rivals and allies, boldness, money that leaves | same element, other polarity — rival or ally
+- 食神 | Shí Shén | you make it, same polarity | talent, ease, good food, gentle expression | what I produce, gently
+- 伤官=傷官 | Shāng Guān | you make it, other polarity | brilliance, criticism, trouble with authority | what I produce, sharply
+- 偏财=偏財 | Piān Cái | you control it, same polarity | windfalls, business, the father | what I control — windfall
+- 正财=正財 | Zhèng Cái | you control it, other polarity | earned income, thrift; a wife in the old books | what I control — steady
+- 七杀=七殺=偏官 | Qī Shā | it controls you, same polarity | pressure, courage, command, danger | what controls me — harsh
+- 正官 | Zhèng Guān | it controls you, other polarity | rank, rules, duty; a husband in the old books | what controls me — lawful
+- 偏印 | Piān Yìn | it feeds you, same polarity | unusual learning, solitude, intuition | what feeds me — unconventional
+- 正印 | Zhèng Yìn | it feeds you, other polarity | teachers, study, protection, the mother | what feeds me — nurturing
+trad: The names sound like good and bad fortune, but good readers do not take them so. Seven Killings well handled means leadership. Direct Wealth can be a burden to a weak day master.
+weight: Core.
+schools: The names are agreed. Which are welcome in a given chart depends on the school and on the strength of the day master. The family meanings (wealth is a man's wife, authority a woman's husband) are old social custom and many modern readers drop them.
+time: Low, except for the hour pillar's.
+src: yhzp, zpzq
+
+## hidden | Hidden stems | 藏干 | Cáng Gān | hidden stems; Hidden stems; hidden; 藏; hidden stem
+what: The one to three stems said to be stored inside each branch.
+read: In the line "Hidden stems", with Y, M, D and H for the four pillars, each with its ten god. On the site they stand under the branch, after 藏.
+ex: Hidden stems: Y[乙 yin wood · 正官 Direct Officer]
+trad: They show what lies below the surface and give a visible stem its "root". A stem with no matching hidden stem anywhere is called floating.
+weight: Core.
+schools: The list for each branch is nearly universal. How many days of the month each one rules is not agreed, and seidan does not print that.
+time: Low, except for the hour branch.
+src: smth, zpzq
+
+## lichun | Solar terms and Li Chun | 立春 | Lì Chūn | solar term; solar terms; Li Chun; Start of Spring; 立春 (Start of Spring); year pillar from Li Chun; 節
+what: The Chinese farming year has 24 solar terms, fixed by the Sun. Every second one starts a BaZi month, and Li Chun, about 4 February, starts the BaZi year.
+read: You meet it in "Years ahead (year pillar from Li Chun …)" and in the technique board.
+ex: Years ahead (year pillar from Li Chun, against the natal pillars):
+trad: A birth in January therefore belongs to the previous year's pillar. Ann, born on 1 January 2000, is a Rabbit of 1999.
+weight: Core.
+schools: A minority begin the year at the winter solstice or at the lunar New Year. seidan finds the exact moment of the term. For the "Pillars for" line of another date it goes by whole days, so on the day of a change that line and the day-by-day list can differ (question 10 on the owner's list).
+time: High only for someone born on the day of a change.
+src: smth
+
+## lunardate | Lunar date | 農曆 | Nóng Lì | lunar date; Lunar date; lunar; leap month; lunar new year
+what: The birthday in the traditional Chinese calendar of moons.
+read: Characters first, then figures.
+ex: Lunar date: 一九九九年冬月廿五 (lunar 1999, month 11, day 25)
+trad: BaZi does not use it. [[zwds|Zi Wei Dou Shu]] is built on it. A leap month is an extra month put in to keep moons and seasons together.
+weight: Bookkeeping in BaZi, core in Zi Wei.
+schools: In a leap month seidan counts the first 15 days with the month before and the rest with the one after. Other schools differ.
+time: Low, except near midnight.
+src: zwqs
+
+## luck | Luck pillars | 大運 | Dà Yùn | luck pillar; luck pillars; Luck pillars; Luck; forward; backward; before the first luck pillar; day-count rule; minute-exact rule; 歲; yrs
+what: A chain of extra pillars, each colouring ten years of life.
+read: Each has a pillar, its ten god, the age and the year it starts. The current one has a red frame on the site. The ages count in the Chinese way, in which a child is 1 at birth, so they run a year or so ahead of birthdays.
+ex: 己卯 Ji-Rabbit · 劫财 Rob Wealth @22 (2021)
+trad: The birth chart is the car and the luck pillar the road. Some read the stem for the first five years and the branch for the rest; others read both throughout.
+weight: Core for timing.
+schools: The chain runs **forward** for men born in yang years and women born in yin years, **backward** for the others. The start is measured from the birth to the next or the previous solar term, three days to a year. seidan uses its library's day-count rule, prints the exact alternative beside it, and the owner has chosen to keep it so. The two differ by up to about 13 days.
+time: Medium. Two hours of birth time move the start by about ten days.
+src: yhzp, smth
+
+## aspillars | Today's pillars and the years ahead | 流年 | Liú Nián | Today's pillars; Pillars for; Years ahead; quiet; quiet against the natal pillars; stem is; no combination
+what: The pillars of the date you ask about, and of the next five years, set against the birth pillars.
+read: Each year shows its pillar, its ten god, the luck pillar it falls in, and which birth pillars it touches. "Quiet" means that it touches none.
+ex: 2029 己酉 Ji-Rooster 劫财 Rob Wealth (luck 己卯 Ji-Rabbit): year: branches clash 冲 (Rooster–Rabbit)
+trad: The year is a passing visitor. Its effect depends on whom it meets in the chart. A clash with the day branch is read as movement at home or in partnership.
+weight: Strong.
+schools: The rules are agreed, the weight is not. seidan lists contacts and does not say whether a year is good.
+time: Low, except for contacts with the hour pillar.
+src: smth, zpzq
+
+## stemrel | Stems combine and clash | 天干合沖 | Tiān Gān Hé Chōng | stems combine; stems clash
+what: Pairs of stems that attract each other, and pairs that fight.
+read: "Stems combine (Xin+Bing → water)" names the pair and the element they are said to make.
+ex: stems combine (Xin+Bing → water)
+trad: The five combinations are Jia+Ji earth, Yi+Geng metal, Bing+Xin water, Ding+Ren wood and Wu+Gui fire. A combination is a bond, or a distraction. The clashes used are Jia–Geng, Yi–Xin, Bing–Ren and Ding–Gui.
+weight: Strong.
+schools: Whether the pair really turns into the new element, or is merely tied up, is argued at length. The arrow shows the element the pair **could** make. seidan does not claim that it does.
+time: Low, except for the hour pillar.
+src: yhzp, zpzq
+
+## branchrel | Branches combine, clash, harm and punish | 合沖刑害 | Hé Chōng Xíng Hài | branches combine; branches clash; branches harm; branches punish; 六合; 冲; 沖; 害; 刑; self-punishment; half three-harmony; three-harmony; full three-harmony; 三合; completes the three-harmony; 三合局; Relations inside the chart; relations; clash; combine; harm; punish; combination; punishment; bullying xing; ungrateful xing; three-punishment
+what: Fixed relationships between the twelve animals, friendly and unfriendly.
+read: Each contact is named with its Chinese sign and the two animals.
+ex: month × day: branches clash 冲 (Rat–Horse)
+en: Word | Which branches | Tradition says
+- combine 六合 (liù hé) | Rat–Ox, Tiger–Pig, Rabbit–Dog, Dragon–Rooster, Snake–Monkey, Horse–Goat | attachment, agreement
+- three-harmony 三合 (sān hé) | Monkey–Rat–Dragon water, Tiger–Horse–Dog fire, Snake–Rooster–Ox metal, Pig–Rabbit–Goat wood | teamwork towards one element. Two of the three is a "half"; all three is "full"
+- clash 冲 (chōng) | animals six places apart, such as Rat–Horse | movement, breaks, change
+- harm 害 (hài) | Rat–Goat, Ox–Horse, Tiger–Snake, Rabbit–Dragon, Monkey–Pig, Rooster–Dog | quiet undermining
+- punish 刑 (xíng) | Tiger–Snake–Monkey, Ox–Dog–Goat, Rat–Rabbit, and Dragon, Horse, Rooster or Pig with itself | strain, repeated trouble
+trad: A clash is not simply bad: it can open what was locked. The three-animal punishments have names, printed by the Da Liu Ren command: "bullying" for Ox–Dog–Goat and "ungrateful" for Tiger–Snake–Monkey. A few books swap those two names.
+weight: Strong for clash and combination, supporting for punishment, minor for harm.
+schools: Many insist that a half harmony must include the middle animal (Rat, Horse, Rooster or Rabbit). seidan lists any two of the three. Two of a three-animal punishment are listed as well, where some schools want all three.
+time: Low, except for the hour pillar.
+src: smth, yhzp
+
+## shensha | Symbolic stars | 神煞 | Shén Shà | symbolic stars; from year branch; from day branch; year stem; day stem; 从年; 从日; 日干; 年干; group stars; 天乙; natal void branch
+what: Named "stars" that a chart collects when certain signs appear together. They are not objects in the sky.
+read: Star, then the pillar where it sits (after @), then in brackets what it was counted from. The same star can be listed twice, once from the year branch and once from the day branch.
+ex: 桃花 Peach Blossom @ 月 month (子 Rat) [从年 from year branch]
+cn: Tradition says
+- 桃花 | Táo Huā | charm, romance, popularity
+- 驛馬=驿马 | Yì Mǎ | travel, moves, restlessness
+- 華蓋 | Huá Gài | solitude, art, religion, study
+- 將星 | Jiāng Xīng | leadership, command
+- 天乙貴人=天乙 | Tiān Yǐ Guì Rén | helpful people at the right time: the most prized star
+- 文昌 | Wén Chāng | study, writing, examinations
+- 羊刃 | Yáng Rèn | the blade: strength past its peak, edge, risk
+- 紅鸞 | Hóng Luán | courtship, weddings
+- 天喜 | Tiān Xǐ | joyful events, celebrations
+- 空亡 | Kōng Wáng | emptiness: the matter there is hollow, delayed, or free of weight
+trad: Stars add colour once the elements have been read. They seldom decide anything by themselves.
+weight: Supporting for Heavenly Noble, Peach Blossom, Travel Horse, Yang Blade and Void; minor for the others. Many Ziping purists ignore them all.
+schools: The tables for Heavenly Noble differ. seidan gives stems Jia, Wu and Geng the Ox and the Goat, and prints that choice in its own line; an old text gives Geng another pair. Yang Blade is given here only to the five yang stems, as many teachers insist. Peach Blossom counted from the year or the day is another dispute, so both are listed.
+time: Low, except for stars on the hour.
+src: smth, yhzp
+
+## nayin | Na yin: the sound of a pillar | 納音 | Nà Yīn | na yin; Na yin
+what: A poetic image for each pair of neighbouring pillars in the cycle of sixty.
+read: One line, four images, one for each pillar.
+ex: Na yin 納音: year 城头土 City-Wall Earth · month 涧下水 Ravine Water · day 天上火 Heavenly Fire · hour 天上火 Heavenly Fire
+cn: Element | How the image is usually taken
+- 海中金 | Hǎi Zhōng Jīn | metal | hidden worth, not yet shown
+- 炉中火 | Lú Zhōng Huǒ | fire | strong heat that needs fuel
+- 大林木 | Dà Lín Mù | wood | wide, sheltering
+- 路旁土 | Lù Páng Tǔ | earth | plain ground, walked by many
+- 剑锋金 | Jiàn Fēng Jīn | metal | sharp, finished
+- 山头火 | Shān Tóu Huǒ | fire | seen from afar
+- 涧下水 | Jiàn Xià Shuǐ | water | clear, winding, private
+- 城头土 | Chéng Tóu Tǔ | earth | defence, standing firm
+- 白蜡金 | Bái Là Jīn | metal | soft, still being shaped
+- 杨柳木 | Yáng Liǔ Mù | wood | supple, bends without breaking
+- 泉中水 | Quán Zhōng Shuǐ | water | a quiet, lasting supply
+- 屋上土 | Wū Shàng Tǔ | earth | shelter for others
+- 霹雳火 | Pī Lì Huǒ | fire | sudden, startling
+- 松柏木 | Sōng Bǎi Mù | wood | endures winter
+- 长流水 | Cháng Liú Shuǐ | water | steady, far-reaching
+- 沙中金 | Shā Zhōng Jīn | metal | worth that must be sifted out
+- 山下火 | Shān Xià Huǒ | fire | evening glow, modest warmth
+- 平地木 | Píng Dì Mù | wood | useful, needs room
+- 壁上土 | Bì Shàng Tǔ | earth | leans on a frame
+- 金箔金 | Jīn Bó Jīn | metal | thin, bright, decorative
+- 覆灯火 | Fù Dēng Huǒ | fire | a covered lamp, light in the dark
+- 天河水 | Tiān Hé Shuǐ | water | rain for everyone
+- 大驿土 | Dà Yì Tǔ | earth | a busy highway
+- 钗钏金 | Chāi Chuàn Jīn | metal | ornament, refinement
+- 桑柘木 | Sāng Zhè Mù | wood | food for silkworms, useful to others
+- 大溪水 | Dà Xī Shuǐ | water | lively, gathering
+- 沙中土 | Shā Zhōng Tǔ | earth | shifting, fine
+- 天上火 | Tiān Shàng Huǒ | fire | the sun: open, generous
+- 石榴木 | Shí Liú Mù | wood | many seeds, strong character
+- 大海水 | Dà Hǎi Shuǐ | water | vast, takes in all rivers
+trad: Before the day master took over, the na yin of the **year** was the main thing read. Today it survives in almanacs, in folk matching of couples, and in the [[bureau]] of Zi Wei Dou Shu.
+weight: Minor in modern BaZi.
+schools: Some teachers have brought it back. The pictures above are common glosses, and books differ in how they develop them.
+time: Low, except for the hour's.
+src: smth
+
+## stages | The twelve life stages | 十二長生 | Shí Èr Cháng Shēng | life stage; life stages; twelve life stages; Day master's life stage; stage; 長生
+what: The career of an element told as a human life, from birth through peak to burial and back again.
+read: In BaZi the line gives the stage of the day master in each of the four branches. In Zi Wei every palace carries one, after 長生 "stage".
+ex: Day master's life stage in each branch: year 沐浴 Bath · month 胎 Embryo · day 帝旺 Peak · hour 帝旺 Peak
+cn: Tradition says
+- 长生=長生 | Cháng Shēng | fresh start, support
+- 沐浴 | Mù Yù | exposed, unsteady, charming
+- 冠带=冠帶 | Guàn Dài | dressing for the world, coming of age
+- 临官=臨官 | Lín Guān | taking a post, strong
+- 帝旺 | Dì Wàng | height of power, nothing left to climb
+- 衰 | Shuāi | easing off
+- 病 | Bìng | loss of strength
+- 死 | Sǐ | stillness
+- 墓 | Mù | stored away, a vault
+- 绝=絕 | Jué | broken off, before anything new
+- 胎 | Tāi | conceived, not yet seen
+- 养=養 | Yǎng | being nourished
+trad: The grim names describe energy, not events. A "Death" stage says nothing about dying.
+weight: Supporting. It is a quick gauge of the strength of a stem.
+schools: Do yin stems run backwards through the stages? The classical table, used here, says yes. A serious minority lets yin and yang share one direction. Whether earth goes with fire (as here) or with water is a second dispute.
+time: Low, except for the hour branch.
+src: smth, dts
+
+## daymansion | The day mansion and its animal | 宿 | Xiù | day mansion; Chinese day mansion; animal; auspicious; inauspicious; 吉; 凶; almanac cycle; 二十八宿
+what: The Chinese almanac gives each day one of 28 star groups in turn, with an animal and a verdict.
+read: Name, animal, then 吉 (jí, auspicious) or 凶 (xiōng, inauspicious). It is a cycle of days. It does not say where the Moon stood.
+ex: Chinese day mansion 宿 (almanac cycle, not a Moon position): 胃 Stomach · animal 彘 Pheasant · 吉 auspicious
+cn: Animal | Quarter of the sky
+- 角 | Jiǎo | 蛟 Flood Dragon | east, the Azure Dragon
+- 亢 | Kàng | 龙 Dragon | east
+- 氐 | Dī | 貉 Raccoon Dog | east
+- 房 | Fáng | 兔 Rabbit | east
+- 心 | Xīn | 狐 Fox | east
+- 尾 | Wěi | 虎 Tiger | east
+- 箕 | Jī | 豹 Leopard | east
+- 斗 | Dǒu | 獬 Xiezhi | north, the Dark Warrior
+- 牛 | Niú | 牛 Ox | north
+- 女 | Nǚ | 蝠 Bat | north
+- 虚 | Xū | 鼠 Rat | north
+- 危 | Wēi | 燕 Swallow | north
+- 室 | Shì | 猪 Pig | north
+- 壁 | Bì | 獝 Porcupine | north
+- 奎 | Kuí | 狼 Wolf | west, the White Tiger
+- 娄 | Lóu | 狗 Dog | west
+- 胃 | Wèi | 彘 Pheasant | west
+- 昴 | Mǎo | 鸡 Rooster | west
+- 毕 | Bì | 乌 Crow | west
+- 觜 | Zī | 猴 Monkey | west
+- 参 | Shēn | 猿 Ape | west
+- 井 | Jǐng | 犴 Wild Dog | south, the Vermilion Bird
+- 鬼 | Guǐ | 羊 Goat | south
+- 柳 | Liǔ | 獐 River Deer | south
+- 星 | Xīng | 马 Horse | south
+- 张 | Zhāng | 鹿 Deer | south
+- 翼 | Yì | 蛇 Snake | south
+- 轸 | Zhěn | 蚓 Earthworm | south
+trad: Used to pick days for weddings, building and burials. A "xiezhi" is a horned beast of justice that butts the guilty.
+weight: Minor for a birth, supporting in almanac work.
+schools: These are not the [[manazil|Arabic mansions]] or the Indian [[nakshatras]]. Two animals look odd: tradition gives the Stomach mansion a pheasant, but the character the library prints, 彘, means pig. The Wall mansion's beast is a mythical creature, usually written 貐, and "Porcupine" is only a convenient English name for it. The verdict is the almanac's one-word rule of thumb.
+time: Low, except near midnight.
+src: smth, wiki28
+
+## threepillars | Conception pillar, Life palace and Body palace in BaZi | 胎元 | Tāi Yuán | Conception pillar; conception pillar; 命宮; 身宮; Life palace 命宮; Body palace 身宮
+what: Three extra pillars worked out from month and hour.
+read: One line. **These are not the Zi Wei palaces of the same name.** Here "Life palace 命宮" (mìng gōng) and "Body palace 身宮" (shēn gōng) are single pillars.
+ex: Conception pillar 胎元 丁卯 Ding-Rabbit · Life palace 命宮 乙亥 Yi-Pig · Body palace 身宮 辛未 Xin-Goat
+trad: The conception pillar is a rough guess at the month of conception and is read for inheritance and early conditions. The other two add a note on direction and on body or later life.
+weight: Minor.
+schools: The conception pillar simply assumes a pregnancy of about nine months. Several recipes exist for the palaces. seidan takes its library's.
+time: High for the two palaces.
+src: smth
+
+## daily | BaZi day by day | 流日 | Liú Rì | --daily; BAZI DAY BY DAY; day by day; marks; 月破; month-breaker; 歲破; year-breaker; 祿 Lu, the day master's own root; Heavenly Noble of the day master; natal void branch; no relation with any of those pillars
+what: A calendar that sets each day's pillar against the month, the year, the luck pillar and the birth pillars.
+read: Command line only (`--daily 14`). Under each date come the contacts, then "marks". "Quiet" means none.
+ex: marks: 祿 Lu, the day master's own root
+en: Mark | Tradition says
+- 月破 (yuè pò) month-breaker | the day clashes with the month: almanacs avoid it for starting things
+- 歲破 (suì pò) year-breaker | the day clashes with the year: avoided for the same reason
+- 天乙貴人 (tiān yǐ guì rén) Heavenly Noble | a day when help is said to be near
+- 祿 (lù) Lu | the branch where the day master is at home
+- 空亡 (kōng wáng) void | the day's branch is one of the empty two in the birth chart
+trad: Days are the lightest layer: year, luck pillar and month come first.
+weight: Supporting for the breakers in almanac work, minor for the rest.
+schools: seidan gives no score. "Lu" here means the root of the day master and not the Zi Wei transformation of the same name.
+time: Low, except for contacts with the hour pillar.
+src: smth

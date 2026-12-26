@@ -1,0 +1,93 @@
+#! timing | Western: timing techniques
+
+These answer "when?" rather than "what?". Each is a different clock running from the birth. Most readers use two or three together and pay attention when they agree.
+
+## transits | Transits | | | transit; transiting; Hits; Transit date; Cast transits; tNeptune; outer transits; pass; passes; pass 1 of 3; loop; Moon moves
+what: Where the planets are on a given day, compared with where they were at birth.
+read: Pick a date. `t` marks the moving planet and `n` the birth one. seidan takes noon UT and lists everything within 3 degrees.
+ex: tUranus opposition nVenus  orb 0°19′
+trad: A slow planet touching a birth point is read as a season in which that planet's topic comes up. A planet that turns back can cross the same point three or even five times ("pass 2 of 3"). Those passes are usually told as one story: opening, review and settlement.
+weight: Core in modern work, strong in traditional work, where a transit counts more if the planet is also lord of the year or period. Moon transits last hours and Sun transits days, so they matter least.
+schools: How wide the orb should be is a matter of taste. The technique board and megacal list only conjunctions, squares and oppositions.
+time: Low for planets. High for transits to Asc and MC.
+src: ptol, abum
+
+## profections | Profections and the lord of the year | | | profection; profections; Profection age; annual profections; lord of the year; age 27; PROFECTIONS
+what: From each birthday the chart hands the year to the next house and to the planet that rules it.
+read: Age 0 is the first house, age 1 the second, and at 12, 24, 36 and so on it begins again. The arrow marks the current year.
+ex: age 27 (from 2027-01-01): 4th house, Cancer — lord of the year Moon  ◀
+trad: The topics of that house come forward, and its ruler, the lord of the year, sets the tone. Look at how that planet is placed at birth, then watch its transits.
+weight: Core in Hellenistic and medieval timing, and the easiest good technique for a beginner.
+schools: seidan moves one whole sign a year from the Ascendant. Medieval authors also moved the exact degree, and some start from the Sun, the Moon or Fortune. A 29 February birthday turns on 1 March in ordinary years.
+time: Only the rising sign has to be right.
+src: valens, doro, brennan
+
+## firdaria | Firdaria | | | firdaria; Firdaria; FIRDARIA; firdaria major; major; sub; sub-period; sub-periods; nodes follow Mars; subs equal sevenths; subs ×yrs/70; proportional; equal sevenths; nodes at the end; no sub-periods
+what: A Persian timetable that divides life into long periods ruled by one planet after another.
+read: Two names: the lord of the long period, then the lord of the shorter one inside it, with the months in which they end. The square brackets name the variant used.
+ex: Firdaria: Mercury / Mars — major 2017.12–2031.01, sub until 2027.08  [nodes follow Mars; subs ×yrs/70]
+trad: The long lord gives the chapter its theme, the short lord the scene. Judge both by their condition at birth. The lengths are Sun 10 years, Venus 8, Mercury 13, Moon 9, Saturn 11, Jupiter 12, Mars 7, North Node 3 and South Node 2: 75 in all, then it starts again.
+weight: Strong in medieval Persian and Arabic work, supporting today.
+schools: Two real disputes. **The nodes at night:** Abu Ma'shar and al-Biruni put them at the very end; a reading of Bonatti taught by Robert Zoller puts them after Mars. seidan uses "after Mars" unless told otherwise. This moves every later period of a night birth by five years. **The sub-periods:** the medieval standard is seven equal parts. seidan's default is unusual here: it makes them proportional to each planet's years. Both have a switch.
+time: Low, except that a birth near sunrise or sunset may start from the wrong light.
+src: abum, biruni, bonatti
+
+## progressions | Secondary progressions | | | progression; progressions; progressed; secondary progressions; day-for-year; day for a year; pSun; pMoon; prog; progressed Moon; progressed New Moon; progressed Full Moon; pMC; pAsc; pMC alt; pAsc alt; Naibod; progressed Position; RAMC; right ascension; pMercury; pVenus; pMars; pJupiter; pSaturn; rising under that MC
+what: Each day after birth is made to stand for one year of life.
+read: At 27 you look at the sky 27 days after the birth. Those positions carry a `p`. pMC and pAsc are the angles moved by the same idea, with an "alt" version by a second method. **RAMC** and **right ascension** are the sky's own clock reading, used in that sum.
+ex: pMoon     11°45′ Scorpio
+trad: The progressed Moon changes sign about every two and a half years and is read as a change of mood. The progressed Sun moves one degree a year, so its changes of sign and exact aspects count as turning points. A progressed new Moon is a fresh start, a progressed full Moon a time of harvest or clarity. The cycle lasts about 30 years.
+weight: Core in modern Western work. It hardly appears before the seventeenth century.
+schools: The angles are the argument. seidan adds the Sun's progress to the MC and works out the Asc from that; "alt" uses Naibod's average rate instead. The two differ by a degree or two in midlife.
+time: Low for the planets except the Moon (two hours of birth time are about a month of progressed time). High for pAsc and pMC.
+src: leo, brennan
+
+## solararc | Solar arc and directed hits | | | solar arc; SA; Solar arc; directed; Directed hits; solar arc directions; directed Asc
+what: Every point of the chart is pushed forward by the distance that the progressed Sun has travelled, about one degree a year.
+read: The arc is printed as a number of degrees. "Directed hits" then lists, within one degree, what the solar arc points (SA) and the progressed planets (prog) are touching.
+ex: SA Moon conj nPluto  0.47°
+trad: A hit is read as an event or a turning of the page in the year it is exact. As the arc grows a degree a year, an orb of 0.47 means about half a year away.
+weight: Strong in modern practice, especially among German and American event-minded schools. Supporting elsewhere.
+schools: Some use a flat degree a year, and some direct only by conjunction, square and opposition. seidan uses the true arc and includes sextiles and trines.
+time: High when Asc or MC is involved, otherwise low.
+src: ebertin
+
+## zr | Zodiacal releasing | | | zodiacal releasing; ZR; L1; L2; LB; loosing of the bond; peak; from Fortune; From Spirit; From Fortune; Spirit L1; Fortune L2; 360-day years; releasing
+what: A clock that walks sign by sign round the zodiac from the Lot of Spirit or the Lot of Fortune, staying in each for a set number of years.
+read: **L1** lines are chapters of 8 to 30 years and **L2** lines the sections inside them. ◀ marks now. "[10th from Fortune, peak]" marks the busiest signs, and **LB** the place where the order jumps to the opposite sign.
+ex: L2: Cancer / Aquarius    2030-01-23 → 2032-07-11 [1st from Fortune]
+trad: From **Spirit** it is read for career and direction, from **Fortune** for body and circumstance. Periods in signs 1, 4, 7 and 10 from Fortune are said to be more eventful, the 10th most of all. The **loosing of the bond** is read as a change of direction.
+weight: Strong among today's Hellenistic astrologers, unknown to almost everyone else. It comes from one ancient author, Valens, and was brought back in the 1990s.
+schools: Its followers debate the year (360 days, as here, or a true year) and Capricorn (27 years, as here, or 30). With a 360-day year, dates run ahead of birthdays by about five days a year. "Peak" is modern shorthand for busy, not a promise of success.
+time: High. The lots depend on the Ascendant, and a change of sign rewrites everything.
+src: valens, brennan
+
+## solarreturn | Solar return | | | solar return; return; Solar return; SOLAR RETURNS; Return Asc; ruler of the return Asc; return house; natal house; return angles; --return; return house / natal house; before birth
+what: A fresh chart for the moment each year when the Sun comes back to its exact birth position, within a day or so of the birthday.
+read: The return's own rising sign first, then each planet with two houses: in the return chart, and in the birth chart.
+ex: Return Asc 19°24′ Libra (natal 7th house) · MC 25°34′ Cancer · ruler of the return Asc: Venus
+trad: Read as the weather of one year. The rising sign and its ruler lead, and planets near the four angles are loudest. Medieval readers always tied it to the lord of the year.
+weight: Strong.
+schools: Cast it for the birthplace or for where you are on the day? This changes the houses completely. seidan uses the birthplace. The board command can use another place (`--return-place`).
+time: High. A few minutes of birth time shift the return's rising sign.
+src: abum, lilly
+
+## bounds | The Ascendant through the bounds | | | circumambulation; circumambulations; CIRC; BOUNDS; bound of Jupiter; distributor; partner; directed Asc meets; Ptolemy's key; Naibod's key; oblique ascension; directed Asc enters
+what: The rising degree is moved slowly forward through the small planetary stretches called bounds, about a degree a year.
+read: "bound of Jupiter, from 6°00′ Gemini" means that Jupiter owns the stretch now being crossed. "Directed Asc meets the square of Saturn" is an encounter on the way. megacal calls the owner the **distributor** and the planet met the **partner**.
+ex: 2024-04-18 → 2029-02-16  bound of Jupiter, from 6°00′ Gemini
+trad: The owner of the bound is the steward of those years, and the planet met brings its own business to the table. Persian and medieval authors used it as a backbone for the whole life.
+weight: Core in Persian and medieval work, a specialist's tool now.
+schools: The key is disputed: one degree for a year (Ptolemy, the default here) or 0°59′08″ (Naibod). seidan uses the Egyptian bounds and ignores the planets' latitude.
+time: Very high. Four minutes of birth time move every date by about a year.
+src: ptol, abum, bonatti
+
+## eclipses | Eclipses on birth points | | | eclipse; ECLIPSE; ECLIPSES; solar eclipse; lunar eclipse; total; partial; annular; penumbral
+what: Eclipses that fall close to a planet or angle of the birth chart.
+read: Kind, place, and which birth points stand within 3 degrees. The board also counts squares, megacal only conjunctions and oppositions.
+ex: 2027-02-06               annular solar eclipse at 17°37′ Aquarius: conjunct natal Uranus (2°49′)
+trad: The point touched is said to be stirred for months, for some authors for as long as the eclipse lasted in hours, counted as months or years.
+weight: Strong in ancient astrology for nations and rulers, supporting for private charts.
+schools: Orbs of 1 to 5 degrees are in use. **Annular** means that a ring of Sun stays visible, **penumbral** that the Moon passes only through the pale outer shadow. Some ignore penumbral ones.
+time: Low, except for Asc and MC.
+src: ptol

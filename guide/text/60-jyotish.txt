@@ -1,0 +1,430 @@
+#! jyotish | Jyotish: the astrology of India
+
+The same sky as the Western section, measured from the stars and read by another tradition. The Sanskrit words look forbidding, but most of them are plain labels: "house of trouble", "period", "aspect". With `--gloss` on the command line seidan puts the English in ‹ › right after each word. The website's Jyotish tab does not do that yet.
+
+## ayanamsa | Sidereal zodiac and ayanamsa | अयनांश | uh-yuh-NAHM-shuh | ayanamsa; Lahiri; Lahiri ayanamsa; Lahiri ayanamsa 23°51′; sidereal; Sidereal; mean-node; mean-node Rahu; mean node; gap between the zodiacs
+what: The gap between the Western zodiac, tied to the seasons, and the Indian one, tied to the stars. At present it is about 24 degrees.
+read: In the heading. Subtract it from a Western position to get the Vedic one.
+ex: === JYOTISH ‹Vedic astrology› (Lahiri ayanamsa ‹gap between the zodiacs› 23°51′, mean-node Rahu ‹north node›, whole-sign) ===
+trad: Most people's Sun is one sign earlier here than in a newspaper column. Each zodiac belongs to its own rule book: do not read a Vedic sign with a Western description.
+weight: Core.
+schools: The exact gap is disputed because no star marks the starting point beyond doubt. Lahiri, used here, is the official Indian value. Raman's and Krishnamurti's differ, Raman's by well over a degree. **Mean node** means that Rahu's average place is used, not the slightly wobbling "true" one. The two can be up to about 1¾ degrees apart.
+time: Low.
+src: bphs, raman2
+
+## rasi | The twelve signs in Sanskrit | राशि | RAH-shee | rasi; Rāśi; Key to the short forms; rashi
+what: The same twelve pictures as in the West under Indian names.
+read: Full names in the position table, three-letter forms in the division tables.
+ex: Sun      16°30′ Dhanu ‹Sagittarius›  H9
+sk: Short form | Ruler
+- Mesha=Mes | MAY-shuh | Mes | Mars
+- Vrishabha=Vrs | VRISH-uh-buh | Vrs | Venus
+- Mithuna=Mit | MIT-hoo-nuh | Mit | Mercury
+- Karka=Kar | KAR-kuh | Kar | Moon
+- Simha=Sim | SIM-huh | Sim | Sun
+- Kanya=Kan | KUHN-yah | Kan | Mercury
+- Tula=Tul | TOO-lah | Tul | Venus
+- Vrischika=Vrc | VRISH-chi-kuh | Vrc | Mars
+- Dhanu=Dha | DHUH-noo | Dha | Jupiter
+- Makara=Mak | MUH-kuh-ruh | Mak | Saturn
+- Kumbha=Kum | KOOM-buh | Kum | Saturn
+- Meena=Mee | MEE-nuh | Mee | Jupiter
+trad: As in the older Western books, a sign is mainly a planet's lodging, better or worse according to its ruler.
+weight: Core.
+schools: No dispute. Rahu and Ketu are sometimes given co-rulership of Aquarius and Scorpio. seidan does not do so.
+time: Low, except for the Lagna and the Moon.
+src: bphs
+
+## graha | Grahas: the nine planets | ग्रह | GRUH-huh | graha; grahas; Graha; Rahu; Ketu; Su; Mo; Ma; Me; Ju; Ve; Sa; Ra; Ke; As; benefics; malefics; Mercury counted malefic; nodal; nodes
+what: Sun, Moon, the five visible planets, and the two points where the Moon crosses the Sun's path, called Rahu and Ketu.
+read: Two-letter forms in tables and dashas: Su Mo Ma Me Ju Ve Sa Ra Ke, and As for the Lagna.
+ex: Rahu ‹north node›     11°11′ Karka ‹Cancer›  H4
+sk: Tradition says
+- Rahu | RAH-hoo | hunger, foreign things, ambition, sudden rise; the head of the eclipse demon
+- Ketu | KAY-too | letting go, insight, loss, liberation; the demon's tail
+trad: The natural benefics are Jupiter and Venus, a waxing Moon, and Mercury in good company. The natural malefics are Saturn, Mars, the Sun, Rahu and Ketu. The heading of the yoga list tells you how seidan counted for this chart.
+weight: Core.
+schools: seidan has two rules for Mercury in one printout: in the yoga list Mars, Saturn or a node spoils it, and in the strength table the Sun and a waning Moon do too (question 9 on the owner's list). Uranus, Neptune and Pluto are left out, as most Vedic astrologers prefer.
+time: Low.
+src: bphs, phal
+
+## bhava | Lagna and houses | लग्न | LUHG-nuh | Lagna; lagna; bhava; Bhāva; kendra; trikona; dusthana; upachaya; upachayas; H; L9; lord; lords; L1; angular house; house of trouble; houses of growth; Mars in H4; 6th from; from natal Moon
+what: The Lagna is the rising sign, and the houses are counted from it, a whole sign each.
+read: H1 to H12 is a house. **L9** means "ruler of the 9th house", so "Jupiter (L9,L12)" rules both the ninth and the twelfth.
+ex: Lagna ‹Ascendant›     0°26′ Mesha ‹Aries›  H1   Ashwini ‹horse riders› (1) [Ketu ‹south node›]  D9 Mesha
+sk: Which houses | Tradition says
+- kendra | KEN-druh | 1, 4, 7, 10 | pillars of the chart, strength
+- trikona | tri-KOH-nuh | 1, 5, 9 | blessing, merit, luck
+- dusthana | doo-STHAH-nuh | 6, 8, 12 | difficulty, loss, hidden matters
+- upachayas=upachaya | oo-puh-CHUH-yuhz | 3, 6, 10, 11 | places that improve with time
+trad: Topics are close to the Western [[houses]]: 4 is home and mother, 5 children, 7 marriage, 9 father, teacher and fortune, 10 work. The houses are also counted from the Moon, and that second chart is taken nearly as seriously.
+weight: Core.
+schools: Whole-sign houses are the norm in India. Some add a second chart (bhava chalit) for planets near the edge. seidan does not.
+time: High.
+src: bphs, phal
+
+## nakshatras | The 27 nakshatras | नक्षत्र | NUHK-shuh-truh | nakshatra; Nakshatra; Nakshatra (pada); pada; nakshatras
+what: The zodiac in 27 star groups of 13°20′ each, roughly one for each night of the Moon.
+read: Name, quarter in round brackets (**pada**, PUH-duh, 1 to 4), and ruling planet in square brackets.
+ex: Moon     19°28′ Tula ‹Libra›  H7   Swati ‹the independent one› (4) [Rahu ‹north node›]
+sk: Ruler | Deity | Tradition says
+- Ashwini | UHSH-wi-nee | Ketu | the horse twins, healers of the gods | swift, eager to begin
+- Bharani | BHUH-ruh-nee | Venus | Yama, lord of the dead | bears burdens, intense
+- Krittika | KRIT-ti-kah | Sun | Agni, fire | sharp, cutting, nourishing
+- Rohini | ROH-hi-nee | Moon | Prajapati, the creator | fertile, attractive
+- Mrigashira | mri-guh-SHEE-rah | Mars | Soma, the Moon | searching, gentle, restless
+- Ardra | AHR-drah | Rahu | Rudra, the storm | upheaval, then clearing
+- Punarvasu | poo-nar-VUH-soo | Jupiter | Aditi, mother of the gods | return, renewal
+- Pushya | POOSH-yuh | Saturn | Brihaspati, the teacher | nourishing, widely called the kindest
+- Ashlesha | aash-LAY-shah | Mercury | the serpents | shrewd, clinging, deep
+- Magha | MUH-ghah | Ketu | the ancestors | lineage, pride
+- P.Phalguni=Purva Phalguni | POOR-vuh PHUHL-goo-nee | Venus | Bhaga, enjoyment | leisure, love
+- U.Phalguni=Uttara Phalguni | OOT-tuh-ruh PHUHL-goo-nee | Sun | Aryaman, contracts | loyalty, patronage
+- Hasta | HUHS-tuh | Moon | Savitar, the Sun as maker | skilled hands
+- Chitra | CHIT-rah | Mars | Tvashtar, the craftsman | design, beauty
+- Swati | SWAH-tee | Rahu | Vayu, the wind | independent, flexible
+- Vishakha | vi-SHAH-khah | Jupiter | Indra and Agni | goal-driven
+- Anuradha | uh-noo-RAH-dhah | Saturn | Mitra, friendship | devotion, alliances
+- Jyeshtha | JYAYSH-thah | Mercury | Indra, chief of the gods | seniority, protection, rivalry
+- Mula | MOO-luh | Ketu | Nirriti, undoing | goes to the root, uproots
+- P.Ashadha=Purva Ashadha | POOR-vuh uh-SHAH-dhah | Venus | the waters | conviction, invigorating
+- U.Ashadha=Uttara Ashadha | OOT-tuh-ruh uh-SHAH-dhah | Sun | the universal gods | lasting victory
+- Shravana | SHRUH-vuh-nuh | Moon | Vishnu | listening, learning
+- Dhanishta | dhuh-NISH-tah | Mars | the Vasus, givers of wealth | rhythm, prosperity
+- Shatabhisha | shuh-tuh-BHI-shah | Rahu | Varuna, cosmic law | secretive, remedial
+- P.Bhadrapada=Purva Bhadrapada | POOR-vuh bhuh-druh-PUH-dah | Jupiter | the one-footed serpent-goat | fervent, austere
+- U.Bhadrapada=Uttara Bhadrapada | OOT-tuh-ruh bhuh-druh-PUH-dah | Saturn | the serpent of the deep | calm, patient depth
+- Revati | RAY-vuh-tee | Mercury | Pushan, guide of travellers | gentle, protective, complete
+trad: The Moon's nakshatra is the "birth star": it colours the temperament, starts the [[dasha|planetary periods]] and is used for matching couples and naming children.
+weight: Core.
+schools: Some lists add a 28th, Abhijit, mainly for choosing times. seidan uses 27.
+time: Low to middling for the Moon, which spends about a day in each. The quarter changes every six hours or so.
+src: bphs, varah, wikinak
+
+## jdignity | Dignity and combustion | | | Dignity; Dignity/combustion; own; exalted; debilitated; combust; debilitation; (debilitation); dignified; no bhanga condition met; dispositor; [combust]; [debilitated]
+what: Whether a planet stands in its own sign, its best sign or its worst, and whether it is too near the Sun.
+read: Last column on the site, last line on the command line.
+ex: Dignity/combustion: Me:combust  Sa:debilitated
+trad: Exalted is a planet at its best, debilitated at its lowest, own is at home. A combust planet is weakened by the Sun. The **dispositor** is the ruler of the sign a planet stands in, its landlord.
+weight: Core.
+schools: seidan calls the whole sign exalted or debilitated, while the texts also name one deepest degree. The combustion limits are the usual ones: Moon 12°, Mars 17°, Mercury 14° (12° retrograde), Jupiter 11°, Venus 10° (8° retrograde), Saturn 15°. They are wider than in the Western section, so the two can disagree. In a yoga line "[combust]" does not say which planet is meant.
+time: Low.
+src: bphs, surya
+
+## vargas | Vargas: the divisional charts | वर्ग | VUHR-guh | varga; vargas; Vargas; Divisions; Higher vargas; D1; D2; D3; D4; D7; D9; D10; D12; D16; D20; D24; D27; D30; D40; D45; D60; Navamśa; navamsa; Navamśa D9; Shodasamsa; Vimsamsa; Chaturvimsamsa; Bhamsa; Khavedamsa; Akshavedamsa; Shashtiamsa; Ṣoḍaśāmśa; Vimśāmśa; Chaturvimśāmśa; Bhāmśa; Khavedāmśa; Akṣavedāmśa; Ṣaṣṭyamśa; Parashara; divisional charts
+what: Each sign is cut into smaller pieces and each piece is given a sign of its own, which makes a new chart for one topic.
+read: One row for each planet, one column for each division. The site draws D1 (Rāśi) and D9 (Navamśa) as pictures.
+ex: Moon               Tul  Kar  Kum  Mes  Kum  Mee  Mes  Vrs  Mit
+en: Division | Pieces per sign | Topic | A piece lasts, for the Lagna, about
+- D1 Rasi=D1=Rasi | 1 | the birth chart | 2 hours
+- D2 Hora=D2=Hora | 2 | wealth | 1 hour
+- D3 Drekkana=D3=Drekkana | 3 | siblings | 40 minutes
+- D4 Chaturthamsa=D4=Chaturthamsa | 4 | home | 30 minutes
+- D7 Saptamsa=D7=Saptamsa | 7 | children | 17 minutes
+- D9 Navamsa=D9=Navamsa | 9 | marriage, inner strength | 13 minutes
+- D10 Dasamsa=D10=Dasamsa | 10 | career | 12 minutes
+- D12 Dwadasamsa=D12=Dwadasamsa | 12 | parents | 10 minutes
+- D16 Shodasamsa=D16=Shodasamsa | 16 | comforts | 7 minutes
+- D20 Vimsamsa=D20=Vimsamsa | 20 | devotion | 6 minutes
+- D24 Chaturvimsamsa=D24=Chaturvimsamsa | 24 | learning | 5 minutes
+- D27 Bhamsa=D27=Bhamsa | 27 | strengths | 4 minutes
+- D30 Trimsamsa=D30=Trimsamsa | 5 unequal | misfortunes | 20 to 32 minutes
+- D40 Khavedamsa=D40=Khavedamsa | 40 | mother's line | 3 minutes
+- D45 Akshavedamsa=D45=Akshavedamsa | 45 | father's line | under 3 minutes
+- D60 Shashtiamsa=D60=Shashtiamsa | 60 | past karma | 2 minutes
+trad: A divisional chart confirms or weakens what the main chart promises. It should not be read alone.
+weight: Core for D9, strong for D10, supporting for the others up to D30. Parashara gives D60 great weight in theory, but few birth times are good enough for it.
+schools: seidan follows Parashara's rules. Other rules exist for D2, D3, D24 and D30 in particular, so other programs can print different signs.
+time: Very high for the Lagna row. See the last column. In the higher divisions, even a planet within a hair of an edge is uncertain.
+src: bphs
+
+## vargottama | Vargottama | वर्गोत्तम | vuhr-GOHT-tuh-muh | vargottama; Vargottama; same sign in D1 and D9
+what: A planet that has the same sign in the main chart and in the ninth-part chart.
+read: The word at the end of the planet's row.
+ex: vargottama ‹same sign in D1 and D9›
+trad: Read as firm and dependable, almost as good as being in its own sign.
+weight: Strong.
+schools: No real dispute.
+time: High for the Lagna, low for planets.
+src: bphs, phal
+
+## vimsopaka | Vimsopaka bala | विंशोपक बल | vim-SHOH-puh-kuh BUH-luh | Vimsopaka; Vimsopaka bala; Shodashavarga; bala; out of 20
+what: A mark out of 20 for how comfortable each planet is across sixteen divisions.
+read: One number each, with `--full` or the higher-vargas button.
+ex: Mars 16.30
+trad: Above 15 is usually called strong, below 10 weak. The planet with the most is thought to deliver its results more fully in its [[dasha|period]].
+weight: Supporting.
+schools: The weighting of the divisions is set by the text. The friendship points here (18, 15, 10, 7, 5) match a well-known reference program. Some give exaltation full marks too; seidan does not.
+time: Medium, since D60 weighs most.
+src: bphs
+
+## karakas | Chara karakas | चर कारक | CHUH-ruh KAH-ruh-kuh | karaka; karakas; Chara karakas; Chara kārakas: 7; 7-karaka; 8-karaka; movable significators; significator; --karakas
+what: The planets ranked by how far each has travelled through its sign. The rank gives each a role in the life.
+read: Role, everyday word in brackets, planet, degree.
+ex: Atmakaraka (self) Moon 19.47°
+en: Role | Say | Tradition says
+- Atmakaraka (self)=Atmakaraka | AHT-muh-kah-ruh-kuh | the self, the soul's chief concern
+- Amatyakaraka (career)=Amatyakaraka | uh-MAHT-yuh-kah-ruh-kuh | the minister: work and guidance
+- Bhratrikaraka (siblings)=Bhratrikaraka | BHRAH-tri-kah-ruh-kuh | siblings, in some books the teacher
+- Matrikaraka (mother)=Matrikaraka | MAH-tri-kah-ruh-kuh | mother, home
+- Pitrikaraka (father)=Pitrikaraka | PIT-ri-kah-ruh-kuh | father; only in the scheme of eight
+- Putrakaraka (children)=Putrakaraka | POOT-ruh-kah-ruh-kuh | children, followers
+- Gnatikaraka (rivals)=Gnatikaraka | GNAH-ti-kah-ruh-kuh | kinsmen and rivals, struggle
+- Darakaraka (partner)=Darakaraka | DAH-ruh-kah-ruh-kuh | the spouse
+trad: From the school of Jaimini. The first one, the Atmakaraka, is by far the most used.
+weight: Core for followers of Jaimini, supporting for the rest.
+schools: Seven planets or eight, with Rahu counted backwards? Both have firm defenders. seidan uses seven, with a switch for eight.
+time: Low, except for the Moon's rank. In Ann's chart Saturn and the Sun are 0.02 degrees apart, so their two roles hang by a thread.
+src: jaimini, bphs
+
+## ashtakavarga | Ashtakavarga | अष्टकवर्ग | uhsh-tuh-kuh-VUHR-guh | Ashtakavarga; ashtakavarga; bindu; bindus; SAV; sum; all seven rows summed; Jagannatha Hora; Jagannatha Hora set; Alternate printing; alternate Moon/Venus tables; --av; eight-point support
+what: A scoreboard: each sign collects points from eight places in the chart, for each of seven planets.
+read: Rows are planets, columns are signs. `*` marks the sign where the planet stands. **SAV** (sarva-ashtakavarga) is the total for each sign.
+ex: SAV       27* 25  23  28  31  34  28  26  29  25  37  24    337
+trad: A slow planet passing through a sign with many points is expected to do better there. A planet's own row counts 4 as average. For the total, 28 is average, 30 and more good, 25 and less thin.
+weight: Strong for judging transits, supporting otherwise.
+schools: Two printed versions of the Moon and Venus tables exist. seidan uses the one of the program Jagannatha Hora, with a switch for the other. The totals are always the same.
+time: Medium. The Lagna is one of the eight places.
+src: bphs
+
+## shadbala | Shadbala: the six strengths | षड्बल | shuhd-BUH-luh | Shadbala; shadbala; virupa; virupas; rupa; rupas; Rupas; Total; Required; % of required; Rank by % of required; Lords; year Mercury; Planetary war; war; malefic for Drik; --sb; six-fold strength; hora; third of the day; third of the night
+what: A sum of about twenty small measurements that says how much force each planet can bring to bear.
+read: Go straight to the two last lines, "% of required" and "Rank". Above 100 means that the planet passes. The rest shows where the points came from. 60 **virupas** (VEE-roo-puh) make one **rupa** (ROO-puh).
+ex: Rank by % of required: 1 Jupiter · 2 Mars · 3 Sun · 4 Venus · 5 Mercury · 6 Moon · 7 Saturn
+en: Row | Say | What it measures
+- Sthana | STHAH-nuh | strength of position, the sum of the next five
+- uchcha | OOCH-chuh | exaltation: nearness to its best degree
+- saptavargaja | suhp-tuh-VUHR-guh-juh | dignity in seven divisions
+- ojayugma | oh-juh-YOOG-muh | odd or even sign
+- kendradi | ken-DRAH-dee | angular house or not
+- drekkana | drek-KAH-nuh | third of the sign
+- Dig | DIG | strength of direction: Sun and Mars like the top of the sky, Jupiter and Mercury the rising side, Moon and Venus the bottom, Saturn the setting side
+- Kala | KAH-luh | strength of time, the sum of the next nine
+- nathonnatha | nuh-TOHN-nuh-tuh | day or night
+- paksha | PUHK-shuh | phase of the Moon
+- tribhaga | tri-BHAH-guh | third of the day or night
+- abda | UHB-duh | lord of the year
+- masa | MAH-suh | lord of the month
+- vara | VAH-ruh | lord of the weekday
+- hora | HOH-rah | lord of the hour
+- ayana | UH-yuh-nuh | north or south declination
+- yuddha | YOOD-dhuh | planetary war, when two planets stand within a degree
+- Cheshta | CHAYSH-tah | strength of motion; retrograde planets score high
+- Naisargika | ny-SAR-gi-kuh | natural strength, always the same: the Sun first, Saturn last
+- Drik | DRIK | strength from aspects; can be negative
+- Rupas | ROO-puhz | the total, in units of 60 virupas
+trad: A strong planet does its work thoroughly, whether that work is pleasant or not. A strong malefic is still a malefic.
+weight: Strong on paper, supporting in practice: many good astrologers use only the final ranking.
+schools: Almost every line has rival recipes. seidan's defaults were matched to one published calculator, and `--sb` switches some of them to textbook versions. Do not expect two programs to agree exactly.
+time: High. Direction and time strengths move with the clock.
+src: bphs, raman2
+
+## panchanga | Panchanga: the quality of the day | पञ्चाङ्ग | puhn-CHAHNG-guh | Panchanga; panchanga; pañchāṅga; Birth pañchāṅga; five limbs of the day; vara from civil date; sunrise-based vara; civil date; Vedic day
+what: Five labels from the Hindu almanac for the moment of birth: weekday, lunar day, star, yoga and karana. The star is the Moon's [[nakshatras|nakshatra]].
+read: One line, in that order without the star.
+ex: Panchanga ‹five limbs of the day›: Shanivara ‹Saturday› · Krishna ‹waning half› Ekadashi ‹11th lunar day› · Dhriti yoga ‹steadiness› · Bava karana ‹lion›
+trad: It describes the character of a time, first of all for choosing wedding days and other beginnings.
+weight: Core for choosing times, supporting for a birth.
+schools: The Vedic day begins at sunrise. seidan prints the civil weekday and adds the sunrise one when they differ.
+time: Medium. A birth before dawn changes the weekday. The lunar day lasts about a day, the karana half of that.
+src: muhurta, bphs
+
+## vara | Vara: the weekday | वार | VAH-ruh | vara; weekday
+what: The day of the week, each under its planet.
+read: The first word of the panchanga line.
+ex: Shanivara ‹Saturday›
+sk: Planet
+- Ravivara=Ravivāra | RUH-vi-vah-ruh | Sun
+- Somavara=Somavāra | SOH-muh-vah-ruh | Moon
+- Mangalavara=Maṅgalavāra | MUHNG-guh-luh-vah-ruh | Mars
+- Budhavara=Budhavāra | BOO-dhuh-vah-ruh | Mercury
+- Guruvara=Guruvāra | GOO-roo-vah-ruh | Jupiter
+- Shukravara=Śukravāra | SHOO-kruh-vah-ruh | Venus
+- Shanivara=Śanivāra | SHUH-ni-vah-ruh | Saturn
+trad: The day takes the colour of its planet. The planets are the same as for the weekdays of the West.
+weight: Supporting.
+schools: None beyond the start of the day.
+time: Medium, near sunrise.
+src: muhurta
+
+## tithi | Tithi: the lunar day | तिथि | TIT-hee | tithi; paksha; lunar day; waxing half; waning half; Shukla; Krishna; Śukla; Kṛṣṇa
+what: The Moon's month cut into thirty parts, fifteen while it grows and fifteen while it shrinks.
+read: First the half, **Shukla** (SHOOK-luh, bright, waxing) or **Krishna** (KRISH-nuh, dark, waning), then the number.
+ex: Krishna ‹waning half› Ekadashi ‹11th lunar day›
+sk: Group and usual reputation
+- Pratipada=Pratipadā | pruh-ti-PUH-dah | Nanda, joyful
+- Dvitiya=Dvitīyā | DVI-tee-yah | Bhadra, auspicious
+- Tritiya=Tritīyā | TRI-tee-yah | Jaya, victorious
+- Chaturthi=Chaturthī | chuh-TOOR-thee | Rikta, empty: avoided for beginnings
+- Panchami=Pañchamī | PUHN-chuh-mee | Purna, full
+- Shashthi=Ṣaṣṭhī | SHUSH-thee | Nanda
+- Saptami=Saptamī | SUHP-tuh-mee | Bhadra
+- Ashtami=Aṣṭamī | UHSH-tuh-mee | Jaya
+- Navami=Navamī | NUH-vuh-mee | Rikta
+- Dashami=Daśamī | DUH-shuh-mee | Purna
+- Ekadashi=Ekādaśī | ay-KAH-duh-shee | Nanda; a fast day
+- Dvadashi=Dvādaśī | DVAH-duh-shee | Bhadra
+- Trayodashi=Trayodaśī | truh-YOH-duh-shee | Jaya
+- Chaturdashi=Chaturdaśī | chuh-toor-DUH-shee | Rikta
+- Purnima=Pūrṇimā | POOR-ni-mah | Purna
+- Amavasya=Amāvasyā | uh-mah-VUHS-yah | given to the ancestors; avoided for beginnings
+trad: Waxing days suit growth, waning days completion. The groups repeat in fives.
+weight: Core for choosing times, supporting for a birth.
+schools: Little dispute.
+time: Low to middling. A tithi lasts about a day.
+src: muhurta
+
+## nityayoga | The 27 daily yogas | नित्ययोग | NIT-yuh YOH-guh | nitya yoga; daily yoga; steadiness
+what: A second 27-part cycle, made by adding the places of the Sun and the Moon. It has nothing to do with the [[yogas|planetary yogas]] further down.
+read: The word before "yoga" in the panchanga line.
+ex: Dhriti yoga ‹steadiness›
+sk(yoga): Reputation
+- Vishkambha=Viṣkambha | vish-KUHM-bhuh | difficult at the start
+- Priti=Prīti | PREE-tee | good
+- Ayushman=Āyuṣmān | AH-yoosh-mahn | good
+- Saubhagya=Saubhāgya | sow-BHAHG-yuh | good
+- Shobhana=Śobhana | SHOH-bhuh-nuh | good
+- Atiganda=Atigaṇḍa | uh-ti-GUHN-duh | difficult
+- Sukarma=Sukarmā | soo-KUHR-mah | good
+- Dhriti=Dhṛti | DHRI-tee | good
+- Shula=Śūla | SHOO-luh | difficult
+- Ganda=Gaṇḍa | GUHN-duh | difficult
+- Vriddhi=Vṛddhi | VRID-dhee | good
+- Dhruva | DHROO-vuh | good
+- Vyaghata=Vyāghāta | vyah-GHAH-tuh | difficult
+- Harshana=Harṣaṇa | HUHR-shuh-nuh | good
+- Vajra | VUHJ-ruh | difficult at the start
+- Siddhi | SID-dhee | good
+- Vyatipata=Vyatīpāta | vyuh-tee-PAH-tuh | the most avoided, with Vaidhriti
+- Variyan=Varīyān | vuh-REE-yahn | good
+- Parigha | PUH-ri-ghuh | difficult, the first half above all
+- Shiva=Śiva | SHI-vuh | good
+- Siddha | SID-dhuh | good
+- Sadhya=Sādhya | SAHDH-yuh | good
+- Shubha=Śubha | SHOO-bhuh | good
+- Shukla=Śukla | SHOOK-luh | good
+- Brahma | BRUH-muh | good
+- Indra | IN-druh | good
+- Vaidhriti=Vaidhṛti | vy-DHRI-tee | much avoided
+trad: The names speak for themselves: affection, spear, knot, delight.
+weight: Supporting for choosing times, minor for a birth.
+schools: How much of a difficult yoga must be avoided varies between almanacs.
+time: Low to middling. Each lasts about a day.
+src: muhurta
+
+## karana | The 11 karanas | करण | KUH-ruh-nuh | karana; karaṇa
+what: Half of a lunar day, eleven names in rotation.
+read: The word before "karana" at the end of the panchanga line.
+ex: Bava karana ‹lion›
+sk(karana): Kind
+- Bava | BUH-vuh | moving; good for most things
+- Balava=Bālava | BAH-luh-vuh | moving; good
+- Kaulava | KOW-luh-vuh | moving; good for friendship
+- Taitila | TY-ti-luh | moving; good
+- Gara | GUH-ruh | moving; good for farming and building
+- Vanija=Vaṇija | VUH-ni-juh | moving; good for trade
+- Vishti=Viṣṭi | VISH-tee | moving; also called Bhadra, avoided for beginnings
+- Shakuni=Śakuni | SHUH-koo-nee | fixed, once a month
+- Chatushpada=Chatuṣpada | chuh-toosh-PUH-duh | fixed, once a month
+- Naga=Nāga | NAH-guh | fixed, once a month
+- Kimstughna=Kiṃstughna | kims-TOOGH-nuh | fixed, once a month
+trad: Only Vishti gets much attention, as a time to avoid.
+weight: Minor for a birth, supporting for choosing times.
+schools: The animals printed as English glosses come from tradition, though lists differ in a few of them.
+time: Medium. Half a day each.
+src: muhurta
+
+## sadesati | Sadhe Sati and dhaiyya | साढ़े साती | SAH-ray SAH-tee | Sadhe Sati; Sāḍhe Sātī; dhaiyya; dhaiyya/panoti; panoti; ACTIVE; not active; first (rising) phase; second (peak) phase; third (setting) phase; transit Saturn; Saturn 8th from Moon; eighth from the Moon; no phase applies; the lesser two and a half years
+what: The seven and a half years in which Saturn passes the sign before the birth Moon, the Moon's own sign, and the one after.
+read: Saturn's sign on the date, its count from the Moon, then ACTIVE with the phase, or "not active". **dhaiyya/panoti** marks the smaller two-and-a-half-year stretch when Saturn is 4th or 8th from the Moon.
+ex: transit Saturn Meena ‹Pisces›, 6th from natal Moon → not active
+trad: Feared as a time of weight, delay and lessons. Better teachers call it a time of building, and look at Saturn's role in the chart before saying more. Everyone goes through it about every thirty years.
+weight: Strong in popular practice. Serious readers never judge by it alone.
+schools: Whether the middle or the last phase is hardest is debated. Some count by exact degrees from the Moon and not by whole signs. Saturn's 10th place is added by some almanacs.
+time: Low, unless the Moon was changing sign.
+src: phal, drik
+
+## dasha | Vimshottari dasha: the planetary periods | विंशोत्तरी दशा | vim-SHOH-tuh-ree DUH-shah | Vimshottari; VIMSHOTTARI; dasha; dashas; dasha year 365.25d; balance; balance at birth; mahadasha; antardasha; pratyantardasha; major period; sub-sub-period; Sa/Su; 120-year round; 120-year planetary periods; --deep
+what: A 120-year cycle in which the nine planets take turns to rule, for 6 to 20 years each.
+read: The first line lists the great periods (**mahadasha**, muh-HAH-duh-shah) with their starting months. Lines below list the sub-periods (**antardasha**, UHN-tuhr-duh-shah). "Sa/Su" is Saturn's period, Sun's sub-period. ◀ is now. **Pratyantardasha** (pruht-YUHN-tuhr-duh-shah) is one level finer, on the board only.
+ex: Vimshottari ‹120-year planetary periods› (dasha ‹period› year 365.25d; balance at birth: Rahu ‹north node› 0.71y):
+table: Planet | Years | Usual keywords for its period
+- Ketu | 7 | endings, inwardness
+- Venus | 20 | comfort, relationship, art
+- Sun | 6 | position, father, visibility
+- Moon | 10 | home, feelings, the public
+- Mars | 7 | effort, property, dispute
+- Rahu | 18 | ambition, foreign things, upheaval
+- Jupiter | 16 | growth, teaching, children
+- Saturn | 19 | work, duty, slow gains
+- Mercury | 17 | trade, study, speech
+trad: The planet of the period delivers what it promises in the birth chart: the houses it rules, the house it stands in, and its strength. The same period differs completely from person to person. **Balance at birth** is how much of the first period was left when the person was born.
+weight: Core. For most Vedic astrologers this is the main clock.
+schools: seidan uses a year of 365.25 days. A respected minority uses 360 days, which moves dates by years in later life. There are dozens of other dashas; seidan has only this one. After 120 years it stops and says so.
+time: High. Four minutes of birth time move all dates by about a week to three weeks.
+src: bphs
+
+## drishti | Drishti: Vedic aspects | दृष्टि | DRISH-tee | Drishti; drishti; aspects; sign-based; nodal omitted; mutual aspect; Jupiter aspects Moon
+what: Each planet "looks at" the seventh sign from its own, and three planets look at two more.
+read: "Sa H1→3,7,10" means that Saturn in house 1 looks at houses 3, 7 and 10.
+ex: Sa H1→3,7,10
+trad: Everyone sees the 7th. Mars also sees the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. Jupiter's look protects, Saturn's and Mars's press.
+weight: Core.
+schools: Counted by whole signs, without degrees. Some give Rahu and Ketu aspects like Jupiter's. seidan leaves them out and says so.
+time: High for the house numbers, low for who sees whom.
+src: bphs
+
+## yogas | Yogas: named combinations | योग | YOH-guh | yoga; yogas; Yogas; Yogas (mechanical; planetary combinations; parivartana; exchange; conjunction; mutual aspect; none of the tracked set forms; closeness matters; cancelled/softened; softened; dilutes per some texts; hemmed; benefics; simplified; exchange of signs; lagna hemmed; matching folklore; Mercury combust; presence, not strength
+what: Patterns that the old books thought worth a name, from "wealth" to "lonely Moon".
+read: Name, the rule that triggered it, then notes. ⚠ marks the troublesome ones. "Mechanical" means that seidan saw the pattern and did not judge its force. **Parivartana** (puh-ri-VUHR-tuh-nuh) means that two planets stand in each other's signs.
+ex: Gajakesari ‹elephant and lion› — Jupiter in kendra ‹angular house› (7) from Moon
+sk: What seidan looks for | Tradition says
+- Ruchaka | ROO-chuh-kuh | Mars in its own or exalted sign, in a kendra | courage, command
+- Bhadra | BHUH-druh | Mercury, the same | intellect, speech
+- Hamsa=Haṃsa | HUHM-suh | Jupiter, the same | wisdom, respect
+- Malavya=Mālavya | MAH-luhv-yuh | Venus, the same | beauty, comfort
+- Sasa=Śaśa | SHUH-shuh | Saturn, the same | authority, endurance
+- Gajakesari=Gajakesarī | guh-juh-KAY-suh-ree | Jupiter 1st, 4th, 7th or 10th from the Moon | good name, intelligence. Very common: about one chart in three
+- Durudhara=Durudharā | doo-ROOD-huh-rah | planets on both sides of the Moon | support and means
+- Sunapha=Sunaphā | SOO-nuh-phah | a planet in the 2nd from the Moon | self-made means
+- Anapha=Anaphā | UH-nuh-phah | a planet in the 12th from the Moon | poise, reputation
+- Ubhayachari=Ubhayacharī | oo-bhuh-yuh-CHUH-ree | planets on both sides of the Sun | standing, eloquence
+- Vesi=Veśi | VAY-shee | a planet in the 2nd from the Sun | steadiness
+- Vasi=Vāśi | VAH-shee | a planet in the 12th from the Sun | skill, generosity
+- Budha-Aditya=Budha-Āditya | BOO-dhuh AH-dit-yuh | Sun and Mercury in one sign | cleverness. Extremely common, as Mercury is always near the Sun
+- Chandra-Mangala=Chandra-Maṅgala | CHUHN-druh MUHNG-guh-luh | Moon and Mars in one sign | earning power, strong feelings
+- Guru-Chandala=Guru-Chāṇḍāla | GOO-roo chahn-DAH-luh | Jupiter with Rahu | unorthodox beliefs
+- Amala | UH-muh-luh | only benefics in the 10th from Lagna or Moon | spotless reputation
+- Subha Kartari=Śubha Kartari | SHOO-bhuh KUHR-tuh-ree | benefics on both sides of the Lagna | protection
+- Papa Kartari=Pāpa Kartari | PAH-puh KUHR-tuh-ree | malefics on both sides of the Lagna | pressure
+- Adhi | UHD-hee | Mercury, Venus and Jupiter all 6th to 8th from the Moon | leadership
+- Vasumati=Vasumatī | VUH-soo-muh-tee | all benefics in the growing houses | wealth
+- Yogakaraka=Yogakāraka | YOH-guh KAH-ruh-kuh | one planet rules both a kendra and a trikona | the chart's best helper
+- Dharma-Karmadhipati Raja=Dharma-Karmādhipati Rāja | DHUHR-muh kuhr-mah-DHI-puh-tee RAH-juh | rulers of 9 and 10 joined, exchanged or in mutual aspect | purpose and action united, the most praised of these
+- Raja=Rāja | RAH-juh | the ruler of a kendra tied to the ruler of a trikona | rise in rank
+- Dhana | DHUH-nuh | rulers of 2 or 11 tied to rulers of 1, 5, 9 or each other | income
+- Viparita=Viparīta | vi-puh-REE-tuh | the ruler of 6, 8 or 12 in one of those houses | gain out of others' trouble
+- Harsha=Harṣa | HUHR-shuh | the same, for the ruler of the 6th | overcoming rivals
+- Sarala | SUH-ruh-luh | the same, for the ruler of the 8th | resilience
+- Vimala | VI-muh-luh | the same, for the ruler of the 12th | independence, thrift
+- Maha Parivartana=Mahā Parivartana | muh-HAH puh-ri-VUHR-tuh-nuh | exchange between good houses | mutual support
+- Khala Parivartana | KHUH-luh puh-ri-VUHR-tuh-nuh | exchange involving the 3rd | ups and downs
+- Dainya Parivartana | DYN-yuh puh-ri-VUHR-tuh-nuh | exchange involving 6, 8 or 12 | difficulty
+- Lakshmi=Lakṣmī | LUHK-shmee | ruler of the 9th strong and well placed | fortune
+- Nicha Bhanga=Nīcha Bhaṅga | NEE-chuh BHUHNG-guh | a debilitated planet rescued by one of several rules | weakness turned into strength
+- Kala Sarpa=Kāla Sarpa | KAH-luh SUHR-puh | all seven planets on one side of the Rahu–Ketu line | a life in extremes
+- Kemadruma | kay-muh-DROO-muh | no planet with or beside the Moon | loneliness, want; nearly always cancelled
+- Mangal (Kuja) dosha=Maṅgal (Kuja) doṣa=Mangal=Kuja | MUHNG-guhl DOH-shuh | Mars in 1, 2, 4, 7, 8 or 12 from Lagna, Moon or Venus | heat in marriage
+trad: A yoga promises something only if its planets are strong and their period comes round. A list of names without that check means little.
+weight: Strong for the Raja, Dhana, Yogakaraka and five "great person" yogas (the first five rows). Folklore for Kala Sarpa, which is missing from the main classical texts as popularly told, and for the scare stories about Mangal dosha.
+schools: Definitions vary everywhere. seidan uses the simple form of Gajakesari, while stricter books also want Jupiter in good condition and favourably aspected. Kemadruma is listed even when the same line says that it is cancelled. The 2nd house in the Mars rule is a southern Indian custom. The rules were read from seidan's code. They were not compared verse by verse with the classics.
+time: High for everything counted from the Lagna or by rulers, low for those counted from the Moon or the Sun.
+src: raman, bphs, phal
+
+## chartdrawing | The drawn charts, North and South | | | Chart style; Chart style: North ◇; North; South; North Indian; South Indian; diamond
+what: Two ways of drawing the same chart.
+read: In the **North** style (diamond) the houses stay put and the numbers are signs: 1 is Aries. In the **South** style (squares) the signs stay put and the Lagna is marked. A small R after a planet means retrograde.
+trad: Regional custom, no difference in meaning.
+weight: Bookkeeping.
+schools: A third style is used in the east of India. seidan does not have it.
+time: High, as for all houses.

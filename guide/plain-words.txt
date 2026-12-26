@@ -1,0 +1,21 @@
+# Ordinary English that seidan prints and the guide does not explain. Read through by hand on 2026-12-26.
+# tests-guide.js fails on a printed word that is neither in a term of the guide nor here. Add a word only if it needs no explaining.
+about acts added adds afar afternoon again aid allow ally along alphabetical am america anything apart appear applied apply apr april asking assumed
+astrology aug august average away back bands be became began beside besides birthday birthplace blank blinds boards boil border bottom box brackets
+breaks browser builds calculate calculation cannot carries carrying cat cell center change changed changes changing check checked choose choosing
+chosen circle circles clashes climbs clocks close colour column comforts compare computed concrete conjunctions constraint convention conventions
+copy core counts cover cuts data dated dates daylight dd dec december declination default delete depends device devotion differ direction discard
+doubtful down drop east edges egyptian either elimination encode ends enough enter error even evening event every everything exactly except exception
+excluded far favor feb february feels fill flow followed force fri gender gently gets gives go goes had hardly harsh has have having header help
+hemming her holds home hover if incl included inner into itself jan january js jul july june just karma keeps kettle knows lat lawful learning least
+leaves leaving length levels library lies like limits line lineages lines list listed listing lists little live lives load local lon longer longitude
+looking looks main make many mar march matches medieval method midday midnight min minus minutes misfortunes mm mode mon more morning motion move
+moving must my name names natural never next noon nor note nov november now number nurturing occupies oct october odd off ones opens optional others
+otherwise ours owe page partly paste perfects person personal piece place polar positions press printings prints produce program pull quadrant range
+ranges reads reason remove reputation rises rival rounds ruling runs said sat saved saving saying says scored scores search searching seconds
+security see sees selftest send sep september sets several sharply sheep shortest show shown shows shuffles side signature since sixteen skip slower
+softens solved something sorting span spans split standards stands starts stay stays steady stretch stretches strips structure subject sunset switch
+switches systems takes tap techniques tell text than them then these they thu ticked tied times timing tinted together tones toolkit tue turning
+turns twice type typically tz unbroken unconventional undefined unit units unless unresolved unstruck up usage use usual usually value variant
+verdicts verified visible vs wallet was wed weighted were whatever when where whether which while who will windfall within work worked working works
+worst worth would york your yyyy zero

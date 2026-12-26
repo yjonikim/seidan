@@ -1,0 +1,231 @@
+#! zwds | Zi Wei Dou Shu: the palace board
+
+Twelve boxes around a square, filled with about a hundred named stars. Except for the Sun and the Moon by name, these stars are not astronomical objects. They are placed by counting from the lunar birthday and the hour. seidan takes the board from the library iztro, in its default school.
+
+## board | The board | 命盤 | Mìng Pán | ZWDS; Zi Wei Dou Shu; board; palace; palaces; empty; borrow the opposite palace; no major stars; natal palace; 宫; 宮; ◀◀; frame
+what: The twelve boxes, each a department of life, each with its own stem and branch.
+read: On the site they form a ring, always with the Snake at the top left and going clockwise. On the command line there is one line for each: pillar, palace name, major stars, then smaller stars in brackets.
+ex: 庚午 Geng-Horse   命宫 Life       紫微 Zi Wei (庙 exalted)  (禄存 Lu Cun) ◀◀ ◀身 Body
+trad: A palace is read with its opposite and with the two palaces four steps away on either side. A dash means that no major star is there: borrow those of the opposite palace, with less force.
+weight: Core.
+schools: There are two large families. The "three harmonies" school reads stars and their company, the "flying stars" school reads how palaces send transformations to each other. seidan prints what both need but makes no reading.
+time: Very high. A birth two hours later gives another board.
+src: zwqs, iztro
+
+## palace12 | The twelve palaces | 十二宮 | Shí Èr Gōng | twelve palaces; Partner palace; Staff/Friends palace; Fortune palace; Partner; Staff/Friends
+what: Twelve departments of life, always in the same order round the ring.
+read: The name in each box. The two-person commands use other English words for three of them, given in the last column.
+cn: Tradition says | Other name in synastry and tree
+- 命宫=命宮 | Mìng Gōng | character, potential, the whole life in small | Life
+- 兄弟 | Xiōng Dì | brothers, sisters, close peers | Siblings
+- 夫妻 | Fū Qī | marriage, partner | **Partner**
+- 子女 | Zǐ Nǚ | children, pupils, desire | Children
+- 财帛=財帛 | Cái Bó | how money is made and used | Wealth
+- 疾厄 | Jí È | the body, temper, weak points | Health
+- 迁移=遷移 | Qiān Yí | the outside world, travel, how others receive you | Travel
+- 仆役=僕役 | Pú Yì | friends, colleagues, staff | **Staff/Friends**
+- 官禄=官祿 | Guān Lù | work, study, standing | Career
+- 田宅 | Tián Zhái | home, land, family assets | Property
+- 福德 | Fú Dé | peace of mind, enjoyment, inner life | **Fortune**
+- 父母 | Fù Mǔ | parents, superiors, documents | Parents
+trad: Career, Wealth and Travel always support Life.
+weight: Core.
+schools: The names are agreed. Some modern teachers say "Friends" for the old word meaning "servants", as seidan does.
+time: Very high.
+src: zwqs
+
+## palace-life | Life palace on the board | 命宫 | Mìng Gōng | Life palace; Life palace marker; LIFE; decade palace; annual palace
+what: The palace that speaks for the person as a whole.
+read: Red frame on the site, `◀◀` on the command line. In the yearly and ten-yearly lines, "its Life palace on natal 福德 Wellbeing" means that for that period another palace plays this part.
+ex: Decadal 大限 壬申 Ren-Monkey: 天梁 Tian Liang, 紫微 Zi Wei, 左辅 Zuo Fu, 武曲 Wu Qu  (命宮 Life palace→natal 福德 Wellbeing)
+trad: Read it first, with its supporting palaces.
+weight: Core.
+schools: No dispute about how it is found: from lunar month and hour.
+time: Very high.
+src: zwqs
+
+## palace-body | Body palace | 身宫 | Shēn Gōng | Body; Body palace; 身; ◀身; BODY
+what: A second centre of the chart, always sharing a box with one of six palaces.
+read: Dashed frame and dark badge on the site, `◀身` on the command line. It can only fall in Life, Wellbeing, Career, Travel, Wealth or Spouse.
+trad: It is read as what you do rather than what you are, and as gaining weight after about 35. Ann's shares the Life palace, which tradition reads as a person who is much the same throughout life.
+weight: Supporting.
+schools: Some lean on it a great deal, others hardly look.
+time: Very high.
+src: zwqs
+
+## bureau | The bureau | 五行局 | Wǔ Xíng Jú | bureau; 局; five-element bureau
+what: One of five "element numbers" that sets where the Emperor star starts and at what age the decades begin.
+read: In the heading of the board and in the centre of the site's square.
+ex: === ZWDS (土五局 Earth-5, lunar 一九九九年冬月廿五 = lunar 1999, month 11, day 25) ===
+cn: Decades begin at age
+- 水二局 | Shuǐ Èr Jú | 2
+- 木三局 | Mù Sān Jú | 3
+- 金四局 | Jīn Sì Jú | 4
+- 土五局 | Tǔ Wǔ Jú | 5
+- 火六局 | Huǒ Liù Jú | 6
+trad: It is a cog in the machine. A few readers also take it as a mild description of temperament.
+weight: Bookkeeping, with a trace of meaning.
+schools: No dispute.
+time: Very high.
+src: zwqs, iztro
+
+## majorstars | The fourteen major stars | 主星 | Zhǔ Xīng | major star; major stars; Emperor (Zi Wei); Strategist (Tian Ji); Sun (Tai Yang); Wealth General (Wu Qu); Easy One (Tian Tong); Treasury (Tian Fu); Moon (Tai Yin); Greedy Wolf (Tan Lang); Great Gate (Ju Men); Minister (Tian Xiang); Elder (Tian Liang); Seven Killings (Qi Sha); Breaker (Po Jun); Emperor; Strategist; Wealth General; Easy One; Treasury; Greedy Wolf; Great Gate; Minister; Elder; Breaker
+what: The leading characters of the board, imagined as members of a royal court.
+read: In large type on the site, before the brackets on the command line. The two-person commands use nicknames, given in the last column.
+ex: 丙寅 Bing-Tiger   财帛 Wealth     武曲 Wu Qu (得 good) ·禄 Lu, 天相 Tian Xiang (庙 exalted)  (左辅 Zuo Fu)
+cn: Tradition says | Nickname in synastry and tree
+- 紫微 | Zǐ Wēi | the emperor: dignity, leadership, needs good ministers | Emperor
+- 天机=天機 | Tiān Jī | the adviser: quick mind, planning, change | Strategist
+- 太阳=太陽 | Tài Yáng | generous, public, gives light to others | Sun
+- 武曲 | Wǔ Qū | the finance general: resolve, money, plain speech | Wealth General
+- 天同 | Tiān Tóng | the child: ease, kindness, comfort | Easy One
+- 廉贞=廉貞 | Lián Zhēn | the diplomat with a temper: passion, principle, entanglement | (no nickname)
+- 天府 | Tiān Fǔ | the treasurer: stability, reserves | Treasury
+- 太阴=太陰 | Tài Yīn | gentle, inward, savings and property | Moon
+- 贪狼=貪狼 | Tān Láng | appetite, charm, many talents | Greedy Wolf
+- 巨门=巨門 | Jù Mén | the mouth: argument, analysis, suspicion | Great Gate
+- 天相 | Tiān Xiàng | the seal-bearer: loyal, fair, depends on company | Minister
+- 天梁 | Tiān Liáng | the elder: protection, principle, help after trouble | Elder
+- 七杀=七殺 | Qī Shā | the field general: daring, abrupt change | Seven Killings
+- 破军=破軍 | Pò Jūn | the vanguard: breaks things to rebuild them | Breaker
+trad: No star is good or bad alone. Palace, brightness, company and transformations decide. "Sun" and "Moon" here are board markers, not the Sun and Moon of the Western or Vedic sections.
+weight: Core.
+schools: The fourteen are agreed. Their portraits vary from teacher to teacher.
+time: Very high.
+src: zwqs, wangtz
+
+## minorstars | The fourteen helpers and troublemakers | 輔星 | Fǔ Xīng | minor star; writing star; writing star Wen Chang; writing star Wen Qu; Left Assistant; Right Assistant; writing stars; lucky stars; six malefic stars
+what: Smaller stars that help or harass the major ones.
+read: In brackets after the major stars, or in small type on the site.
+cn: Side | Tradition says
+- 左辅=左輔 | Zuǒ Fǔ | helper | steady support from colleagues (Left Assistant)
+- 右弼 | Yòu Bì | helper | flexible support, also a third party in love (Right Assistant)
+- 文昌 | Wén Chāng | helper | writing, study, formal papers
+- 文曲 | Wén Qū | helper | eloquence, music, art
+- 天魁 | Tiān Kuí | helper | open help from seniors
+- 天钺=天鉞 | Tiān Yuè | helper | quiet help behind the scenes
+- 禄存=祿存 | Lù Cún | helper | steady income, caution, some loneliness
+- 天马=天馬 | Tiān Mǎ | helper | movement, travel, busy years
+- 擎羊 | Qíng Yáng | trouble | open conflict, cutting, drive
+- 陀罗=陀羅 | Tuó Luó | trouble | delay, tangles, brooding
+- 火星 | Huǒ Xīng | trouble | sudden heat and haste
+- 铃星=鈴星 | Líng Xīng | trouble | slow-burning anger, hidden worry
+- 地空 | Dì Kōng | trouble | plans that dissolve, original thinking
+- 地劫 | Dì Jié | trouble | losses, taking the hard road
+trad: Troublemakers give drive as well as damage: old books like Fire Star beside Tan Lang for sudden success.
+weight: Strong. The board is hard to read without them.
+schools: How Fire Star and Bell Star are placed differs between schools, and so do the pair Kui and Yue for some year stems. seidan has iztro's placement.
+time: Very high for Wen Chang, Wen Qu, Fire, Bell, Di Kong and Di Jie, which come from the hour. The others need only the year or month, though the palace they fall in still depends on the hour.
+src: zwqs, iztro
+
+## brightness | How bright a star is | 廟旺 | Miào Wàng | brightness; exalted; strong; good; fair; neutral; weak; fallen
+what: A seven-step scale for how comfortable a star is in that box.
+read: In round brackets after the star.
+cn: Step
+- 庙=廟 | Miào | 1, brightest
+- 旺 | Wàng | 2
+- 得 | Dé | 3
+- 利 | Lì | 4
+- 平 | Píng | 5
+- 不 | Bù | 6
+- 陷 | Xiàn | 7, dimmest
+trad: Bright stars show their better side, dim ones struggle. It matters most for the Sun and the Moon, whose brightness follows the time of day.
+weight: Supporting. Some schools hardly use it.
+schools: The tables differ between books for quite a few stars. "Exalted" and "fallen" here have nothing to do with Western exaltation and fall.
+time: Very high.
+src: zwqs, iztro
+
+## fourhua | The four transformations | 四化 | Sì Huà | four transformations; transformation; 化; prosperity 禄; authority 权; recognition 科; obstruction 忌; prosperity; authority; recognition; obstruction; prosperity mark; natal obstruction; Lu; Quan; Ke; Ji; 祿; 權; order: 祿 Lu 權 Quan 科 Ke 忌 Ji; natal recognition; natal authority; natal prosperity
+what: Each year stem picks four stars and gives them a push: gain, power, good name, and a knot.
+read: After a dot beside the star: "武曲 Wu Qu (得 good) ·禄 Lu". The two-person commands say prosperity, authority, recognition and obstruction for the same four.
+cn: Tradition says | Word in synastry and tree
+- 禄=祿 | Lù | flow, income, liking | prosperity
+- 权=權 | Quán | control, effort, skill | authority
+- 科 | Kē | good name, learning, help | recognition
+- 忌 | Jì | a knot: worry, attachment, blockage | obstruction
+trad: Follow Lu and Ji first: where things flow and where they stick. Ji also presses on the palace opposite. It is not a curse. It marks where a person cannot let go.
+weight: Core. In the flying-star school this **is** the system.
+schools: Which stars belong to the stems Wu, Geng and Ren is an old dispute, chiefly about who receives Ke. seidan follows iztro's common table: You Bi for Wu, Tai Yin for Geng, Zuo Fu for Ren. Another school's chart can show a different star.
+time: Low for which stars are chosen (the year decides), very high for where they land.
+src: zwqs, iztro
+
+## flying | Flying transformations and time layers | 飛星 | Fēi Xīng | flying; FLYING; Decadal 大限; Yearly 流年; Monthly 流月; Daily 流日; Decadal; Yearly; Monthly; 大限; 流年; 流月; 流日; decade; decade ages; 5–14; --fly; none in effect; past the last; childhood limit; no decade in effect; ZI WEI DOU SHU; nominal age
+what: The same four pushes, sent out by the current decade, year, month and day.
+read: One line for each layer: its pillar, the four stars in the order Lu, Quan, Ke, Ji, and which birth palace serves as its Life palace. The ages in each box ("decade 5–14") show when a palace has its ten years. They are counted in the Chinese way, from 1 at birth.
+ex: Yearly 流年 丁未 Ding-Goat: 太阴 Moon, 天同 Tian Tong, 天机 Tian Ji, 巨门 Ju Men  (命宮 Life palace→natal 父母 Parents)
+trad: When the layers pile up on one palace, that topic is said to come alive. Several Ji on the same palace is the classic caution, several Lu the classic encouragement.
+weight: Core for the decade and the year, supporting for the month, minor for the day.
+schools: Before the first decade begins, seidan prints a "childhood limit", which moves each year. Schools treat these early years differently, and also the months of a leap year. The decade and year here turn at the lunar New Year.
+time: Very high.
+src: zwqs, iztro
+
+## adjstars | The small stars (minor stars) | 杂曜 | Zá Yào | minor stars; adjective stars; 杂曜 minor stars; 雜曜; small stars
+what: Thirty-eight little stars that add detail to a palace.
+read: Only with "Detail" on the site or `--full` on the command line.
+cn: Tradition says
+- 红鸾=紅鸞 | Hóng Luán | courtship, weddings
+- 天喜 | Tiān Xǐ | celebration, births
+- 天姚 | Tiān Yáo | attraction, flirtation
+- 咸池 | Xián Chí | desire, indulgence
+- 解神 | Jiě Shén | trouble dissolves
+- 年解 | Nián Jiě | trouble dissolves, counted from the year
+- 三台 | Sān Tái | status, step by step
+- 八座 | Bā Zuò | status, a seat of honour
+- 恩光 | Ēn Guāng | favour from above
+- 天贵=天貴 | Tiān Guì | honour, trust
+- 龙池=龍池 | Lóng Chí | refinement, talent
+- 凤阁=鳳閣 | Fèng Gé | elegance, taste
+- 天才 | Tiān Cái | cleverness
+- 天寿=天壽 | Tiān Shòu | steadiness, long life in the old books
+- 台辅=台輔 | Tái Fǔ | support for standing
+- 封诰=封誥 | Fēng Gào | titles, awards
+- 天巫 | Tiān Wū | promotion, inheritance, ritual
+- 华盖=華蓋 | Huá Gài | solitude, religion, art
+- 天官 | Tiān Guān | official favour
+- 天福 | Tiān Fú | blessings, contentment
+- 天厨=天廚 | Tiān Chú | food, a good table
+- 天月 | Tiān Yuè | minor complaints in the old books
+- 天德 | Tiān Dé | protection through good conduct
+- 月德 | Yuè Dé | protection, kindness
+- 天空 | Tiān Kōng | airy plans, detachment
+- 旬空 | Xún Kōng | emptiness, weakens what is there
+- 空亡 | Kōng Wáng | emptiness; in iztro's list, the partner of Blocked Road
+- 截路 | Jié Lù | a blocked way, interruptions
+- 孤辰 | Gū Chén | aloneness
+- 寡宿 | Guǎ Sù | aloneness, coolness
+- 蜚廉 | Fēi Lián | gossip, slander
+- 破碎 | Pò Suì | things broken or spoiled
+- 天刑 | Tiān Xíng | discipline, rules, strictness
+- 阴煞=陰煞 | Yīn Shà | hidden people, suspicion
+- 天哭 | Tiān Kū | sadness, worry
+- 天虚=天虛 | Tiān Xū | hollowness, wasted effort
+- 天使 | Tiān Shǐ | a burden on Health; always in that palace
+- 天伤=天傷 | Tiān Shāng | a burden through friends; always in Friends
+trad: A single one means little. Pairs that belong together (Red Phoenix with Sky Happiness, Dragon Pool with Phoenix Pavilion, Three Terraces with Eight Seats) count for more.
+weight: Minor.
+schools: The list differs from school to school, and many readers skip most of it. The one-word meanings above come from general knowledge of the tradition and could not be checked star by star against a standard book. Treat them as uncertain.
+time: Very high for their palace.
+src: zwqs, wangtz
+
+## boshi | The twelve spirits of the Scholar | 博士 | Bó Shì | spirit; spirits; 博士spirit; Scholar cycle; twelve spirits; 博士 spirit
+what: A ring of twelve small labels, one for each palace, starting beside the star Lu Cun.
+read: After "spirit" in the detail line.
+ex: life stage 胎 Embryo, spirit 博士 Scholar  |  大限 decade 5–14
+cn: Tradition says
+- 博士 | Bó Shì | cleverness, authority
+- 力士 | Lì Shì | strength, influence
+- 青龙=青龍 | Qīng Lóng | good news, gain
+- 小耗 | Xiǎo Hào | small expenses
+- 将军=將軍 | Jiāng Jūn | force, a hot temper
+- 奏书=奏書 | Zòu Shū | documents, written success
+- 飞廉=飛廉 | Fēi Lián | gossip
+- 喜神 | Xǐ Shén | happy events
+- 病符 | Bìng Fú | low spirits, complaints
+- 大耗 | Dà Hào | large expenses
+- 伏兵 | Fú Bīng | quarrels in hiding
+- 官府 | Guān Fǔ | disputes with officials
+trad: A light seasoning, used mostly for single years.
+weight: Minor.
+schools: Often left off modern boards. The ring runs forward or backward by the same rule as the [[luck|luck pillars]].
+time: Very high for their palace.
+src: zwqs

@@ -1,0 +1,12 @@
+#! sources | Sources, and how far to trust this guide
+
+**The rules** (what seidan computes and which side it takes) were read from seidan's own code, its README and its list of open questions, and every example was copied from a real run.
+
+**The meanings** are summaries in our own words of what these traditions commonly teach. The books below are the standard places where those teachings stand. They are named so that you can look further. **The books themselves were not opened for this draft**, and no page or verse was checked. Web searches made for this draft confirmed some points and left others open:
+
+- *Supported by web pages:* the two orders of the firdaria nodes and the equal sevenths; Paulus's and Valens's different recipes for Eros and Necessity; zodiacal releasing resting on Valens, with disputes over the 360-day year and over Capricorn; the points and the floor of 18 in the 36-point match; Jupiter in an angle from the Moon as the core of Gajakesari; dhaiyya as the 4th and 8th from the Moon; the pheasant as the animal of the Stomach mansion; the differing verses for Heavenly Noble; the doubts about Kala Sarpa; and the poor showing of matching tests.
+- *Not confirmed:* the Behenian natures and the purposes of the Arabic mansions; the meanings of the 38 small stars; most keywords of the twelve generals; which star receives Ke in the disputed stems; the exact wording of the yogas in the Sanskrit books. Treat these as probable, not as checked.
+
+{{SOURCES}}
+
+Colours of opinion remain. If a teacher you trust says something else, that may be a difference of school and not a mistake on either side.

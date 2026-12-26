@@ -1,0 +1,36 @@
+ptol | Ptolemy, Tetrabiblos, 2nd century (translation by F. E. Robbins)
+valens | Vettius Valens, Anthologies, 2nd century (translation by Mark Riley)
+doro | Dorotheus of Sidon, Carmen Astrologicum, 1st century
+paul | Paulus Alexandrinus, Introductory Matters, 4th century
+abum | Abu Ma'shar, On the Revolutions of the Years of Nativities, 9th century
+biruni | al-Biruni, Book of Instruction in the Elements of the Art of Astrology, 11th century
+bonatti | Guido Bonatti, Book of Astronomy, 13th century
+picatrix | Picatrix, 11th century Arabic handbook of magic
+agrippa | H. C. Agrippa, Three Books of Occult Philosophy, 1533, book II
+lilly | William Lilly, Christian Astrology, 1647
+robson | Vivian Robson, The Fixed Stars and Constellations in Astrology, 1923
+leo | Alan Leo, The Progressed Horoscope, 1905
+ebertin | Reinhold Ebertin, The Combination of Stellar Influences, 1940
+houlding | Deborah Houlding, The Houses: Temples of the Sky
+brennan | Chris Brennan, Hellenistic Astrology, 2017
+yhzp | Yuan Hai Zi Ping 淵海子平, the founding BaZi handbook
+smth | San Ming Tong Hui 三命通會, 16th century
+zpzq | Zi Ping Zhen Quan 子平真詮, 18th century
+dts | Di Tian Sui 滴天髓, with Ren Tieqiao's commentary
+zwqs | Zi Wei Dou Shu Quan Shu 紫微斗數全書
+wangtz | Wang Tingzhi, lectures on the Zhongzhou school of Zi Wei Dou Shu
+iztro | The documentation of iztro, the program library that sets seidan's board
+wiki28 | Wikipedia, Twenty-Eight Mansions
+lrdq | Da Liu Ren Da Quan 大六壬大全
+bphs | Brihat Parashara Hora Shastra (translation by R. Santhanam)
+phal | Mantreswara, Phaladeepika
+varah | Varahamihira, Brihat Samhita and Brihat Jataka, 6th century
+surya | Surya Siddhanta
+jaimini | Jaimini, Upadesa Sutras
+muhurta | Muhurta Chintamani, the classic on choosing times
+raman | B. V. Raman, Three Hundred Important Combinations
+raman2 | B. V. Raman, Graha and Bhava Balas
+wikinak | Wikipedia, Nakshatra
+drik | Drik Panchang, an online Hindu almanac
+onlinej | onlinejyotish.com, lessons on marriage matching
+carlson | Shawn Carlson, A double-blind test of astrology, Nature 318, 1985

@@ -1,0 +1,144 @@
+#! begin | Before you start
+
+seidan works out one birth in four old systems of astrology and prints the result. The name, 星団, is Japanese for a cluster of stars. It does the sums. It does not tell you what they mean. This guide supplies the missing half: what each printed word is, how to find it on the page, what the tradition behind it says, and how seriously that tradition takes it.
+
+**Read this as a guide to traditions, not to facts.** None of the meanings here is established by science. Controlled tests have not shown that astrologers can match charts to people better than chance. Wherever this guide says that something "suggests" or "is read as" a thing, it is reporting what practitioners of that school have written. Nothing here is medical, legal or financial advice, even where an old book uses words such as sickness, lawsuit or wealth.
+
+**All the examples are invented.** Most come from one made-up chart, called Ann: 1 January 2000, 12:00, at 51.5 north and 0 east, female. A second made-up chart, Bo, stands in when two people are needed: 5 May 2001, 06:30, at 40 north and 10 east, male. Lines in a grey box are copied from seidan's real output, and an automatic test checks that they still match.
+
+## howto | How each entry is laid out | | | weight; what weight means; seidan; 星団
+what: Every entry answers the same questions in the same order.
+read: **What it is** is one everyday sentence. **On the page** shows where to look. **Tradition says** reports the usual reading. **Weight** says how much that tradition leans on it. **Schools** says where practitioners disagree and which side seidan took. **Birth time** says how much an uncertain birth time harms it.
+trad: The weight words run from heavy to light: **core** (nobody in that tradition skips it), **strong** (most use it), **supporting** (adds colour to something heavier), **minor** (often skipped), **folklore** (popular, but doubted inside the tradition itself), and **modern** (a recent addition to an old system). **Bookkeeping** marks labels that carry no meaning of their own.
+weight: Bookkeeping. The weights are a summary made for this guide. They are a judgement, not a measurement.
+schools: A practitioner of any one school will disagree with some of them.
+time: Not affected.
+
+## birthtime | Why the birth time matters so much | | | birth time; no birth time; time unknown; unknown birth time; accuracy
+what: The sky turns once a day, so some parts of a chart change every few minutes while others hold for months.
+read: If the time is a guess, trust the lower rows of this table and leave the upper ones alone. In the two-person commands you can type `-` instead of a time, and seidan leaves out what cannot be known.
+table: How long it stays the same | What it covers
+- About 4 minutes | One degree of the Ascendant and Midheaven. The bounds strip shifts by about a year. D60 and the other high divisional charts can change
+- Half an hour to two hours | The rising sign, all houses, the lots, and Vedic divisional rising signs
+- Two hours | The BaZi hour pillar and the entire Zi Wei board, which jump all at once at the edge of a Chinese double hour
+- Half a day to a day | The Moon's degree, the lunar mansion, and dates in the Vedic planetary periods (an hour of birth time moves those by roughly three to ten months)
+- One day | The BaZi day pillar and the day master
+- A month or more | BaZi month and year pillars, and the signs of the slower planets
+trad: Every tradition here treats the exact time as the most valuable piece of birth data. Many astrologers will not read houses without it.
+weight: Core. It decides what you are entitled to read at all.
+schools: Some astrologers "rectify", meaning that they work backwards from life events to guess a time. seidan does not do this.
+time: High. This entry is about nothing else.
+
+## clocks | The two time boxes, and true solar time | 真太陽時 | Zhēn Tài Yáng Shí | clock UTC offset; standard offset; true solar time; standard time; --std-time; EoT; equation of time; UT; UTC; DST; true solar
+what: Clocks follow time zones, but the Sun does not, so seidan needs to know both.
+read: **Clock UTC offset** is what the wall clock was set to, summer time included. **Standard offset** is the same without summer time. If there was no summer time, type the same number twice. The Chinese sections then print the hour they really used. **UT** or **UTC** is the world's reference time. In the Da Liu Ren print, **EoT** (equation of time) is the few minutes by which a sundial runs ahead of or behind a clock through the year.
+ex: === BAZI (hour from 11:56 true solar time) ===
+trad: Chinese astrology grew up with sundials, so many practitioners correct the clock to the Sun's own time at the birthplace. In a wide time zone the gap can exceed an hour.
+weight: Core for BaZi and Zi Wei when the birth is close to the edge of a double hour, and harmless otherwise.
+schools: Teachers do disagree: some use the clock as it stands. seidan corrects by default. The tick box "True solar time" or `--std-time` turns it off.
+time: High. This is the step that can move a birth into the next Chinese hour.
+
+## asof | As-of date, "today" and the ◀ mark | | | as-of; as of; today; ◀; not born yet; unborn; --asof
+what: The date for which seidan answers "what is running now?".
+read: Leave the date box empty for today, or fill it to look at another day. The small arrow ◀ marks the period running on that date. If the date is before the birth, every such line says "not born yet".
+ex: L1: Gemini 2000-01  Cancer 2019-09 ◀  Leo 2044-05  Virgo 2063-01
+trad: Not a teaching, only a setting.
+weight: Bookkeeping.
+schools: No dispute.
+time: Not affected.
+
+## notation | Small marks and short forms | | | Rx; H1; WS; tSun; tMoon; tMercury; tVenus; tMars; tJupiter; tSaturn; tUranus; tNeptune; tPluto; nSun; nMoon; nMercury; nVenus; nMars; nJupiter; nSaturn; nUranus; nNeptune; nPluto; nAsc; nMC; nNode; P; Po; orb; arcminute; degree; tightest first; ⚠; →; tSun; nSun; pSun; conj; sext; opp; sq; @; mechanical; EN glosses; gloss; --gloss; --full; Detail
+what: A key to the punctuation of the printouts.
+read: Two or three of these appear on nearly every line.
+table: Mark | Meaning
+- 10°22′ Capricorn | 10 degrees and 22 minutes into Capricorn. A sign has 30 degrees and a degree has 60 minutes. seidan cuts off and never rounds up, so the printed sign is always the real one
+- Rx, or a small R | Retrograde: seen from Earth, the planet is moving backwards
+- WS10 P10 Po3 | House number by whole-sign, by Placidus, and (near the poles only) by Porphyry
+- H7 | Seventh house in the Vedic section, always whole-sign
+- orb 0°16′ | How far an aspect is from exact. Smaller is stronger
+- tSun, nSun, pSun, SA | Transiting (in the sky on the date asked), natal (at birth), progressed, and solar arc
+- conj, sext, sq, opp | Short for conjunct, sextile, square and opposite
+- @2 (2001) | "Starting at age 2, in 2001"
+- ⚠ | A Vedic combination that the books count as troublesome. It is not a warning about you
+- → | "Leads to", "until" or "lands in", depending on the line
+- * | In the election calendar: a counted row. In the ashtakavarga table: the sign the planet stands in
+- — | Nothing there. In a Zi Wei palace: no major star
+- ‹ › | On the Vedic printout, the English for the Sanskrit word just before it
+trad: Not a teaching.
+weight: Bookkeeping. "Mechanical" in a heading means that the program found a pattern by rule and did not judge how strong it is.
+schools: Turn English on with the "EN glosses" button, or `--gloss` on the command line. "Detail" on the Zi Wei tab and `--full` on the command line show the small print.
+time: Not affected.
+
+## saying | How to say the Chinese and Sanskrit words | | | pronunciation; pinyin
+what: Every foreign term here comes with its usual spelling and a rough English sound.
+read: Chinese terms are shown in characters, then in pinyin, the standard spelling with tone marks (ā level, á rising, ǎ dipping, à falling), then as they roughly sound to an English ear. In pinyin **q** is close to "ch", **x** to "sh", **zh** to "j", **c** to "ts" and **z** to "dz". Sanskrit words are given a rough sound with the stressed part in CAPITALS.
+trad: The characters come in an older "traditional" form and a newer "simplified" one. seidan prints both, because its parts come from different libraries: 華蓋 and 华盖 are the same words, and so are 紅鸞 and 红鸾.
+weight: Bookkeeping.
+schools: The sounds are approximate. Korean and Japanese readers use the same characters with different sounds.
+time: Not affected.
+
+## engines | What does the sums, and the files you can save | | | engine; engines; astronomy-engine; lunar-javascript; iztro; Swiss Ephemeris; geocentric; CSV; ICS; JSON; calendar file; Download CSV; Export charts; Import charts; localStorage
+what: seidan leans on three ready-made libraries, runs entirely in your browser, and can save its results as files.
+read: The foot of each page names the libraries: astronomy-engine for the planets, lunar-javascript for the Chinese calendar and pillars, iztro for the Zi Wei board. **Swiss Ephemeris** is the professional reference that the results were tested against. **Geocentric** means "as seen from the Earth".
+table: File | What it is for
+- CSV | a plain table that any spreadsheet opens
+- ICS | a calendar file, to load dates into the calendar of your phone
+- JSON | data for programs, and the backup that "Export charts" makes
+trad: Not a teaching.
+weight: Bookkeeping.
+schools: Saved charts stay in the browser on that device. They are not sent anywhere, and clearing the browser's data erases them.
+time: Not affected.
+
+#! firstwest | Your first Western chart, step by step
+
+Use the **Western** tab, or `node chart.js … --only west,timing`. The lines below are Ann's. Skip everything you do not need: these seven steps are plenty for a first look.
+
+1. **Day or night?** Find "Diurnal chart" or "Nocturnal chart". This decides which planets count as being on home ground. Ann was born at noon, so hers is [[sect|diurnal]].
+2. **The rising sign.** Find the line "Asc". Ann's is 24°17′ Aries. The [[asc|Ascendant]] stands for the person and sets the order of the houses.
+3. **The ruler of the rising sign.** Look up Aries in the [[signs|table of signs]]: its ruler is Mars. Now find Mars on the page: Aquarius, WS11. Tradition says that the ruler of the Ascendant shows where a life puts its energy, and the [[houses|eleventh house]] is friends and hopes.
+4. **Sun and Moon.** Read each as planet, then sign, then house. Ann has the Sun in Capricorn in the tenth and the Moon in Scorpio in the eighth.
+5. **How well placed are they?** Read the [[dignities|dignity table]]. Ann's Moon says "fall", which tradition calls an awkward seat.
+6. **The three tightest aspects.** They are listed first. Ann's top line is Sun trine Saturn at 0°01′, almost exact. Look up the two planets and then the [[aspects|aspect]].
+7. **This year.** Find "Profection age". It gives the [[profections|lord of the year]], the one planet tradition would have you watch until the next birthday.
+
+Then stop, and put the pieces into a sentence. Ann's might be: "A day birth with Aries rising, whose ruler Mars looks to friends and groups; the Sun is high and tied to Saturn, so the old books would talk of steady public work."
+
+#! firstbazi | Your first BaZi chart, step by step
+
+BaZi 八字 (bā zì, "bah dzuh") means "eight characters". Use the **BaZi** tab, or `node chart.js … --only bazi --gloss`.
+
+1. **Find the four pillars.** Four columns: year, month, day and hour. Each has a [[stems|stem]] above and a [[branches|branch]] below, so eight characters in all. Ann's are Ji-Rabbit, Bing-Rat, Wu-Horse and Wu-Horse.
+2. **Find the day master.** This is the upper character of the **day** pillar, printed in red on the site. It stands for the person. Ann's is Wu, yang earth: tradition's picture is a mountain.
+3. **Find the season.** The lower character of the **month** pillar is the time of year. Ann's is the Rat, midwinter, when water is strongest.
+4. **Ask whether the day master is strong or weak.** Count what helps it: the same [[elements|element]] and the element that feeds it. Earth is fed by fire and helped by earth. Ann has two earth stems besides her own day stem, plus fire in the month stem and in two Horses, but a cold season. seidan does not judge this. It is the main skill of a reader, and the point where readers most often differ.
+5. **Read the [[tengods|ten gods]].** They turn each element into a relationship: rivals, output, wealth, authority, support. Ann's month stem is Indirect Resource, support of an unusual kind.
+6. **Look at clashes and combinations.** "Relations inside the chart" lists them. Ann's Rat and Horse [[branchrel|clash]], in the two central pillars.
+7. **Find the present chapter.** The [[luck|luck pillar]] with the red frame is the current ten years. Compare it with the day master in the same way.
+
+Leave the [[shensha|symbolic stars]] for last. Beginners enjoy them most and good readers lean on them least.
+
+#! firstzwds | Your first Zi Wei Dou Shu chart, step by step
+
+Zi Wei Dou Shu 紫微斗數 (zǐ wēi dǒu shù, "dzuh way doh shoo") means "the count of the Purple Star". Use the **ZWDS** tab, or `node chart.js … --only zwds --gloss`.
+
+1. **Check the birth time.** The whole board depends on the two-hour block. If the time is unsure, do not read this system.
+2. **Find the [[palace-life|Life palace]].** It has the red frame on the site and `◀◀` on the command line. Ann's is Geng-Horse.
+3. **Read its [[majorstars|major star]].** Ann has one: Zi Wei, the Emperor, marked "exalted". If the palace is empty (—), borrow the stars of the palace opposite, six places away.
+4. **Look at the three palaces that support it.** Count four palaces on and four back from Life, and add the one opposite. From Life these are always Wealth, Career and Travel. Readers take the four together.
+5. **Find the [[fourhua|four transformations]].** They are marked Lu, Quan, Ke and Ji beside four stars. See which palaces they land in. Ann's Ji, the knot, sits with Wen Qu in the Career palace.
+6. **Find the [[palace-body|Body palace]].** It has a dashed frame and the 身 badge. It is read as what matters more from midlife on. Ann's falls in the Life palace itself.
+7. **Find the present decade.** Each palace carries an age range. That palace acts as a temporary Life palace for ten years.
+
+#! firstjyotish | Your first Jyotish chart, step by step
+
+Jyotish (JYOH-tish), "the study of lights", is the astrology of India. Use the **Jyotish** tab, or `node chart.js … --only jyotish --gloss`.
+
+1. **Expect different signs.** This section measures the zodiac from the stars, so most planets stand about 24 degrees earlier than in the Western part. Ann's Sun is Capricorn there and Sagittarius here. Neither is a mistake. See [[ayanamsa]].
+2. **Find the Lagna.** That is the rising sign, and it is house 1. Ann's is Mesha, Aries. At 0°26′ it has only just begun, so a birth one minute earlier would have made it Meena, Pisces, and moved every house: a real caution.
+3. **Find the Moon.** Read its sign, its house and above all its [[nakshatras|nakshatra]], the star group. Ann's Moon is in Swati. In India this is the first thing people ask.
+4. **Look at the dignity column.** Words such as own, exalted, debilitated or combust show which planets are thought strong or weak. Ann's Saturn is debilitated.
+5. **Find the running period.** Under [[dasha|Vimshottari]], the arrow ◀ marks it. On the date of the example Ann is in the Saturn period, Sun sub-period. This is the heart of Vedic prediction.
+6. **Compare D1 with D9.** A planet in the same sign in both is [[vargottama]] and counts as firmer.
+7. **Skim the [[yogas]].** Every chart has several. Treat them as headings to check, not as verdicts.
+
+Leave shadbala, ashtakavarga and the higher divisions until you have a question that needs them.
