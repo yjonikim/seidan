@@ -221,7 +221,7 @@ function invariants(res, o) {
       if (tr.continuous) { const f = tr.segs[0], l = tr.segs[tr.segs.length - 1];
         if (!f || f.start === null || f.start > t0) bad.push(`${r.key}/${tr.name}: does not reach the start of the span`);
         if (!l || l.end === null || l.end < t1) bad.push(`${r.key}/${tr.name}: does not reach the end of the span`); }
-      tr.segs.forEach((s, i) => { if (s.start === null || s.start === res.birth || (tr.continuous && i === 0) || s.start < t0 || s.start >= t1) return; keys.add(r.key + "|" + Math.round(s.start / 1000)); });
+      tr.segs.forEach((s) => { if (s.start === null || s.start === res.birth || s.start < t0 || s.start >= t1) return; keys.add(r.key + "|" + Math.round(s.start / 1000)); });
     }
     for (const e of r.events) { if (!(e.t >= t0 && e.t < t1)) bad.push(`${r.key}: an event outside the span`); keys.add(r.key + "|" + Math.round(e.t / 1000)); }
   }

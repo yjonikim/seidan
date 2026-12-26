@@ -45,7 +45,7 @@ const NEEDS = {
   "--firdaria-nodes": "--firdaria-nodes takes middle (default: by night the nodes follow Mars) or end (the nodes close the cycle)",
   "--return-place": "--return-place needs a latitude and a longitude, e.g. --return-place 40.71 -74.01",
   "--circ-key": "--circ-key takes ptolemy (default) or naibod",
-  "--cluster-days": "--cluster-days needs a number of days from 1 to 366, e.g. --cluster-days 30",
+  "--cluster-days": "--cluster-days needs a whole number of days from 1 to 366, e.g. --cluster-days 30",
   "--cluster-min": "--cluster-min needs a whole number of rows from 2 to 12, e.g. --cluster-min 3",
 };
 
@@ -90,7 +90,7 @@ if ("--return-place" in opt) {
 }
 const circKey = "--circ-key" in opt ? opt["--circ-key"].toLowerCase() : "ptolemy";
 if (!["ptolemy", "naibod"].includes(circKey)) die(NEEDS["--circ-key"]);
-const clusterDays = "--cluster-days" in opt ? CA.num(opt["--cluster-days"]) : 30;
+const clusterDays = "--cluster-days" in opt ? (/^\d{1,3}$/.test(opt["--cluster-days"]) ? +opt["--cluster-days"] : NaN) : 30;
 if (!(clusterDays >= 1 && clusterDays <= 366)) die(NEEDS["--cluster-days"]);
 const clusterMin = "--cluster-min" in opt ? (/^\d{1,2}$/.test(opt["--cluster-min"]) ? +opt["--cluster-min"] : NaN) : 3;
 if (!(clusterMin >= 2 && clusterMin <= 12)) die(NEEDS["--cluster-min"]);

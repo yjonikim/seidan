@@ -54,9 +54,13 @@
    transit   Jupiter, Saturn, Uranus, Neptune and Pluto exactly conjunct, square or opposite a natal body, the
              Asc or the MC: every pass, numbered within its loop (megacal's rule: passes more than 500 days
              apart are separate loops; the count looks three years either side), with the motion at the pass.
+             A planet on its own natal place at the birth itself is not a pass to list, but counts in the numbering.
              Mars stations within 2.5 deg of a conjunction, square or opposition to a natal point.
    eclipse   solar and lunar eclipses within 3 deg of a conjunction, opposition or square to a natal body, the
              Asc or the MC; the eclipse's place is the Sun's (solar) or the Moon's (lunar) at greatest eclipse.
+             Its kind is the library's, at the point of greatest eclipse: a hybrid one is called total (or annular),
+             a total or annular one whose axis misses the Earth partial, and a lunar one that barely touches or
+             barely misses the umbra may be called partial where other tables say penumbral, or the reverse.
    bounds    the Ascendant directed through the Egyptian bounds by oblique ascension (megacal's `circ` layer,
              the same function): the bound lord with its handover dates, and each natal planet's body or ray met.
              Key ptolemy (1 deg = 1 year of 365.2425 days) or naibod. Unavailable inside the polar circles.
@@ -227,6 +231,9 @@ function build(A, person, o) {
   };
   const rows = [];
   const add = (key, parts) => { const meta = ROWS.find((r) => r[0] === key); rows.push(Object.assign({ key, title: meta[1], note: meta[2], tracks: [], events: [] }, parts)); };
+  /* a first period dated by calendar day (profections, ZWDS) can seem to start some hours after a birth whose UT day is the
+     day before (east of Greenwich): it holds from the birth itself */
+  const fromBirth = (segs) => { const f = segs[0]; if (f && f.start > birth && f.start - birth < DAY) f.start = birth; return segs; };
   const touching = (segs) => segs.filter((s) => (s.end === null || s.end > t0) && (s.start === null || s.start < t1));
 
   /* ---- 1. annual profections ---- */
@@ -238,13 +245,15 @@ function build(A, person, o) {
       segs.push({ start: bday(by + age), end: bday(by + age + 1), label: `age ${age}: ${ord((age % 12) + 1)} house, ${SIGNS[s]}, lord of the year ${lord}`,
         detail: `natal ${lord} ${fmt(r.lon)}, ${houseTxt(nat, r.lon)}${r.rx ? ", retrograde" : ""}; ${g.tags.join(", ") || "peregrine"}; bound of ${g.bound}, face of ${g.face}${g.sect ? "; " + g.sect : ""}` });
     }
-    add("prof", { yearly: true, tracks: [{ name: "year", continuous: true, yearly: true, segs: touching(segs) }] });
+    add("prof", { yearly: true, tracks: [{ name: "year", continuous: true, yearly: true, segs: touching(fromBirth(segs)) }] });
   }
 
   /* ---- 2. firdaria ---- */
   if (want("fird")) {
     const at = (age) => birth + age * TROP, nm = (l) => NODE_NAME[l] || l, majors = [], subs = [];
-    for (let c = 0; c < 4; c++) for (const p of X.firdariaPeriods(nat.isDay, opt.firdOpt)) {
+    /* the 75-year cycle repeats without end, as in firdariaAt (extras.js): the cycles the span touches */
+    const cycle = (t) => Math.max(0, Math.floor((t - birth) / TROP / 75));
+    for (let c = cycle(t0); c <= cycle(t1); c++) for (const p of X.firdariaPeriods(nat.isDay, opt.firdOpt)) {
       majors.push({ start: at(75 * c + p.start), end: at(75 * c + p.end), label: `${nm(p.lord)} (${p.years} years)`, detail: "" });
       if (!p.subs.length) subs.push({ start: at(75 * c + p.start), end: at(75 * c + p.end), label: `${nm(p.lord)} (no sub-periods)`, detail: "" });
       for (const s of p.subs) subs.push({ start: at(75 * c + s.start), end: at(75 * c + s.end), label: `${nm(p.lord)} / ${nm(s.lord)}`, detail: "" });
@@ -258,7 +267,7 @@ function build(A, person, o) {
     const place = opt.returnPlace || { lat: person.lat, lon: person.lon }, natalSun = nat.rows[0].lon;
     const moment = (y) => { const h = X.solarReturnMoment(A, { natalSun, year: y, ut, birth: person.date }); return h ? h.date.getTime() : null; };
     const segs = [];
-    for (let y = Math.max(by, new Date(t0).getUTCFullYear() - 1); y <= opt.to + 1; y++) {      /* a 1 January birthday has its return on 31 December: one year more, cut below */
+    for (let y = Math.max(by, new Date(t0).getUTCFullYear() - 2); y <= opt.to + 1; y++) {      /* a 1 January birthday can have its return on 31 December, a 31 December one on 1 January: a year more at each end, cut below */
       const t = y === by ? birth : moment(y), end = moment(y + 1);
       if (t === null || t >= t1) continue;
       const when = new Date(t), g = CW.angles(A, when, place.lat, place.lon);
@@ -345,7 +354,7 @@ function build(A, person, o) {
           if (!raw.some((x) => x > t0 - 2 * h && x < t1 + 2 * h)) continue;        /* only loops that reach the span are cut to the instant */
           const grp = raw.map(exact);
           grp.forEach((t, k) => {
-          if (!inSpan(t)) return;
+          if (!inSpan(t) || (m === n.body && ang === 0 && Math.abs(t - birth) < 600e3)) return;      /* not the planet on its own natal place at the birth itself */
           events.push({ t, group: m, label: `${m} ${ASPECT_WORD[ang]} natal ${n.body}, pass ${k + 1} of ${grp.length} (${speedOf(m)(t) < 0 ? "retrograde" : "direct"})`,
             detail: `${m} at ${fmt(pt)}${grp.length > 1 ? "; passes " + grp.map(ymd).join(", ") : ""}` });
           });
@@ -388,7 +397,8 @@ function build(A, person, o) {
       const pName = (e) => e.aspect === "body" ? `natal ${e.body}` : `the ${e.aspect} of ${e.body}`;
       const segs = st.segs.map((g) => ({ start: g.t, end: g.end, label: `bound of ${g.lord}, from ${fmt(g.lon)}`, detail: "" }));
       const last = st.segs[st.segs.length - 1];
-      add("bounds", { note, tracks: [{ name: "bound lord", continuous: !!last && last.end >= t1, segs: touching(segs) }],
+      const over = last && last.end < t1 ? `; the last bound this row can date ends on ${ymd(last.end)}, nothing is listed after that` : "";
+      add("bounds", { note: note + over, tracks: [{ name: "bound lord", continuous: !!last && last.end >= t1, segs: touching(segs) }],
         events: st.partners.filter((e) => inSpan(e.t)).map((e) => ({ t: e.t, label: `directed Asc meets ${pName(e)}`, detail: `at ${fmt(e.lon)}` })) });
     }
   }
@@ -473,7 +483,7 @@ function build(A, person, o) {
         const dec = z.decades.map((d) => d.gz ? { start: Math.max(dayMs(d.start), Math.min(birth, t0)), end: end(d.end), label: d.child ? `childhood limit before the first decade, nominal age ${d.age}, ${gl(d.gz)}: on natal ${gl(d.palace)}` : `decade ${gl(d.gz)}: its Life palace on natal ${gl(d.palace)}`, detail: hua(d.mutagen) }
                                               : { start: Math.max(dayMs(d.start), Math.min(birth, t0)), end: end(d.end), label: "no decade in effect", detail: "" });
         const yrs = z.years.map((y) => ({ start: Math.max(dayMs(y.start), Math.min(birth, t0)), end: end(y.end), label: `year ${gl(y.gz)}: its Life palace on natal ${gl(y.palace)}`, detail: hua(y.mutagen) }));
-        add("zwds", { note, tracks: [{ name: "decade", continuous: true, segs: dec }, { name: "year", continuous: true, yearly: true, segs: yrs }] });
+        add("zwds", { note, tracks: [{ name: "decade", continuous: true, segs: fromBirth(dec) }, { name: "year", continuous: true, yearly: true, segs: fromBirth(yrs) }] });
       }
     }
   }
@@ -496,9 +506,9 @@ function handoversOf(rows, t0, t1, birth) {
     const h = map.get(k); h.labels.push(label); if (!yearly) h.yearly = false;
   };
   for (const r of rows) {
-    for (const tr of r.tracks) tr.segs.forEach((s, i) => {
-      /* in a continuous track the first segment listed took over before the span (or at the birth); in a track of separate spans every start counts */
-      if (s.start === null || s.start === birth || (tr.continuous && i === 0)) return;
+    for (const tr of r.tracks) tr.segs.forEach((s) => {
+      /* every start inside the span counts, also one on its very first instant (a 1 January birthday); the birth itself is no handover */
+      if (s.start === null || s.start === birth) return;
       put(r.key, s.start, (tr.say ? tr.name + ": " : "") + s.label, !!(tr.yearly || r.yearly));
     });
     for (const e of r.events) put(r.key, e.t, e.label, !!r.yearly);
