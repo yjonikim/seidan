@@ -39,6 +39,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-west.js, tests-timing.js | Western positions and timing techniques against Swiss Ephemeris numbers | "the Western tests", "the timing tests" |
 | tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; gloss coverage | "the BaZi tests", "the gloss tests" |
 | tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
+| tests-torture-jyotish.js | What the second Jyotish stress test left behind: seven findings, all fixed | "the Jyotish torture tests" |
 | tests-site.js | Runs the real site code without a browser and compares it with chart.js | "the site tests" |
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
@@ -56,6 +57,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
+| TORTURE-JYOTISH.md | Second Jyotish stress test: what was covered, what was found (J1 to J7, fixed), and the questions of school still open for the owner | "the Jyotish torture report" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -72,6 +74,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js. A whole day off, near the date line: `dateLineDays` in core-chinese.js.
 - A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
 - A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
+- A Sanskrit term has no English under `--gloss`: `EN` and `glossTerms` in core-jyotish.js.
 - Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
 - The planetary hour, or Shadbala's lord of the hour, is off near the poles: `nextSunCrossing` in extras.js, which core-west.js and shadbala.js both call.
 - A Jyotish position, nakshatra, varga (D1-D30), dasha or yoga is off: core-jyotish.js. D16-D60, Vimsopaka, ashtakavarga, chara karakas: extras.js. Shadbala: shadbala.js.
@@ -115,6 +118,7 @@ node tests-west.js           # 3179, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
+node tests-torture-jyotish.js  # 13, ~10 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
 node tests-synastry-tree.js  # 117, ~2 s
@@ -125,7 +129,7 @@ node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and th
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
-node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
+node tests-golden.js         # 65796, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
 ```

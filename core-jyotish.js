@@ -347,7 +347,9 @@ function antardashas(md, nowMs, unborn) {     /* md: one mahadasha from vimshott
   return ads;
 }
 /* moonLon sidereal; utMs birth, nowMs as-of. -> { balance: { lord, years }, mds: [{ lord, yrs, start, end, idx, current, ads }],
-   curMd (the running mahadasha, or the first one when none is running), ads (curMd's antardashas) } */
+   curMd (the running mahadasha, or the first one when none is running), ads (curMd's antardashas),
+   ended (the end of the round, ms, when `nowMs` lies past it: the nine periods last 120 years from the START of the
+   first one, which is up to 20 years before the birth, so a person can outlive the round from the age of 100; else null) } */
 function vimshottari(moonLon, utMs, nowMs, unborn) {
   const mn = nakOf(moonLon), li = mn.i % 9;
   let t0 = utMs - mn.frac * DASHA[li][1] * DASHA_YEAR_MS;
@@ -360,7 +362,7 @@ function vimshottari(moonLon, utMs, nowMs, unborn) {
     t0 = end;
   }
   const curMd = mds.find(x => x.current) || mds[0];
-  return { balance: { lord: DASHA[li][0], years: (1 - mn.frac) * DASHA[li][1] }, mds, curMd, ads: curMd.ads };
+  return { balance: { lord: DASHA[li][0], years: (1 - mn.frac) * DASHA[li][1] }, mds, curMd, ads: curMd.ads, ended: !unborn && nowMs >= t0 ? t0 : null };
 }
 
 /* ---------------- birth panchanga (sidereal Sun and Moon) ----------------
@@ -409,6 +411,66 @@ function shadbalaInput(j, o) {
   return { ut: o.ut, lat: o.lat, lon: o.lon, clockoff: o.clockoff, ayan: j.ayan, trop, asc: o.asc, mc: o.mc };
 }
 
+/* ---------------- English for the Sanskrit terms (chart.js --gloss) ----------------
+   glossLine(line): one printed line of the Jyotish section (plain spelling) with the English in ‹ › after each term,
+   the first time the term stands in that line. Rows of the strength table get it at the end, so the columns stay straight;
+   the varga and ashtakavarga tables print three-letter signs, which GLOSS_KEY explains once at the top. A term is matched
+   whole and the longest one wins ("Siddhi yoga" before "yoga"). A new Sanskrit word in the printout needs an entry here:
+   tests-torture-jyotish.js looks for terms without one. */
+const EN = {
+  SIGN: ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"],
+  NAK: ["horse riders","the bearer","the cutter","the red one","deer's head","the moist one","return of the light","the nourisher","the entwiner",
+        "the mighty","former reddish one","latter reddish one","the hand","the bright one","the independent one","the forked one","after success","the eldest",
+        "the root","former unconquered","latter unconquered","hearing","the wealthiest","a hundred healers","former lucky feet","latter lucky feet","the prosperous"],
+  TITHI: ["1st lunar day","2nd lunar day","3rd lunar day","4th lunar day","5th lunar day","6th lunar day","7th lunar day","8th lunar day","9th lunar day",
+          "10th lunar day","11th lunar day","12th lunar day","13th lunar day","14th lunar day"],
+  NITYA: ["door-bolt","affection","long life","good fortune","splendour","great danger","good deeds","steadiness","spear","knot","growth","constancy","a blow","delight",
+          "thunderbolt","success","calamity","ease","iron bar","auspicious","accomplished","achievable","good","bright","the creator","king of the gods","discord"],
+  KARM: ["lion","tiger","boar","donkey","elephant","merchant","the inauspicious one, also called Bhadra"], KAR_FIXED: ["bird","four-footed","serpent"],
+  VARA: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+  Y: { Ruchaka: "Mars strong and angular", Bhadra: "Mercury strong and angular", Hamsa: "Jupiter strong and angular", Malavya: "Venus strong and angular", Sasa: "Saturn strong and angular",
+    Gajakesari: "elephant and lion", Durudhara: "planets both sides of the Moon", Sunapha: "planet after the Moon", Anapha: "planet before the Moon",
+    Ubhayachari: "planets both sides of the Sun", Vesi: "planet after the Sun", Vasi: "planet before the Sun", BudhaAditya: "Mercury with the Sun", ChandraMangala: "Moon with Mars",
+    GuruChandala: "Jupiter with the north node", Amala: "spotless", SubhaKartari: "hemmed in by benefics", PapaKartari: "hemmed in by malefics", Adhi: "commander", Vasumati: "wealthy",
+    Yogakaraka: "one planet that makes a success yoga alone", DharmaKarma: "royal union of the 9th and 10th lords", Raja: "royal: rank and success", Dhana: "wealth",
+    Viparita: "reversal: gain out of trouble", Harsha: "joy, from the 6th lord", Sarala: "straight, from the 8th lord", Vimala: "pure, from the 12th lord", Lakshmi: "goddess of fortune",
+    NichaBhanga: "fall cancelled", bhanga: "cancellation", KalaSarpa: "serpent of time", Kemadruma: "lonely Moon", Mangal: "Mars affliction, in marriage matching" },
+};
+const GLOSS_KEY = [
+  "Key to the short forms: " + RASI3.map((r, i) => `${r} ${EN.SIGN[i]}`).join(" \u00B7 "),
+  "Divisions: D1 birth chart \u00B7 D2 wealth \u00B7 D3 siblings \u00B7 D4 home \u00B7 D7 children \u00B7 D9 marriage, inner strength \u00B7 D10 career \u00B7 D12 parents \u00B7 D16 comforts \u00B7 D20 devotion \u00B7 " +
+  "D24 learning \u00B7 D27 strengths \u00B7 D30 misfortunes \u00B7 D40 mother's line \u00B7 D45 father's line \u00B7 D60 past karma",
+];
+const ROW_EN = { uchcha: "exaltation", saptavargaja: "dignity in seven divisions", ojayugma: "odd or even sign", kendradi: "angular house", drekkana: "third of the sign", Sthana: "strength of position",
+  Dig: "strength of direction", nathonnatha: "day or night", paksha: "phase of the Moon", tribhaga: "third of the day or night", abda: "lord of the year", masa: "lord of the month", vara: "lord of the weekday",
+  hora: "lord of the hour", ayana: "north or south declination", yuddha: "planetary war", Kala: "strength of time", Cheshta: "strength of motion", Naisargika: "natural strength", Drik: "strength from aspects",
+  Rupas: "total in units of 60", SAV: "all seven rows summed" };
+let glossTable = null;
+function glossTerms() {
+  if (glossTable) return glossTable;
+  const N = NAMES.plain, t = {}, add = (names, en, tail) => names.forEach((n, i) => { t[n + (tail || "")] = en[i]; });
+  add(RASI, EN.SIGN); add(NAKS, EN.NAK); add(N.TITHI, EN.TITHI); add(N.NITYA, EN.NITYA, " yoga"); add(N.KARM, EN.KARM, " karana"); add(N.KAR_FIXED, EN.KAR_FIXED, " karana"); add(N.VARA, EN.VARA);
+  for (const k in EN.Y) t[N.Y[k]] = EN.Y[k];
+  for (const [k, en] of [["Maha", "great exchange of signs"], ["Khala", "mixed exchange of signs, 3rd house"], ["Dainya", "poor exchange of signs, 6th, 8th or 12th house"]]) t[N.Y[k] + " Parivartana"] = en;
+  return (glossTable = Object.assign(t, {
+    [N.PURNIMA]: "full moon", [N.AMAVASYA]: "new moon", [N.SHUKLA]: "waxing half", [N.KRISHNA]: "waning half", [N.KIMSTUGHNA + " karana"]: "insect", [N.DHAIYYA]: "the lesser two and a half years",
+    JYOTISH: "Vedic astrology", ayanamsa: "gap between the zodiacs", Rahu: "north node", Ketu: "south node", Lagna: "Ascendant", lagna: "Ascendant", Vargas: "divisional charts", vargottama: "same sign in D1 and D9",
+    "Vimsopaka bala": "strength over the divisions", Shodashavarga: "sixteen divisions", "Chara karakas": "movable significators", Ashtakavarga: "eight-point support", bindus: "points", Shadbala: "six-fold strength",
+    virupas: "strength points", rupa: "unit of 60", hora: "planetary hour", Drik: "aspect strength", Tribhaga: "third of the day", Vara: "weekday", Hora: "planetary hour", Kala: "strength of time",
+    Panchanga: "five limbs of the day", vara: "weekday", "Sadhe Sati": "Saturn's seven and a half years", Vimshottari: "120-year planetary periods", dasha: "period", mahadasha: "great period", Drishti: "aspects",
+    Yogas: "planetary combinations", kendra: "angular house", trikona: "trinal house", dusthana: "house of trouble", upachayas: "houses of growth", parivartana: "exchange of signs", dispositor: "lord of its sign",
+    grahas: "planets", karaka: "significator", yoga: "combination", "Jagannatha Hora": "a Jyotish program" }));
+}
+let glossRe = null;
+function glossLine(line) {
+  const row = line.match(/^ {2,4}([A-Za-z]+) +-?\d+(?:\.\d+)?\*?(?: +-?\d+(?:\.\d+)?\*?){6,}/);      /* a row of figures: the English goes to the end */
+  if (row) return ROW_EN[row[1]] ? `${line}   = ${ROW_EN[row[1]]}` : line;
+  if (/^ +\S+(?: +[A-Z][a-z]{2}){7,}/.test(line)) return line.replace(/ vargottama$/, " vargottama ‹same sign in D1 and D9›");      /* a row of signs: GLOSS_KEY */
+  const T = glossTerms(), seen = new Set();
+  if (!glossRe) glossRe = new RegExp("(?<![\\w.])(?:" + Object.keys(T).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")).join("|") + ")(?!\\w)", "g");
+  return line.replace(glossRe, (m) => { if (seen.has(m)) return m; seen.add(m); return `${m} ‹${T[m]}›`; });
+}
+
 /* ---------------- everything for one chart ---------------- */
 function compute(A, o, style) {
   const j = positions(A, o);
@@ -416,7 +478,7 @@ function compute(A, o, style) {
   j.vargas = vargaTable(j.grahas);
   j.yogas = yogas(j, style);
   const d = vimshottari(j.G.Moon.lon, o.ut.getTime(), o.asof.getTime(), o.unborn);
-  j.balance = d.balance; j.mds = d.mds; j.curMd = d.curMd; j.ads = d.ads;
+  j.balance = d.balance; j.mds = d.mds; j.curMd = d.curMd; j.ads = d.ads; j.dashaEnded = d.ended;
   j.asp = drishti(j.grahas);
   j.panch = panchanga(A, { sunL: j.G.Sun.lon, moonL: j.G.Moon.lon, date: o.date, ut: o.ut, lat: o.lat, lon: o.lon, clockoff: o.clockoff }, style);
   j.sadhe = sadheSati(A, { moonSign: j.G.Moon.sign, satNow: o.satNow, asof: o.asof }, style);
@@ -426,7 +488,7 @@ function compute(A, o, style) {
 }
 
 const API = { compute, positions, annotate, yogas, vimshottari, antardashas, drishti, panchanga, sadheSati, chartLayout, shadbalaInput,
-  vargaSignAt, vargaSigns, vargaTable, navamsaSign, nakOf, lahiri, lahiriMean, meanNode, meanNodeRaw, sidereal, sidDegMin, ayanDegMin, fmtYM, namesOf,
+  vargaSignAt, vargaSigns, vargaTable, navamsaSign, nakOf, lahiri, lahiriMean, meanNode, meanNodeRaw, sidereal, sidDegMin, ayanDegMin, fmtYM, namesOf, glossLine, GLOSS_KEY,
   RASI, RASI3, NAKS, DASHA, GRAHA_AB, VARGA_ORDER, DRISHTI, J_EXALT, J_LORD, COMBUST_ORB, DASHA_YEAR_MS };
 if (IS_NODE) module.exports = API; else window.SeidanJyotish = API;
 })();

@@ -10,8 +10,9 @@
    with a one-line error. A bare --fly means the --asof date, else today. BaZi/ZWDS hour uses true solar time unless --std-time is passed.
    Jyotish (Lahiri sidereal) prints by default; --full also expands all
    vimshottari antardashas (not just the current mahadasha's).
-   --gloss — print an English gloss beside every Chinese term in the BaZi and ZWDS sections
-   (pillars, ten gods, hidden stems, 神煞, luck pillars, palaces, stars, 四化, flying table), from the
+   --gloss — print an English gloss beside every Chinese term in the BaZi and ZWDS sections, and in
+   ‹ › after every Sanskrit term in the Jyotish section (core-jyotish.js glossLine). For the Chinese
+   terms (pillars, ten gods, hidden stems, 神煞, luck pillars, palaces, stars, 四化, flying table), from the
    same dictionary the site's "EN glosses" toggle uses (extras.js GLOSS). Off by default; without
    it the output is unchanged. The ZWDS board marks the Life palace ◀◀ and the Body palace ◀身.
    --only west,bazi,zwds,jyotish,timing — print only the listed disciplines
@@ -264,12 +265,15 @@ if (flyDate) {
 if (want("jyotish")) {
   /* every formula and rule of this section is in core-jyotish.js, shared with the site; this block only formats */
   const J = require("./core-jyotish.js");
+  /* --gloss: everything this block prints goes through glossLine, which puts the English after each Sanskrit term */
+  const console = gloss ? { log: (text) => globalThis.console.log(text.split("\n").map(J.glossLine).join("\n")) } : globalThis.console;
   const j = J.compute(A, { ut, rows, asc, mc, lat, lon, clockoff, date, asof: asofD, unborn, satNow: bodyLon("Saturn", asofD) }, "plain");
   const RASI = J.RASI, RASI3 = J.RASI3, AB = J.GRAHA_AB, gs = j.grahas;
   const fmtS = (L) => { const q = J.sidDegMin(L);   /* whole minutes; never 60′, never 30° */
     return `${String(q.deg).padStart(2)}°${String(q.min).padStart(2, "0")}′ ${RASI[q.sign]}`; };
   const [am, amin] = J.ayanDegMin(j.ayan);
   console.log(`\n=== JYOTISH (Lahiri ayanamsa ${am}°${String(amin).padStart(2,"0")}′, mean-node Rahu, whole-sign) ===`);
+  if (gloss) for (const line of J.GLOSS_KEY) process.stdout.write(line + "\n");
   for (const g of gs)
     console.log(`${g.body.padEnd(8)} ${fmtS(g.lon)}  H${String(g.house).padEnd(3)} ${g.nak.name} (${g.nak.pada}) [${g.nak.lord}]  D9 ${RASI[g.nav]}${g.rx && g.body !== "Lagna" ? "  Rx" : ""}`);
   /* vargas (Parashara): the D1-D30 table, then D16-D60 and Vimsopaka with --full; one set of rules (core-jyotish.js vargaSignAt) */
@@ -289,10 +293,10 @@ if (want("jyotish")) {
     const riseNote = j.panch.riseVara ? `; sunrise-based vara: ${j.panch.riseVara}` : "";
     console.log(`Panchanga: ${j.panch.vara} · ${j.panch.paksha} ${j.panch.tithi} · ${j.panch.ny} yoga · ${j.panch.kar} karana  [vara from civil date; Vedic day is sunrise→sunrise${riseNote}]`);
     /* an unborn chart has no phase to be in: the geometry is still printed, the verdict is not */
-    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon → ${unborn ? unbornNote + ", no phase applies" : j.sadhe.phase}`);
+    console.log(`Sadhe Sati ${asofTag}: transit Saturn ${RASI[j.sadhe.satSign]}, ${X.ord(j.sadhe.h)} from natal Moon → ${unborn ? unbornNote + ", no phase applies" : j.sadhe.phase}`);
   }
   /* vimshottari: the current mahadasha's antardashas, or every mahadasha's with --full */
-  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${j.balance.lord} ${j.balance.years.toFixed(2)}y${unborn ? `; ${unbornNote}, listed from birth` : ""}):`);
+  console.log(`Vimshottari (dasha year 365.25d; balance at birth: ${j.balance.lord} ${j.balance.years.toFixed(2)}y${unborn ? `; ${unbornNote}, listed from birth` : j.dashaEnded ? `; the 120-year round ended ${J.fmtYM(j.dashaEnded)}, so no period is marked` : ""}):`);
   console.log(j.mds.map(m => `${AB[m.lord]}@${J.fmtYM(m.start)}${m.current ? "◀" : ""}`).join("  "));
   for (const md of (full ? j.mds : [j.curMd]))
     console.log("  " + md.ads.map(a => `${AB[md.lord]}/${AB[a.lord]}@${J.fmtYM(a.start)}${a.current ? "◀" : ""}`).join("  "));

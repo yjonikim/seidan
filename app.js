@@ -489,7 +489,7 @@
     $("panchOut").textContent =
       `Birth pa\u00F1ch\u0101\u1E45ga: ${j.panch.vara} \u00B7 ${j.panch.paksha} ${j.panch.tithi} \u00B7 ${j.panch.ny} yoga \u00B7 ${j.panch.kar} kara\u1E47a ` +
       `(v\u0101ra from civil date \u2014 Vedic day runs sunrise\u2192sunrise, so pre-dawn births take the previous v\u0101ra${j.panch.riseVara ? `; sunrise-based v\u0101ra: ${j.panch.riseVara}` : ""})\n` +
-      `S\u0101\u1E0Dhe S\u0101t\u012B ${asOfLabel()}: transit Saturn in ${RASI[j.sadhe.satSign]}, ${j.sadhe.h}th from natal Moon \u2192 ${j.unborn ? unbornNote() + ", no phase applies" : j.sadhe.phase}`;
+      `S\u0101\u1E0Dhe S\u0101t\u012B ${asOfLabel()}: transit Saturn in ${RASI[j.sadhe.satSign]}, ${window.SeidanExtras.ord(j.sadhe.h)} from natal Moon \u2192 ${j.unborn ? unbornNote() + ", no phase applies" : j.sadhe.phase}`;
     tb.innerHTML = "";
     for (const g2 of j.grahas) {
       const tr = document.createElement("tr");
@@ -533,7 +533,7 @@
     }
     $("yogaOut").innerHTML = yh;
     const dOut = $("dashaOut");
-    dOut.innerHTML = `<p class="bazimeta">Vim\u015Bottar\u012B mah\u0101da\u015B\u0101s${j.unborn ? ` (${unbornNote()}, listed from birth)` : ""}:</p>`;
+    dOut.innerHTML = `<p class="bazimeta">Vim\u015Bottar\u012B mah\u0101da\u015B\u0101s${j.unborn ? ` (${unbornNote()}, listed from birth)` : j.dashaEnded ? ` (the 120-year round ended ${fmtYM(j.dashaEnded)}, so no period is marked)` : ""}:</p>`;
     const row1 = document.createElement("div"); row1.className = "luckrow";
     for (const md of j.mds) {
       const div = document.createElement("div");

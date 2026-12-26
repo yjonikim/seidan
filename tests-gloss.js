@@ -122,8 +122,8 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
   r = spawnSync("node", ["chart.js"], { cwd: __dirname, encoding: "utf8" });
   ok("(b) usage lists --gloss", /\[--gloss\]/.test(r.stderr));
   /* --gloss leaves the other sections alone */
-  const strip = (s) => s.replace(/\n=== BAZI[\s\S]*?(?=\n=== JYOTISH)/, "");
-  ok("(b) --gloss changes nothing outside BaZi and ZWDS", strip(cli([...FIX, "--asof", "2026-12-09", "--gloss"])) === strip(cli([...FIX, "--asof", "2026-12-09"])));
+  const strip = (s) => s.replace(/\n=== BAZI[\s\S]*?(?=\n=== TIMING)/, "");      /* the Jyotish section has English of its own since 2026-12-26: tests-torture-jyotish.js */
+  ok("(b) --gloss changes nothing in the Western and timing sections", strip(cli([...FIX, "--asof", "2026-12-09", "--gloss"])) === strip(cli([...FIX, "--asof", "2026-12-09"])));
 }
 
 /* ---------- (c) --gloss on: every Chinese term in the BaZi and ZWDS sections carries its English ---------- */

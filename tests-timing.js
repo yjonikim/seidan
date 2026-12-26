@@ -430,7 +430,7 @@ if (site) {
     ok(/^Luck pillar and year against the natal pillars: not born yet as of 2026-12-09$/m.test(out) && !/^Luck pillar \S+ \(from/m.test(out) && !/^Year \S+ \(as of/m.test(out), `${tag}: CLI BaZi has no current luck pillar or year line`);
     const ya = L.indexOf("Years ahead (year pillar from Li Chun, against the natal pillars; listed from the birth year):");
     ok(ya > 0 && /^  \d{4} /.test(L[ya + 1]) && Math.abs(+L[ya + 1].slice(2, 6) - +bdate.slice(0, 4)) <= 1 && L.slice(ya + 1, ya + 6).every((l, i) => +l.slice(2, 6) === +L[ya + 1].slice(2, 6) + i), `${tag}: years ahead run from the birth year: ${L[ya + 1]}`);
-    ok(/^Sadhe Sati as of 2026-12-09: transit Saturn \w+, \d+th from natal Moon → not born yet as of 2026-12-09, no phase applies$/m.test(out) && !/ACTIVE|dhaiyya|→ not active/.test(out), `${tag}: CLI Sadhe Sati gives no verdict`);
+    ok(/^Sadhe Sati as of 2026-12-09: transit Saturn \w+, \d+(?:st|nd|rd|th) from natal Moon → not born yet as of 2026-12-09, no phase applies$/m.test(out) && !/ACTIVE|dhaiyya|→ not active/.test(out), `${tag}: CLI Sadhe Sati gives no verdict`);
     ok(/^Vimshottari \(.*; not born yet as of 2026-12-09, listed from birth\):$/m.test(out), `${tag}: CLI Vimshottari header`);
     ok(/^Decadal 大限: none in effect \(2026-12-09 is before birth\)$/m.test(out), `${tag}: CLI flying 四化 has no decade`);
     const sr = L.find(l => l.startsWith("Solar return"));

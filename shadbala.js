@@ -291,7 +291,7 @@ function report(A, o, opts, full) {
   L.push("  " + "% of required".padEnd(15) + P.map((p) => (R.ratio[p] * 100).toFixed(0).padStart(8)).join(""));
   L.push("  Rank by % of required: " + r.rank.map((p, i) => `${i + 1} ${p}`).join(" \u00B7 "));
   const lo = r.lords;
-  L.push(`  Lords: year ${lo.abda} \u00B7 month ${lo.masa} \u00B7 weekday ${lo.vara || "?"} \u00B7 hora ${lo.hora || "?"} \u00B7 third of the ${["Mercury", "Sun", "Saturn"].includes(lo.tribhaga) ? "day" : "night"} ${lo.tribhaga || "?"}; malefic for Drik: ${r.drikMalefics.join(", ")}`);
+  L.push(`  Lords: year ${lo.abda} \u00B7 month ${lo.masa} \u00B7 weekday ${lo.vara || "?"} \u00B7 hora ${lo.hora || "?"} \u00B7 third of the ${!lo.tribhaga ? "day or night" : ["Mercury", "Sun", "Saturn"].includes(lo.tribhaga) ? "day" : "night"} ${lo.tribhaga || "?"}; malefic for Drik: ${r.drikMalefics.join(", ")}`);
   for (const w of r.wars) L.push(`  Planetary war: ${w.win} over ${w.lose}, ${w.virupas.toFixed(2)} virupas moved (inside Kala)`);
   if (r.sunNote) L.push("  " + r.sunNote);
   return L;

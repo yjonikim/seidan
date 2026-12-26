@@ -162,7 +162,10 @@ def jyotish(c, jd, notes):
     if rise is not None and min(jd - rise, (nxt or jd + 9) - jd) * 1440 < 1.0:
         notes.append("birth within a minute of sunrise")
     vara = (RA.jdn(y, m, d) + 1) % 7
-    rise_vara = None if rise is None else (RA.jdn(*cal(rise + hours(c["clock"]) / 24.0)[:3]) + 1) % 7
+    # a Vedic day has to be running: up to the sunset, or from it to the next sunrise, each within two days (as for the lords in ref_strength.py)
+    sset = rise and RA.rise_set(rise + 0.001, lat, lng, "set")
+    running = sset and (jd < sset or RA.rise_set(sset + 0.001, lat, lng, "rise"))
+    rise_vara = None if not running else (RA.jdn(*cal(rise + hours(c["clock"]) / 24.0)[:3]) + 1) % 7
 
     dashas, balance = vimshottari(L["Moon"], jd)
     ay, am, ad = map(int, c["asof"].split("-"))

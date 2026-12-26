@@ -409,9 +409,12 @@ function jyotish(a, b) {
       continue;
     }
     const f = F[c.name] = moonFacts(c.sid.moon);
+    /* no birth time: vashya splits Sagittarius and Capricorn at 15°, inside one nakshatra, so it can turn during the day */
+    const other = c.sid.moonStable ? c.sid.moonRange.map(moonFacts).find(g => g.vashya !== f.vashya) : undefined;
+    if (other) f.alt = Object.assign({}, f, { vashya: other.vashya });
     L.push(`${c.name}: Moon ${dm(f.L % 30)} ${RASI[f.sign]}, ${f.nak} pada ${f.pada} [${f.lord}]${c.sid.moonStable ? " (no birth time; nakshatra and sign hold all day, pada approximate)" : ""}` +
       `${c.timed ? ` · lagna ${RASI[Math.floor(c.sid.lagna / 30)]}` : ""}`);
-    L.push(`   gana ${GANA_N[f.gana]} · nadi ${NADI_N[f.nadi]} · yoni ${f.yoni} · varna ${VARNA_N[f.varna]} · vashya ${VASHYA_N[f.vashya]}`);
+    L.push(`   gana ${GANA_N[f.gana]} · nadi ${NADI_N[f.nadi]} · yoni ${f.yoni} · varna ${VARNA_N[f.varna]} · vashya ${VASHYA_N[f.vashya]}${f.alt ? ` or ${VASHYA_N[f.alt.vashya]} (it turns at 15° of the sign, which the Moon crosses that day)` : ""}`);
   }
   let res = null;
   if (F[a.name] && F[b.name]) {
@@ -421,6 +424,9 @@ function jyotish(a, b) {
     L.push(`Ashtakoota — ${bride.name} in the bride seat, ${groom.name} in the groom seat:`);
     for (const [n, pts, max, why] of res.k) L.push(`  ${n.padEnd(13)} ${String(pts).padStart(3)} / ${max}   ${why}`);
     L.push(`  TOTAL         ${res.total} / 36   (traditional floor for a match is 18)`);
+    const either = (x) => x.alt ? [x, x.alt] : [x], totals = either(F[bride.name]).flatMap(x => either(F[groom.name]).map(y => ashtakoota(x, y).total));
+    res.range = [Math.min(...totals), Math.max(...totals)];
+    if (res.range[0] !== res.range[1]) L.push(`  The missing birth time leaves Vashya open: the total is between ${res.range[0]} and ${res.range[1]}`);
     if (!hetero) { const sw = ashtakoota(F[groom.name], F[bride.name]);
       L.push(`  Seats swapped: ${sw.total} / 36 (Varna, Vashya and Gana are the directional ones)`); res.swapped = sw.total; }
   }
@@ -429,7 +435,8 @@ function jyotish(a, b) {
     if (c.timed) refs.push(["lagna", Math.floor(c.sid.lagna / 30)]);
     if (c.sid.moon !== undefined) refs.push(["Moon", Math.floor(c.sid.moon / 30)]);
     const hit = refs.map(([n, s]) => [n, ((ms - s + 12) % 12) + 1]).filter(([, h]) => [1, 2, 4, 7, 8, 12].includes(h));
-    return { hit: hit.length > 0, unknown: !refs.length, text: `${c.name}: ${hit.length ? "Mars in H" + hit.map(([n, h]) => `${h} from ${n}`).join(", H") : refs.length ? "clear" : "unknown"}` };
+    /* "clear" needs both reference points: without a birth time the lagna is missing, and Mars may still offend from there */
+    return { hit: hit.length > 0, unknown: !hit.length && refs.length < 2, text: `${c.name}: ${hit.length ? "Mars in H" + hit.map(([n, h]) => `${h} from ${n}`).join(", H") : refs.length > 1 ? "clear" : refs.length ? `clear from ${refs[0][0]}, lagna unknown` : "unknown"}` };
   };
   const ma = manglik(a), mb = manglik(b);
   L.push(`Mangal dosha (Mars in 1/2/4/7/8/12 from lagna or Moon): ${ma.text}; ${mb.text}` +
