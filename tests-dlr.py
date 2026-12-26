@@ -21,9 +21,10 @@ Sections
   6. date line: places whose clock keeps the other side's date, the 20-hour
      edge, clocks of some other zone, and a sweep against a reference that
      finds the date without the engine's rule.
+  7. golden/dlr.json: transmissions and solar instants from outside.
 """
 
-import sys, os, math, datetime, subprocess, collections
+import sys, os, json, math, datetime, subprocess, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -737,6 +738,40 @@ def test_date_line():
     check("date line sweep covers all three kinds and midnight crossings",
           min(n[1], n[-1], n[0]) > 1500 and n["crossing"] > 100, str(dict(n)))
 
+# ================================================= 7. golden/dlr.json ===
+
+# Outside answers, made by golden/tools/make_dlr.py (Swiss Ephemeris instants; the
+# transmissions worked a second time from the rule texts).  Never edit by hand.
+
+def test_golden():
+    print("[7] golden/dlr.json")
+    with open(os.path.join(HERE, "golden", "dlr.json"), encoding="utf8") as f:
+        key = json.load(f)
+    bad = []
+    for day, row in key["boards"].items():
+        di = next(i for i in range(60) if dlr.STEMS[i % 10] + dlr.BRANCHES[i % 12] == day)
+        for r, want in enumerate(row.split()):
+            bd = engine_board(di, 0, r)
+            got = "".join(dlr.BRANCHES[x] for x in (bd.initial, bd.middle, bd.final))
+            if got != want: bad.append("%s turn %d: %s, key %s" % (day, r, got, want))
+    check("720 boards: transmissions as in the key", len(key["boards"]) == 60 and not bad, "; ".join(bad[:5]))
+    # the month general has not turned 3 minutes before the zhongqi and has 3 minutes after (casts are to the minute)
+    bad, n = [], 0
+    for y, instants in key["zhongqi"].items():
+        for k, iso in enumerate(instants):
+            t = datetime.datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ")
+            for mins, sign in ((-10, k - 1), (-3, k - 1), (3, k), (10, k)):
+                u = t + datetime.timedelta(minutes=mins)
+                n += 1
+                if dlr.cast(u.date(), (u.hour, u.minute), 0.0, 0.0).yj != (10 - sign) % 12:
+                    bad.append("%s %+d min" % (iso, mins))
+    check("month general 3 and 10 minutes each side of %d zhongqi" % (n // 4), n > 600 and not bad,
+          "%d of %d wrong: %s" % (len(bad), n, ", ".join(bad[:5])))
+    off = {y: abs((dlr.lichun_utc(int(y)) - datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ")).total_seconds()) for y, t in key["lichun"].items()}
+    check("立春 within 2 minutes of the Swiss Ephemeris", max(off.values()) < 120, str(off))
+    rc, out, err = run(["2026-10-18", "\u00b2:17", "-7", "34", "-118"])
+    check("superscript digits: one-line error", rc == 2 and "Traceback" not in err, err[:200])
+
 # ================================================================= main ===
 
 if __name__ == "__main__":
@@ -746,6 +781,7 @@ if __name__ == "__main__":
     test_hand()
     test_args()
     test_date_line()
+    test_golden()
     print()
     if FAILS:
         print("FAILED %d of %d checks" % (len(FAILS), NCHECK[0]))

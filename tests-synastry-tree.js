@@ -49,6 +49,17 @@ ok("Lahiri ayanamsa at J2000 within 1 arcsecond of 23.85306", Math.abs(c.sid.aya
   ok("tree.js: Samoa keeps the Asian date (G34: day Bing-Dog, hour Gui-Snake)", pillars("G34").includes("Bing-Dog | Gui-Snake"));
   ok("tree.js: the western Aleutians keep the American one (G43: day Wu-Dragon, hour Gui-Pig)", pillars("G43").includes("Wu-Dragon | Gui-Pig"));
 }
+/* 23:xx on lunar new year's eve (golden G20, G42; G19 is six minutes before 23:00): the year sent into the other board is the new one, as on the person's own board */
+{
+  const charts = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "golden", "charts.json"), "utf8")).charts;
+  const out = (id, prog) => { const g = charts.find((x) => x.id === id); return execFileSync("node", [prog, g.date, g.time, g.clock, g.std, String(g.lat), String(g.lon), g.gender], { cwd: __dirname, encoding: "utf8" }); };
+  for (const [id, year] of [["G19", "Yi-Snake 乙巳"], ["G20", "Bing-Horse 丙午"], ["G42", "Gui-Snake 癸巳"]]) {
+    ok(`synastry.js: ${id} enters the other board with ${year}`, out(id, "synastry.js").includes(`B (year ${year}) inside`));
+    ok(`tree.js: ${id} has the same year stem`, out(id, "tree.js").includes(`year stem ${year.split("-")[0]} |`));
+  }
+  const z = out("G20", "synastry.js");
+  ok("synastry.js: the bureau and the natal marks carry their English", /B: \w+-\d [水木金土火][二三四五六]局, Life palace/.test(z) && !/natal [禄权科忌]/.test(z));
+}
 /* tree.js runs on the 立春 chart without error */
 const tree = execFileSync("node", ["tree.js", "2024-02-04", "05:00", "-5", "-5", "40.71", "-74.0", "male"], { cwd: __dirname, encoding: "utf8" });
 ok("tree.js shows Jia-Dragon | Bing-Tiger for the 立春 chart", tree.includes("Jia-Dragon | Bing-Tiger"));

@@ -96,9 +96,11 @@ function lunarOf(ct, utMs) { const L = lib(); return L.X.baziLunar({ Solar: L.So
    o: { ct, utMs } -> { year, month, day, hour, dayMaster, dayBranch, xunKong, lunarYearStem, lunarYearBranch } */
 function pillars(o) {
   const lunar = lunarOf(o.ct, o.utMs), ec = lunar.getEightChar();
+  /* the lunar year is the ZWDS board's own, which turns at 23:00 (zwdsTimeIndex): 23:xx on new year's eve is already the new year */
+  const zy = o.ct.hh === 23 ? lib().Solar.fromYmd(o.ct.y, o.ct.m, o.ct.d).next(1).getLunar() : lunar;
   return { year: ec.getYear(), month: ec.getMonth(), day: ec.getDay(), hour: ec.getTime(),
            dayMaster: ec.getDay()[0], dayBranch: ec.getDay()[1], xunKong: lunar.getDayXunKong(),
-           lunarYearStem: lunar.getYearGan(), lunarYearBranch: lunar.getYearZhi() };   /* lunar-year stem/branch: the ZWDS convention, matches iztro */
+           lunarYearStem: zy.getYearGan(), lunarYearBranch: zy.getYearZhi() };   /* lunar-year stem/branch: the ZWDS convention, matches iztro */
 }
 
 /* 神煞 tables */

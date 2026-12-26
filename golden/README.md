@@ -58,7 +58,7 @@ The four transformations are the [table in common use](https://xingge.tw/zh-hant
 decade follow the [childhood verse](https://www.shenpowang.com/ziwei/rumen/d148549.html); luck pillars start by the
 day-count rule the owner settled on, with the minute-exact start checked beside it.
 
-**What the key does not cover:** synastry, the tree screen, the blind test, the loud-days calendar, Da Liu Ren, how the
+**What the key does not cover:** synastry, the tree screen, the blind test, the loud-days calendar, how the
 site looks, the wording of the printout, the optional Shadbala switches (`--sb`), charts read on a date before the birth,
 and years after 2050. The other test files look after most of those.
 
@@ -133,5 +133,6 @@ Add `--check` to either tool to compare with the stored key and write nothing. D
 | `tables.json` | the lookup tables, since fifty charts cannot visit every cell: dignities, orbs and other limits, lists of names, and 156 more ZWDS boards that between them use every cell of every star table |
 | `snapshot.json` | the frozen values |
 | `tolerances.json` | how far off a number may be, by century, and how that was measured |
+| `dlr.json` | Da Liu Ren: 720 boards and the solar instants they turn on. Made by `tools/make_dlr.py`, read by tests-dlr.py, not by tests-golden.js |
 | `known-disagreements.json` | what is waiting for a decision |
 | `tools/` | the scripts that make the key |

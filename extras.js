@@ -297,7 +297,7 @@ const GLOSS = Object.assign({
   /* labels */
   "年":"year","月":"month","日":"day","時":"hour","从年":"from year branch","从日":"from day branch",
   "日干":"day stem","年干":"year stem","天乙":"Heavenly Noble","神煞":"symbolic stars","十神":"ten gods",
-  "藏":"hidden","歲":"yrs","身":"Body","身宫":"Body palace","杂曜":"minor stars","大限":"decade",
+  "藏":"hidden","歲":"yrs","身":"Body","身宫":"Body palace","命宮":"Life palace","杂曜":"minor stars","大限":"decade","四化":"four transformations",
 }, STAGE);   /* the twelve life stages, simplified and traditional, as already worded for the BaZi extras */
 const STEM_PY = { "甲":"Jia","乙":"Yi","丙":"Bing","丁":"Ding","戊":"Wu","己":"Ji","庚":"Geng","辛":"Xin","壬":"Ren","癸":"Gui" };
 const BRANCH_EN = { "子":"Rat","丑":"Ox","寅":"Tiger","卯":"Rabbit","辰":"Dragon","巳":"Snake","午":"Horse","未":"Goat","申":"Monkey","酉":"Rooster","戌":"Dog","亥":"Pig" };

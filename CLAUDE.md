@@ -56,6 +56,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
+| TORTURE-CHINESE.md | Second round of trying to break the Chinese side: what was run, what was wrong (C1 to C4, fixed), school questions for the owner | "the Chinese torture test" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -117,7 +118,7 @@ node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
-node tests-synastry-tree.js  # 117, ~2 s
+node tests-synastry-tree.js  # 124, ~2 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
 node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
@@ -125,9 +126,9 @@ node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and th
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
-node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
+node tests-golden.js         # 64611, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
-python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
+python3 dlr.py --selftest; python3 tests-dlr.py   # 150 checks (part 7 reads golden/dlr.json, made by golden/tools/make_dlr.py)
 ```
 
 Run the suite(s) for the files you touched before proposing a merge; run tests-site.js too whenever an engine or app.js changes, and tests-cli.js whenever arguments change. Run tests-golden.js after any change to an engine, libs.js or a vendored library. Its answers are made by the scripts in golden/tools; never type one in by hand or widen a tolerance to get a pass (golden/README.md says how to read a failure). review/ needs pyswisseph and is not part of the normal run.

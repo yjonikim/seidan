@@ -309,7 +309,7 @@ function zwds(a, b) {
   for (const c of [a, b]) {
     if (!c.zwds) { L.push(`${c.name}: no birth time, no board (their year stem and branch still enter the other's board)`); continue; }
     const lf = lifeOf(c.zwds);
-    L.push(`${c.name}: ${c.zwds.fiveElementsClass}, Life palace in ${BRANCH[lf.earthlyBranch]} ${lf.earthlyBranch} — ${lf.majorStars.map(s => gl(STAR, s.name)).join(" + ") || "empty (borrow the opposite palace)"}`);
+    L.push(`${c.name}: ${XSB().glossOf(c.zwds.fiveElementsClass)} ${c.zwds.fiveElementsClass}, Life palace in ${BRANCH[lf.earthlyBranch]} ${lf.earthlyBranch} — ${lf.majorStars.map(s => gl(STAR, s.name)).join(" + ") || "empty (borrow the opposite palace)"}`);
   }
   const enter = (guest, host) => {
     if (!host.zwds) return;
@@ -323,7 +323,7 @@ function zwds(a, b) {
       facts[`${guest.name}>${host.name}:${i}`] = p.name;
       L.push(`  ${MARK[i]} → ${gl(STAR, star)} in ${host.name}'s ${PALACE[p.name]} palace` +
         (i === 3 ? ` (also strikes ${PALACE[OPPOSITE[p.name]]} opposite)` : "") +
-        (own ? ` — that star already carries ${host.name}'s natal ${own.mutagen}` : ""));
+        (own ? ` — that star already carries ${host.name}'s natal ${MARK["禄权科忌".indexOf(own.mutagen)]}` : ""));
     });
   };
   enter(b, a); enter(a, b);
