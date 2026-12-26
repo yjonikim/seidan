@@ -63,6 +63,16 @@ with sync_playwright() as p:
         pg.locator("#board .sg").first.focus(); pg.keyboard.press("ArrowRight")
         say(pg.evaluate("document.activeElement === document.querySelectorAll('#board .ln.pe')[0].querySelectorAll('.sg')[1]"), f"{tag} the right arrow moves to the next period of the strip")
         say(pg.evaluate("[...document.querySelectorAll('#board .ln.pe, #board .ln.es')].every(l => l.querySelectorAll('button[tabindex=\"0\"]').length <= 1)"), f"{tag} one Tab stop a strip")
+        # by keyboard alone, from the button above the board through every strip: the focused piece is never under the detail box
+        pg.evaluate("document.activeElement.blur(); window.scrollTo(0, 0)"); pg.focus("#csvBtn"); under = []; stops = 0
+        for _ in range(45):
+            pg.keyboard.press("Tab"); pg.wait_for_timeout(80)
+            q = pg.evaluate("""() => { const a = document.activeElement; if (!a.closest('#board')) return null; const r = a.getBoundingClientRect(), d = document.getElementById('detail').getBoundingClientRect();
+              return { t: a.title.slice(0, 60), under: r.bottom > d.top && r.top < d.bottom, out: r.top < 0 || r.bottom > innerHeight }; }""")
+            if q is None: break
+            stops += 1
+            if q["under"] or q["out"]: under.append(q["t"])
+        say(stops >= 20 and not under, f"{tag} every strip reached with Tab ({stops}) is in view and clear of the detail box", under[:3])
         # switches redraw; the glosses go
         before = pg.inner_text("#board"); pg.uncheck("#gloss"); pg.wait_for_function("document.getElementById('status').textContent.includes('strips')", timeout=90000)
         after = pg.inner_text("#board"); say(before != after and "Ding-Goat" in before and "Ding-Goat" not in after, f"{tag} unticking the glosses redraws the board without them")

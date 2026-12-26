@@ -205,7 +205,12 @@ const pick = (el) => {          /* a piece of a strip, or a cluster mark: show w
 };
 $("board").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && R) pick(b); });
 $("board").addEventListener("mouseover", (e) => { const b = e.target.closest("button"); if (b && R && window.matchMedia("(hover:hover)").matches) pick(b); });
-$("board").addEventListener("focusin", (e) => { const b = e.target.closest("button"); if (b && R) pick(b); });
+$("board").addEventListener("focusin", (e) => { const b = e.target.closest("button"); if (!b || !R) return; pick(b);
+  /* the detail box sticks to the bottom of the window: a piece reached by keyboard must not lie under it */
+  if (!b.matches(":focus-visible")) return;
+  requestAnimationFrame(() => {      /* after the browser's own scroll to the piece; again if the box itself came up with the page */
+    for (let k = 0; k < 3; k++) { const r = b.getBoundingClientRect(), d = $("detail").getBoundingClientRect(); if (r.bottom + 6 <= d.top || r.top >= d.bottom) return; window.scrollBy(0, r.bottom + 7 - d.top); }
+  }); });
 /* one Tab stop a strip; the arrow keys walk along it, Home and End jump to its ends */
 $("board").addEventListener("keydown", (e) => {
   const b = e.target.closest("button"); if (!b || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;

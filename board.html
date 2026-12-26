@@ -57,7 +57,7 @@ button.seal{border-color:var(--seal);color:var(--seal)}
 #status{font-size:.88rem;margin:.4rem 0}
 
 /* the board: one time axis for every strip. The label column stays put while the strips scroll sideways on a narrow screen. */
-#scroll{overflow-x:auto;border:1px solid var(--rule);padding:.3rem 0 .5rem}
+#scroll{overflow-x:auto;scroll-padding-left:var(--labw);border:1px solid var(--rule);padding:.3rem 0 .5rem}
 #board{min-width:calc(var(--labw) + var(--years,10) * 4.4rem)}
 @media (min-width:900px){#board{min-width:0}}
 .ln{display:grid;grid-template-columns:var(--labw) minmax(0,1fr);align-items:center}
@@ -179,7 +179,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;font-s
 <script src="core-west.js?v=3"></script>
 <script src="core-chinese.js?v=5"></script>
 <script src="core-jyotish.js?v=3"></script>
-<script src="core-board.js?v=1"></script>
-<script src="board-app.js?v=1"></script>
+<script src="core-board.js?v=2"></script>
+<script src="board-app.js?v=2"></script>
 </body>
 </html>
