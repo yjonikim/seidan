@@ -281,6 +281,10 @@ for (const [name, c] of Object.entries(REF.charts)) {
   ok("past the 120 years of Vimshottari the row says when it ended", /120 years\) end on \d{4}-\d\d-\d\d/.test(old.rows[0].note) && !old.rows[0].tracks[0].continuous && old.rows[0].tracks[0].segs.length === 0, old.rows[0].note);
   const leap = B.build(A, personOf("1996-02-29 12:00 +5:30 +5:30 28.6 77.2 male"), { from: 2027, to: 2028, rows: ["prof"] });
   ok("a 29 February birthday turns on 1 March in common years and on the 29th in leap years", leap.rows[0].tracks[0].segs.map((s) => ymd(s.start)).join() === "2026-03-01,2027-03-01,2028-02-29");
+  { const birth = "1996-02-29 12:00 +5:30 +5:30 28.6 77.2 male", said = run("chart.js", birth + " --only timing --asof 2026-06-01").split("\n").map((l) => l.match(/age +(\d+) \(from (\S+)\): (\w+) house, (\w+)/)).filter(Boolean).slice(0, 3).map((m) => m.slice(1).join(" "));
+    ok("and chart.js prints the same dates, houses and signs for them (TORTURE-WEST.md W1)", said.length === 3 && leap.rows[0].tracks[0].segs.map((s) => { const m = s.label.match(/^age (\d+): (\w+) house, (\w+)/); return `${m[1]} ${ymd(s.start)} ${m[2]} ${m[3]}`; }).join() === said.join(), said.join()); }
+  const far = B.build(A, personOf("2339-06-30 00:00 +14 +14 0 -160 male"), { from: 2892, to: 2893, rows: ["return"] });
+  ok("a return five centuries after the birth is found, as in chart.js, and the strip has no gap (W2)", far.rows[0].tracks[0].segs.map((s) => ymd(s.start)).join() === "2891-06-27,2892-06-26,2893-06-27" && invariants(far, BASE).length === 0, far.rows[0].tracks[0].segs.map((s) => ymd(s.start)).join());
   let threw = ""; try { B.build(A, p, { from: 1990, to: 1995 }); } catch (e) { threw = e.message; }
   ok("a span that ends before the birth is refused", /before the birth/.test(threw)); }
 /* gloss: nothing changes outside the Chinese and Sanskrit terms */

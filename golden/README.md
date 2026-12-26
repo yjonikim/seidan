@@ -97,7 +97,7 @@ polar days and nights (G41, G46 to G48).
 
    `date` to `gender` are what you would type after `node chart.js`, in the same order: the clock's offset, daylight saving
    included, then the standard offset. `asof` is the day on which "now" falls. `"cli": true` also runs the chart through
-   chart.js itself.
+   chart.js itself. `"skip": {"west": "why", ...}` leaves the chart out of a part it was not made for.
 2. Make the key again, as below.
 3. If a tool prints `NOTE`, the chart stands so close to an edge that two good programs could fall on either side of it.
    Nothing is written. Move the birth by a minute or two. (Small things, such as a D60 sign or an aspect right at its orb
@@ -119,6 +119,7 @@ npm install --prefix /tmp/golden-npm --ignore-scripts fortel-ziweidoushu@1.3.4
 
 python3 golden/tools/make_refs.py --fortel /tmp/golden-npm
 node golden/tools/make_snapshot.js
+python3 golden/tools/make_dlr.py        # only after a change to the Da Liu Ren rules; needs no chart
 node tests-golden.js
 ```
 

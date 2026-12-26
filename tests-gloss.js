@@ -129,8 +129,8 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
 /* ---------- (c) --gloss on: every Chinese term in the BaZi and ZWDS sections carries its English ---------- */
 {
   /* labels the CLI already prints with their English in front of them */
-  const LABEL = { "納音": /Na yin $/, "宿": /day mansion $/, "胎元": /Conception pillar $/, "命宮": /Life palace $|\($/, "身宮": /Body palace $/, "三合": /three-harmony $/, "六合": /branches combine $/,
-    "冲": /branches clash $/, "刑": /branches punish $/, "害": /branches harm $/, "四化": /FLYING $/, "大限": /Decadal $/, "流年": /Yearly $/, "流月": /Monthly $/, "流日": /Daily $/ };
+  const LABEL = { "納音": /Na yin $/, "宿": /day mansion $/, "胎元": /Conception pillar $/, "命宮": /Life palace $/, "身宮": /Body palace $/, "三合": /three-harmony $/, "六合": /branches combine $/,
+    "冲": /branches clash $/, "刑": /branches punish $/, "害": /branches harm $/, "大限": /Decadal $/, "流年": /Yearly $/, "流月": /Monthly $/, "流日": /Daily $/ };
   const check = (tag, args) => {
     const out = cli(args), sec = out.slice(out.indexOf("=== BAZI"), out.includes("=== JYOTISH") ? out.indexOf("=== JYOTISH") : undefined) + (out.includes("=== FLYING") ? out.slice(out.indexOf("=== FLYING")) : "");
     const bad = []; let n = 0;
@@ -153,6 +153,28 @@ const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
     "己未 Ji-Goat · 偏财 Indirect Wealth @5 (1992)", "官禄 Career", "贪狼 Tan Lang (平 neutral) ·禄 Lu", "(右弼 You Bi ·科 Ke, 陀罗 Tuo Luo)", "◀身 Body", "天喜 Sky Happiness", "life stage 临官 Office, spirit 博士 Scholar",
     "(order: 祿 Lu 權 Quan 科 Ke 忌 Ji)", "Decadal 大限 己未 Ji-Goat: 武曲 Wu Qu, 贪狼 Tan Lang, 天梁 Tian Liang, 文曲 Wen Qu  (命宮 Life palace→natal 子女 Children)", "大林木 Great Forest Wood", "(lunar 1988, month 7, day 7)"])
     ok(`(c) fixture --gloss prints "${s}"`, out.includes(s));
+  /* --daily with --gloss: the same rule for every day line, the relation lines and the marks (whose English follows the term in its own words) */
+  {
+    const MARKS = { "月破": /^ month-breaker/, "歲破": /^ year-breaker/, "天乙貴人": /^ Heavenly Noble/, "祿": /^ Lu/, "空亡": /^ natal void branch/ }, bad = []; let n = 0;
+    const list = (...more) => { const o = cli(["1992-02-29", "23:30", "+8", "+8", "31.2", "121.4", "female", "--only", "bazi", "--asof", "2027-01-28", "--daily", "60", ...more]); return o.slice(o.indexOf("=== BAZI DAY BY DAY")); };
+    for (const line of list("--gloss").split("\n")) { let m; HZ.lastIndex = 0;
+      while ((m = HZ.exec(line))) { n++; const run = m[0], before = line.slice(0, m.index), after = line.slice(m.index + run.length), en = X.glossOf(run);
+        const trine = run.length === 3 && after.startsWith(" " + [...run].map((b) => X.glossOf(b)).join("-") + " \u2192");
+        if (!((en && after.startsWith(" " + en)) || (LABEL[run] && LABEL[run].test(before)) || (MARKS[run] && MARKS[run].test(after)) || trine)) bad.push(`${run} in: ${line.slice(0, 90)}`); } }
+    ok(`(c) --daily 60 --gloss: all ${n} Chinese terms glossed`, n > 300 && !bad.length, bad.slice(0, 6));
+    ok("(c) --daily without --gloss: the pillars and the three-harmony stand bare", /^    month 辛丑: /m.test(list()) && /三合 寅午戌 \u2192 fire/.test(list()));
+  }
+  /* synastry has no flag: English stands beside every Chinese term, always (the bureau and the natal marks used to be bare) */
+  {
+    const bad = []; let n = 0, marks = 0;
+    for (const [b, a] of [["1966-01-20 23:08 +8 +8 31.1 121.4 male", "1984-06-05 09:20 +1 +1 48.1 11.5 female"], ["1975-10-02 03:30 -5 -5 40 -75 female", "1991-04-18 12:00 +0 +0 51 0 male"], ["2001-07-21 - +2 +1 45 9 male", "1958-12-09 17:45 +9 +9 35 139 female"]]) {
+      const o = execFileSync("node", ["synastry.js", ...b.split(" "), "--name", "B", "--self", a, "--only", "bazi,zwds"], { cwd: __dirname, encoding: "utf8" });
+      marks += (o.match(/natal (prosperity|authority|recognition|obstruction) [禄权科忌]/g) || []).length;
+      for (const line of o.split("\n")) { let m; HZ.lastIndex = 0;
+        while ((m = HZ.exec(line))) { n++; const before = line.slice(0, m.index), after = line.slice(m.index + m[0].length);
+          if (!(/^ \u2014 [A-Z]/.test(after) || (/[A-Za-z0-9)] $/.test(before) && !/(natal|is) $/.test(before)))) bad.push(`${m[0]} in: ${line.slice(0, 90)}`); } } }
+    ok(`(c) synastry: all ${n} Chinese terms carry their English, ${marks} natal marks among them`, n > 100 && marks > 0 && !bad.length, bad.slice(0, 6));
+  }
   ok("(c) leap month reads as a leap month", cli(["1990-07-01", "05:20", "+8", "+8", "31.23", "121.47", "male", "--gloss", "--only", "bazi", "--std-time"]).includes("(lunar 1990, leap month 5, day 9)"));
 }
 

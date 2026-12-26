@@ -44,6 +44,7 @@ site runs and there is nothing to install:
 | Jyotish: Shadbala (six-fold strength, all six components, lords, planetary war) | yes | yes (`--full` for sub-parts, `--sb` for convention switches) |
 | As-of date for every "today" layer | date field by the Calculate button | `--asof DATE` |
 | EN glosses for hanzi (one shared dictionary in `extras.js`; every term in the BaZi and ZWDS views) | toggle, on by default | `--gloss` (off by default) |
+| English for the Sanskrit terms of the Jyotish section | no | `--gloss` (off by default) |
 | Synastry | Synastry tab | `synastry.js` |
 | Blind chart-matching test | Blind test tab | `blind.js` |
 | Partnership screen | — | `tree.js` |
@@ -65,7 +66,9 @@ node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
 `--gloss` prints an English gloss after every Chinese term in the BaZi and ZWDS
 sections (`戊辰 Wu-Dragon`, `正财 Direct Wealth`, `贪狼 Tan Lang (平 neutral) ·禄 Lu`,
 `◀身 Body`), and after every Sanskrit term in the Jyotish section (`Mesha ‹Aries›`,
-`kendra ‹angular house›`). Without it the output is as before.
+`kendra ‹angular house›`). `--daily` follows the same rule. The Western and
+timing sections are the same with it and without it, and without it Chinese and
+Sanskrit terms stand alone.
 
 `--only` gates what prints, never what is computed. Full flag notes are in
 the `chart.js` header. `extras.js` and `synastry.js` are loaded by both the
@@ -268,9 +271,10 @@ Nov 7, 2026); `--guiren a` gives the other school. `python3 dlr.py --selftest`
 replays the Oct 18, 2026 inaugural board under scheme a and checks the default
 table against three later casts and the date line against two (21 checks). Its
 day pillars agree with lunar-javascript.
-`python3 tests-dlr.py` runs the audit suite (exhaustive 8640-board sweep
-against an independent reimplementation, hand-derived boards, argument
-handling, the date line).
+`python3 tests-dlr.py` runs the audit suite (150 checks: exhaustive 8640-board
+sweep against an independent reimplementation, hand-derived boards, argument
+handling, the date line, and the answer key in `golden/dlr.json`). The month
+general changes at its solar term to within about a minute.
 
 Type the offset in force at the place of the cast. Beside the date line it also
 tells the date: in Samoa, Tonga, Kiritimati, the Chatham Islands, eastern

@@ -84,6 +84,7 @@ here and penumbral in Swiss Ephemeris; tables may differ on those. megacal print
 
 **B11. chart.js prints 29 February in years that have none.** Low, not the board's and already on main; not changed,
 because it changes what charts print. The board says 1 March, and both turn the age on the same day.
+*Fixed since*, on 26 December 2026 (TORTURE-WEST.md, W1): chart.js prints 1 March in common years.
 `node chart.js 1944-02-29 13:30 +2 +1 51.5 -0.12 male --asof 2026-06-01 --only timing | grep "02-29"`
 
 ## 2. Questions for the owner (choices, not bugs)
@@ -92,7 +93,7 @@ because it changes what charts print. The board says 1 March, and both turn the 
   decades start) moves to a new palace every lunar new year. The board counts those moves toward clusters, though other
   once-a-year turnovers are left out. Leave them out too?
 - **Q2. 29 February birthdays.** The profection year turns on 1 March in common years. Some use 28 February. Keep
-  1 March? And should chart.js print 1 March as well (B11)?
+  1 March? (chart.js now prints 1 March as well, see B11, so the two will move together if you change it.)
 - **Q3. "Pass 3 of 3" near the birth.** Passes are counted within the whole loop, so for a span at the birth the
   earlier passes can lie before the birth, and the birth itself counts as one for a planet on its own place. Count only
   passes after the birth?

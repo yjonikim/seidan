@@ -39,9 +39,9 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | board.js | The technique board: twelve timing techniques side by side over a span of years, facts only (periods, lords, handover dates, exact hits), then every handover in one list and the stretches where several techniques turn together | "the technique board" or "board" |
 | dlr.py | Da Liu Ren board caster, pure Python, standalone | "the DLR caster" |
 | **Tests and checks** | | |
-| run-tests.js | The original quick known-answer suite (91 checks); `--full` also runs the board suites | "the quick tests" |
+| run-tests.js | The original quick known-answer suite (91 checks); `--full` also runs the board suites (not the review one) | "the quick tests" |
 | tests-west.js, tests-timing.js | Western positions and timing techniques against Swiss Ephemeris numbers | "the Western tests", "the timing tests" |
-| tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; gloss coverage | "the BaZi tests", "the gloss tests" |
+| tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; English beside every Chinese term (chart.js `--gloss`, `--fly` and `--daily` included, and synastry) and no change by `--gloss` in the Western and timing sections | "the BaZi tests", "the gloss tests" |
 | tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
 | tests-torture-jyotish.js | What the second Jyotish stress test left behind: seven findings, all fixed | "the Jyotish torture tests" |
 | tests-site.js | Runs the real site code without a browser and compares it with chart.js | "the site tests" |
@@ -55,7 +55,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-board.js | The technique board against a Swiss Ephemeris reference, against what chart.js and megacal already print, its always-true rules (no gaps, handovers = the rows' boundaries), its command line, and 120 random charts | "the board tests" |
 | tests-board-page.js | The board page's own code against the engine: every period and event on a strip at the right place with the engine's words, and what the page files load and store. No browser | "the board page tests" |
 | tests-board-review.js | The checks the board's independent reviewer wrote: eight findings, all fixed, and two things to keep | "the board review tests" |
-| tests-dlr.py | DLR audit, every board under both schools | "the DLR tests" |
+| tests-dlr.py | DLR audit, every board under both schools, and the DLR answer key (golden/dlr.json: 720 boards and the instants they turn on, made by golden/tools/make_dlr.py) | "the DLR tests" |
 | tests-golden.js, golden/ | The answer key: about fifty invented charts, all four systems, with right answers worked out by outside programs, and the one command that checks seidan against them (golden/README.md explains it) | "the golden tests", "the answer key" |
 | review/ | The independent fresh-eyes harness (Python + pyswisseph), elect_page_review2.js, the strike calendar page in a real browser, board_ref.py, which prints the board's Swiss Ephemeris reference, board_ref2.py and board_cn_ref.py, the board reviewer's own references (board_ref2_dump.js feeds them), and board_page_check.py, the board page in a real browser; not part of the normal test run | "the review harness" |
 | **Records** | | |
@@ -64,10 +64,11 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
-| REVIEW-BOARD.md | Independent review of the technique board: what was wrong (B1 to B9, fixed), what was left (B10, B11), and the questions still open for the owner | "the board review" |
+| REVIEW-BOARD.md | Independent review of the technique board: what was wrong (B1 to B9, fixed), what was left (B10; B11 has since been fixed as W1 of TORTURE-WEST.md), and the questions still open for the owner | "the board review" |
 | TORTURE-WEST.md | Second round of trying to break the Western side: what was covered, W1 and W2 (fixed), four questions open for the owner | "the Western torture test" |
 | TORTURE-CHINESE.md | Second round of trying to break the Chinese side: what was run, what was wrong (C1 to C4, fixed), school questions for the owner | "the Chinese torture test" |
 | TORTURE-JYOTISH.md | Second Jyotish stress test: what was covered, what was found (J1 to J7, fixed), and the questions of school still open for the owner | "the Jyotish torture report" |
+| STITCH-2026-12-26.md | What the branch of 26 December 2026 puts together (board, `--daily`, three stress tests), what changes in print, and one numbered list of every question still open for the owner | "the stitch note" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -82,7 +83,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The website looks wrong but the command line is right: app.js (or index.html for layout). If an engine change does not show on the site, check the `?v=` number on its script tag in index.html.
 - A planet, house, aspect, lot or dignity is off: core-west.js.
 - A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js. A whole day off, near the date line: `dateLineDays` in core-chinese.js.
-- The day-by-day BaZi list (`--daily`) is off: `baziDays` in core-chinese.js; the relation wording comes from synastry.js. Command line only so far, not on the site. Each row is the pillars a birth at the birthplace would have at noon of that date on the chart clock, made by the same `pillars()` as the natal chart (so beside the date line too). The "Pillars for DATE" line reads month and year at Beijing's noon instead (`pillarsOn`), so on the day a solar term falls the two can differ.
+- The day-by-day BaZi list (`--daily`) is off: `baziDays` in core-chinese.js; the relation wording comes from synastry.js; the printing (and its English under `--gloss`) is in chart.js. Command line only so far, not on the site. Each row is the pillars a birth at the birthplace would have at noon of that date on the chart clock, made by the same `pillars()` as the natal chart (so beside the date line too). The "Pillars for DATE" line goes by whole days of the Chinese calendar instead (`pillarsOn`: the Beijing date on which a solar term falls already has the new month, and at 立春 the new year, whatever the hour), so on the day of a term the two can differ, at Shanghai too (2028-02-04). Which it should be is the owner's question (STITCH-2026-12-26.md).
 - A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
 - A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
 - A Sanskrit term has no English under `--gloss`: `EN` and `glossTerms` in core-jyotish.js.
@@ -129,7 +130,7 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 
 - DATE `YYYY-MM-DD` (1583-2999); TIME `HH:MM` (chart.js requires a time); offsets in hours, decimal or `+5:30`, -12..+14. CLOCK_OFF includes DST; STD_OFF does not (same number when no DST). LAT strictly between -90 and 90; LON -180..180, east positive.
 - `--only west,bazi,zwds,jyotish,timing` (aliases western, vedic): prints only those sections. Use it to keep output small; a full chart is long. `--fly` adds zwds; `--transit`, `--return`, `--mansion`, `--daily` always print.
-- Other flags: `--asof DATE`, `--transit DATE`, `--return YEAR`, `--fly [DATE]`, `--full`, `--gloss`, `--std-time`, `--mansion N [--days D] [--tz OFFSET]`, `--daily [N]` (BaZi day by day from the --asof date, default 14 days; always prints), `--firdaria equal|proportional`, `--firdaria-nodes middle|end`, `--av jhora|alt`, `--sb double,raman-values,modern-mean,declination,raman-war,degree-moola,equal-hora`, `--karakas 7|8`. Unknown or repeated flags are a one-line error, exit 1.
+- Other flags: `--asof DATE`, `--transit DATE`, `--return YEAR`, `--fly [DATE]`, `--full`, `--gloss` (English beside every Chinese term of the BaZi, ZWDS and `--daily` output, and in ‹ › after every Sanskrit term of the Jyotish section; the Western and timing sections never change), `--std-time`, `--mansion N [--days D] [--tz OFFSET]`, `--daily [N]` (BaZi day by day from the --asof date, default 14 days; always prints), `--firdaria equal|proportional`, `--firdaria-nodes middle|end`, `--av jhora|alt`, `--sb double,raman-values,modern-mean,declination,raman-war,degree-moola,equal-hora`, `--karakas 7|8`. Unknown or repeated flags are a one-line error, exit 1.
 - `node synastry.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--self "..."] [--selfname N] [--only ...]`
 - `node tree.js DATE TIME|- CLOCK STD LAT LON GENDER --name NAME [--line] [--self "..."]`
 - `node blind.js odds N | score "REVEAL" "A=..,B=.." [--commit HASH] | verify "REVEAL" HASH | pack roster.json [--out DIR]`
@@ -141,7 +142,7 @@ node chart.js 2000-01-01 12:00 +0 +0 51.5 0 female --only west     # fake data
 
 ### Tests
 
-All pass as of 2026-12-25. Each suite exits nonzero on failure. Full set takes about 6 minutes.
+All pass as of 2026-12-26. Each suite exits nonzero on failure. Full set takes about 6 minutes.
 
 ```
 node run-tests.js            # 91, ~1 s (--full also runs tests-board.js and tests-board-page.js)
@@ -149,20 +150,21 @@ node tests-west.js           # 3183, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
+node tests-torture-jyotish.js  # 13, ~10 s (the checks left by the second Jyotish stress test)
 node tests-cli.js            # 149, ~26 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
-node tests-synastry-tree.js  # 119, ~2 s
+node tests-synastry-tree.js  # 126, ~2 s
 node tests-timing.js         # 6540, ~50 s
-node tests-gloss.js          # 129, ~55 s
+node tests-gloss.js          # 132, ~60 s
 node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
 node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and the page in use; run it when either, elect.html or core-elect.js changes)
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
-node tests-board.js          # 168, ~2 min (--quick leaves out the 120 random charts: 165, ~30 s; --fuzz N [--seed S]; prints its largest gaps from Swiss Ephemeris)
+node tests-board.js          # 170, ~2 min (--quick leaves out the 120 random charts: 167, ~30 s; --fuzz N [--seed S]; prints its largest gaps from Swiss Ephemeris)
 node tests-board-page.js     # 82, ~12 s (board-app.js against core-board.js; run it when either or board.html changes)
 node tests-board-review.js   # 13, ~30 s (the reviewer's checks; run it with tests-board.js)
-node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
+node tests-golden.js         # 66861, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 150 checks (part 7 reads golden/dlr.json, made by golden/tools/make_dlr.py)
 ```
@@ -204,8 +206,14 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - BaZi keeps the day at 23:00 while ZWDS rolls it, so 23:xx births show dates one day apart. Documented, not a bug.
 - True solar time takes its date from the longitude, except beside the date line (Samoa, Tonga, Kiritimati, the Chathams, eastern Chukotka, the western Aleutians), where it takes the date the birth clock keeps. The test is an offset more than 20 hours from longitude / 15, in the clock offset and the standard offset alike: real date-line places are 20.5 to 26 hours off (Attu in summer time is the closest), all others about 4 at most. An offset in between belongs to some other zone (a birth typed in New York time for Seoul, a standard offset left at the +9 the site's form opened with until 2026-12-22) and leaves the date to the longitude. So do not date by the standard offset alone; callers of `trueSolarLocal` / `chineseTime` pass both offsets.
 - dlr.py has its own copy of that 20-hour rule (`date_line_days`, the twin of `dateLineDays`: change both or neither). It has only the one offset, which therefore has to be the one in force at the place. In a clock more than 20 hours away any place is read as a date-line place (Los Angeles typed in New Zealand summer time lands a day late; the JS side is saved by its standard offset); in a nearer clock a date-line place is dated by longitude (Samoa typed in UT, a day early, on the JS side too). At solar 23:00 dlr.py keeps the day, as BaZi does; `--day-boundary zishi` rolls it, as ZWDS does.
-- Inside the polar circles, on days without a sunrise or a sunset, there is no planetary hour: "unavailable", and Shadbala leaves Vara, Hora and Tribhaga at zero. A sunrise or sunset is looked for up to two days away.
+- dlr.py finds the month general (月将) and 立春 from a finer Sun beside those instants: right to about a minute, two after 2100. (Until 2026-12-26 a cast up to 13 minutes from the change could get the wrong board.)
+- Inside the polar circles, on days without a sunrise or a sunset, there is no planetary hour: "unavailable", and Shadbala leaves Vara, Hora and Tribhaga at zero; the panchanga line then names no sunrise-based weekday either. A sunrise or sunset is looked for up to two days away.
 - Luck-pillar start uses lunar-javascript's default day-count rule (up to ~13 days from minute-exact). Settled by the owner on 2026-12-20: keep that rule. chart.js prints the minute-exact start on a line under the luck pillars whenever the two differ.
+- Born on 29 February: the profection age turns on 1 March in common years, in chart.js, on the site and on the board.
+- Solar returns are found over the whole range of years; beyond about five centuries the search widens by itself (`solarReturnMoment` in extras.js, which the board uses too).
+- The prenatal syzygy is 33 to 47 seconds late and its place about 22″ too far on, and a birth in those seconds after an exact New or Full Moon gets the lunation before it. The Rx mark turns on and off 30 minutes before the exact station. Both wait for the owner (TORTURE-WEST.md W3, W4).
+- Synastry and tree with no birth time take noon: the Moon matching gives a range when Vashya turns that day, and Mangal dosha says "clear from Moon, lagna unknown"; but on a day when the month or year pillar changes, the pillar of noon is printed without a warning (TORTURE-CHINESE.md C5, waiting for the owner).
+- Vimshottari lasts 120 years from the start of its first period, up to 20 years before the birth. After that chart.js and the site say when the round ended and mark no period.
 - Inside the polar circles Placidus is undefined; Porphyry cusps print instead (CLI, site, synastry, tree). megacal's `circ` layer is unavailable there.
 - `--std-time` turns off true solar time for the BaZi/ZWDS hour; near hour boundaries this changes the hour pillar.
 - index.html requests a web font from fonts.googleapis.com; chart data never leaves the browser.

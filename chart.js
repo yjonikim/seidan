@@ -47,7 +47,7 @@
    with the day's pillar against that day's month and year pillars, the luck pillar in effect and the
    four natal pillars (combinations, clashes, harms, punishments, a completed three-harmony), plus
    month-breaker / year-breaker days, the day master's Heavenly Noble and 祿 branches and the natal
-   void branches. Relations only, no score. Dates are the birthplace's on the chart clock (true solar, or
+   void branches. Relations only, no score; --gloss puts English beside each pillar here too. Dates are the birthplace's on the chart clock (true solar, or
    standard with --std-time) and each row is read at its noon. Always prints when given.
    --return YEAR — solar return for that year, cast for the birthplace; always
    prints when given. extras.js (shared with the site) supplies zodiacal
@@ -252,8 +252,8 @@ if (dailyN) {
     const f = `Month ${gl(r.month)} \u00B7 Year ${gl(r.year)}${r.luck ? ` \u00B7 Luck ${gl(r.luck)}` : ""}`;
     if (f !== frame) { console.log(f); frame = f; }
     console.log(`${r.ymd} ${r.weekday}  ${gl(r.day)} \u00B7 ${gl(r.god)}`);
-    for (const x of r.rel) console.log(`    ${x.against} ${x.gz}: ${x.hits.join("; ")}`);
-    for (const t of r.trines) console.log(`    full three-harmony \u4E09\u5408 ${t.branches} \u2192 ${t.element} (${t.from.map(b => `${gl(b.branch)} at ${b.at.join(", ")}`).join("; ")})`);
+    for (const x of r.rel) console.log(`    ${x.against} ${gl(x.gz)}: ${x.hits.join("; ")}`);
+    for (const t of r.trines) console.log(`    full three-harmony \u4E09\u5408 ${gloss ? `${t.branches} ${[...t.branches].map(b => X.glossOf(b)).join("-")}` : t.branches} \u2192 ${t.element} (${t.from.map(b => `${gl(b.branch)} at ${b.at.join(", ")}`).join("; ")})`);
     if (r.marks.length) console.log(`    marks: ${r.marks.map(m => MARK[m]).join("; ")}`);
     if (!r.rel.length && !r.trines.length && !r.marks.length) console.log("    quiet: no relation with any of those pillars");
   }

@@ -245,8 +245,8 @@ const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
    o: { ct, utMs, gender, fromYmd ("YYYY-MM-DD"), days (count), place: { lat, lon, clockoff, stdoff, useSolar } (the birth's, as for chineseTime) }
    A date here is a date on the chart's own clock, at the birthplace. Its three pillars are the ones a birth there at noon on
    that clock would have, from the same pillars() as the natal chart: the day by the clock's date (beside the date line too,
-   and kept until midnight), the month and year by the instant against 節. (pillarsOn, the "Today's pillars" line, reads
-   month and year at Beijing's noon, so on the day a 節 falls the two can differ.)
+   and kept until midnight), the month and year by the instant against 節. (pillarsOn, the "Today's pillars" line, goes by
+   whole days: the Beijing date on which a 節 falls has the new month from its start, so on that day the two can differ.)
    -> { natal: [gz x4], dayMaster, xunKong,
         rows: [{ ymd, weekday, day, month, year, luck (gz or null before the first luck pillar),
                  god (ten god of the day's stem to the day master; "比肩" when it is the same stem),
