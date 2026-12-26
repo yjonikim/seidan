@@ -154,3 +154,15 @@ Protocol v1 saved 2026-12-26T20:55:42Z
 922 events, 473 of them dated to the month or day; 412 hard. Fingerprints (SHA-256) of the two files, which stay outside the repository:
 people 3b5a793bcc6dce13ec7723e3888131c7fbc89fe4206d057cfa331239310a341b
 events 19d0a635b3ff185cf81f44fd0f5e6336d87379ca4c21d364b20eb0d4d8c72ae7
+
+## Checks passed, scorers frozen (2026-12-26T23:29Z), before the held-out half is run
+
+- False alarms (decoys in the place of the real charts): the corrected test fired in 12 of 300 = 4.0%; single tests at 5% in 2 to 8%.
+- Planted signal, share of events moved to a month of the technique's top fifth, and how often the corrected test finds it on the held-out half:
+  5%: 5-25% by technique (effect about +0.06); 10%: 20-75% (+0.12); 15%: 85-100% (+0.20); 20% and more: always. So an effect of about +0.20 would
+  hardly be missed, one below +0.10 mostly would.
+- Fast against plain scoring: 9 of about 324,000 cells differ.
+- Development half: 50 people, 435 event months. Kept: prof b, fird c, return b, prog a, transit a, eclipse a, bounds a, zr a, dasha c, jtransit a, bazi c, zwds a.
+  Nothing there passes the corrected test (smallest corrected p 0.36). SHA-256 of the frozen file (picks and mixture weights):
+  813f41e90fa55c7f0e857bd2c18f3f4714e52ed1cca666382b1afdce14a8f9fe
+- "Step-free max-T" in section 6 is a slip for single-step max-T, which is what the code has done from the start.
