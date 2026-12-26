@@ -38,7 +38,8 @@ person's own months, with a 95% interval. The last column is the half used for t
 - Against other people's charts at the same ages, and against the person's own events moved round their life: nothing; smallest corrected p 0.95 and 0.93.
 - Both halves together (99 people, partly tuned), all events: nothing; smallest corrected p 0.91. The program also prints the learned mixture for
   both halves, with p 0.0001: that is the mixture recognising the people it was fitted on, not evidence.
-- Own death: still being computed; added below when done.
+- Own death: does the month of death score high within the last ten years of life (all 99 people, partly tuned scorers): nothing; smallest corrected p 0.78.
+  With one event a person this is a weak test.
 
 A few scores came out below chance (eclipses in the held-out half; BaZi for closely dated events). The test looks one way only, the protocol fixed the directions, and
 eclipses leaned the other way in the tuning half, so they are most simply read as noise among many numbers.
