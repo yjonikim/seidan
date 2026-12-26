@@ -133,3 +133,11 @@ Protocol v1 saved 2026-12-26T20:55:42Z
 - **Fields** for the quota: stage and screen (music included), sport, politics and military and business, letters, science and medicine, visual arts.
 - **Biography** used for events: the person's Wikipedia articles, English and that of the country. The events are drawn up by readers (AI agents) who are given only the articles.
 - **Learned mixture**: fitted by contrast between real charts and decoys (a ridge-regularised discriminant), so that it cannot learn age.
+
+## Amendment 2 (2026-12-26T21:21Z); seen so far: counts of candidates with a settled clock (1084). No events, no charts
+
+- **Order.** Women are few in this source and would be shut out by the country quotas, so the women's list is worked through first (35, at most 18 from stage and screen), then the men's (65), each in the
+  hash order, under the same overall quotas. It goes in waves: a wave is everyone the rule would take if all qualified; those with too few events are replaced by the next in order.
+- **Material.** Beside the articles the readers get the dated family facts of Wikidata (marriages, children's births, deaths of parents, spouses and children). Every event must
+  carry a word-for-word quotation, which a program looks up in the material; an event whose quotation or year is not there is thrown out.
+- About ten people are read twice, independently, to measure how far two readers agree.
