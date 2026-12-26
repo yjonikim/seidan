@@ -291,6 +291,7 @@ def west(c, jd, notes):
     by, bm, bd = map(int, c["date"].split("-"))
     years = ay - by - ((am, ad) < (bm, bd))
     ps = (sign(asc) + years) % 12
+    turns = lambda y: ymd(swe.julday(y, bm, bd, 0.0))            # the day the age changes; 29 February gives 1 March in a common year
     rd = c["asof"] >= c["date"]
     assert rd and age > 0, "as-of date before the birth"
     ret, ret_stretch, ret_chart, ret_unsure = solar_return(c, jd, now["Sun"], asc, ay)
@@ -343,6 +344,6 @@ def west(c, jd, notes):
         "firdaria": {"proportional": firdaria(age, day, "proportional", "middle"), "equal": firdaria(age, day, "equal", "middle"),
                      "nodes at the end": firdaria(age, day, "proportional", "end")},
         "profection": [years, ps, ruler(ps)], "releasing": rel,
-        "profections": [[years + k, by + years + k, (years + k) % 12 + 1, (ps + k) % 12, ruler((ps + k) % 12)] for k in range(6)],
+        "profections": [[years + k, turns(by + years + k), (years + k) % 12 + 1, (ps + k) % 12, ruler((ps + k) % 12)] for k in range(6)],
         "return": ret, "returnStretch": ret_stretch, "returnChart": ret_chart, "returnUnsure": ret_unsure,
     }

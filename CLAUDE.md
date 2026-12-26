@@ -56,6 +56,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-FRESH-EYES.md | Independent accuracy check; its three questions for the owner have since been settled (see the note at its top) | "the fresh-eyes review" |
 | REVIEW-ELECT.md | Independent review of the strike calendar: what was wrong (F1 to F7, fixed), and the questions of doctrine still open for the owner | "the election review" |
 | REVIEW-ELECT-2.md | Second independent review, of the page and of those fixes: R1 to R10 (fixed), and two questions still open for the owner | "the second election review" |
+| TORTURE-WEST.md | Second round of trying to break the Western side: what was covered, W1 and W2 (fixed), four questions open for the owner | "the Western torture test" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -111,13 +112,13 @@ All pass as of 2026-12-24. Each suite exits nonzero on failure. Full set takes a
 
 ```
 node run-tests.js            # 87, ~1 s
-node tests-west.js           # 3179, ~3 s
+node tests-west.js           # 3183, ~3 s
 node tests-bazi-zwds.js      # 557, ~30 s
 node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-cli.js            # 91, ~8 s (--fuzz N [--seed S] for more)
 node tests-site.js           # 705, ~8 s
-node tests-synastry-tree.js  # 117, ~2 s
+node tests-synastry-tree.js  # 119, ~2 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 129, ~55 s
 node tests-elect.js          # 5259, ~25 s (ends with a table of how far each kind of instant is from Swiss Ephemeris)
@@ -125,7 +126,7 @@ node tests-elect-page.js     # 167, ~17 s (elect-app.js against elect.js, and th
 node tests-elect-review.js   # 14, ~6 s (the reviewer's checks; run it with tests-elect.js)
 node tests-elect-review2.js  # 8, ~2 s (the second reviewer's checks; run it with tests-elect-page.js)
 node tests-elect-wide.js     # 61199, ~8 s (tables per year and per strip; after a deliberate rule change see elect-wide/README.md)
-node tests-golden.js         # 64563, ~10 s: all four systems against the answer key in golden/
+node tests-golden.js         # 65579, ~10 s: all four systems against the answer key in golden/
 node synastry.js --selftest; node tree.js --selftest; node blind.js --selftest; node megacal.js --selftest; node elect.js --selftest
 python3 dlr.py --selftest; python3 tests-dlr.py   # 146 checks
 ```

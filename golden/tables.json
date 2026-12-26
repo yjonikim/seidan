@@ -1,6 +1,6 @@
 {
 "label": "independent",
-"made": "2026-12-24",
+"made": "2026-12-26",
 "tool": "pyswisseph 2.10.3.2 (Swiss Ephemeris 2.10.03), JPL-based data files sepl/semo_12 and _18 (as shipped in flatlib 0.2.3)",
 "tool2": "flatlib 0.2.3 (dignity tables), fortel-ziweidoushu 1.3.4 (boards; the lunar dates are from the Swiss Ephemeris)",
 "sources": {"dignities": "flatlib 0.2.3 dignity tables", "boards": "fortel-ziweidoushu; 科 of 戊 庚 壬 years by the published 通行 table", "limits": "jyotishganit 0.1.7 (dasha years, Vimsopaka weights, strength required); the rest as seidan states them: orbs, solar phases, combustion, Valens' years, firdaria", "names": "flatlib (signs), jyotishganit 0.1.7 (nakshatra, tithi, karana, yoga), the usual Sanskrit names (rasi, vara), en.wikipedia.org/wiki/Lunar_station (mansion)", "panchanga": "the written rule", "stems": "the written rule", "branches": "the written rule", "stars": "the written rule"},

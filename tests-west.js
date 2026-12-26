@@ -264,6 +264,17 @@ for (const [n, from, days, exp] of REF.mansions) {
   ok(/^Solar return 2028: 2027-12-31 \d\d:\d\d UT/.test(sr(["2000-01-01", "00:00", "+5", "+5", "43.24", "76.89", "--return", "2028"])), "born 1 Jan local (31 Dec UT): --return 2028 gives the 2028 birthday's return");
   ok(/^Solar return 2028: 2028-12-31 \d\d:\d\d UT/.test(sr(["1999-12-31", "22:00", "-5", "-5", "40.7", "-74", "--return", "2028"])), "born 31 Dec local (1 Jan UT): --return 2028 gives the 2028 birthday's return");
 }
+{ /* TORTURE-WEST.md W1: born on 29 February, the age turns on 1 March in a common year; no date that does not exist is printed */
+  const t = X.profections({ asc: 100, birth: "1992-02-29", asof: new Date("2023-02-28T12:00:00Z") });
+  ok(/age 30 \(from 2022-03-01\).*◀/.test(t[1]) && /from 2023-03-01/.test(t[2]) && /from 2024-02-29/.test(t[3]), "29 February: years of life begin 2022-03-01, 2023-03-01, 2024-02-29: " + t.slice(1, 4).join(" | "));
+}
+{ /* TORTURE-WEST.md W2: a return five centuries or more away has drifted past the usual eight-day search; it used to print "not found".
+     Swiss Ephemeris 2.10.03 (Moshier), with astronomy-engine's Delta-T. */
+  for (const [date, year, exp] of [["2339-06-30", 2892, "2892-06-26T23:42:07Z"], ["1583-05-13", 2896, "2896-05-09T23:47:40Z"], ["2996-08-01", 1583, "1583-08-03T01:31:14Z"]]) {
+    const l = cli([date, "00:00", "+14", "+14", "0", "-160", "male", "--only", "west", "--return", String(year)]).split("\n").find(x => x.startsWith("Solar return")), m = l.match(/(\d{4}-\d\d-\d\d) (\d\d:\d\d) UT/);
+    ok(m && Math.abs(Date.parse(`${m[1]}T${m[2]}:00Z`) - Date.parse(exp)) <= 150e3, `far return, born ${date}: "${l}" vs ${exp}`);
+  }
+}
 { /* the fixture's Western + timing output: byte-identical to the pre-audit build (sha256 below) except for the three
      lines that moved by one unit when the angles went from the J2000 obliquity to the true obliquity of date:
      Placidus cusps 2 and 8 (20°46′ -> 20°47′) and one directed-hit orb (0.17° -> 0.18°). */

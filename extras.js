@@ -105,8 +105,10 @@ function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, 
   const unborn = age < 0, ascS = Math.floor(o.asc / 30);   /* born after the as-of date: list from birth, no current mark */
   const L = [`Annual profections (whole-sign from the Ascendant, changing at each birthday${unborn ? `; not born yet as of ${ymd(a.getTime())}, listed from birth` : ""}):`];
   if (unborn) age = 0;
+  /* born on 29 February: in a common year the age turns on 1 March (as in the count above), and that date is printed */
+  const from = (Y) => new Date(Date.UTC(Y, m - 1, d)).toISOString().slice(0, 10);
   for (let k = 0; k < (o.years || 6); k++) { const ag = age + k, s = (ascS + (ag % 12)) % 12;
-    L.push(`  age ${String(ag).padStart(2)} (from ${y + ag}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}): ${ord((ag % 12) + 1)} house, ${SIGNS[s]} — lord of the year ${DOMICILE[s]}${k === 0 && !unborn ? "  ◀" : ""}`); }
+    L.push(`  age ${String(ag).padStart(2)} (from ${from(y + ag)}): ${ord((ag % 12) + 1)} house, ${SIGNS[s]} — lord of the year ${DOMICILE[s]}${k === 0 && !unborn ? "  ◀" : ""}`); }
   return L;
 }
 
@@ -121,7 +123,8 @@ function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year,
      local midnight, which picked the next year's return for a 1 January birth east of Greenwich */
   const [bm, bd] = o.birth ? o.birth.split("-").slice(1).map(Number) : [o.ut.getUTCMonth() + 1, o.ut.getUTCDate()];
   const start = new Date(Date.UTC(o.year, bm - 1, bd) - 3 * DAY);
-  const hit = A.SearchSunLongitude(natalSun, start, 8);
+  /* over five centuries or more the return drifts up to three days from the birthday: look wider when it is not there */
+  const hit = A.SearchSunLongitude(natalSun, start, 8) || A.SearchSunLongitude(natalSun, new Date(start.getTime() - 3 * DAY), 14);
   if (!hit) return [`Solar return ${o.year}: not found`];
   const t = hit.date, gast = A.SiderealTime(t), ramc = n360((gast + o.lon / 15) * 15), EPS = obliquity(A, t);
   const mc = n360(Math.atan2(Math.sin(ramc * D2R), Math.cos(ramc * D2R) * Math.cos(EPS)) * R2D);
