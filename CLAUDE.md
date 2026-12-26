@@ -43,6 +43,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-west.js, tests-timing.js | Western positions and timing techniques against Swiss Ephemeris numbers | "the Western tests", "the timing tests" |
 | tests-bazi-zwds.js, tests-gloss.js | BaZi and ZWDS against an independent reference; gloss coverage | "the BaZi tests", "the gloss tests" |
 | tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
+| tests-torture-jyotish.js | What the second Jyotish stress test left behind: seven findings, all fixed | "the Jyotish torture tests" |
 | tests-site.js | Runs the real site code without a browser and compares it with chart.js | "the site tests" |
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
@@ -66,6 +67,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | REVIEW-BOARD.md | Independent review of the technique board: what was wrong (B1 to B9, fixed), what was left (B10, B11), and the questions still open for the owner | "the board review" |
 | TORTURE-WEST.md | Second round of trying to break the Western side: what was covered, W1 and W2 (fixed), four questions open for the owner | "the Western torture test" |
 | TORTURE-CHINESE.md | Second round of trying to break the Chinese side: what was run, what was wrong (C1 to C4, fixed), school questions for the owner | "the Chinese torture test" |
+| TORTURE-JYOTISH.md | Second Jyotish stress test: what was covered, what was found (J1 to J7, fixed), and the questions of school still open for the owner | "the Jyotish torture report" |
 | SITE-WORKOUT.md | Real-browser test of the site, with visual nits | "the site workout" |
 | fixtures-pyjhora.json, fixtures-shadbala.json, fixtures-elect-swiss.json, fixtures-elect-swiss-wide.json, fixtures-board-swiss.json | Stored reference answers the tests compare against | "the fixtures" |
 | **Borrowed libraries (one copy each, for the site and the command line)** | | |
@@ -83,6 +85,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 - The day-by-day BaZi list (`--daily`) is off: `baziDays` in core-chinese.js; the relation wording comes from synastry.js. Command line only so far, not on the site. Each row is the pillars a birth at the birthplace would have at noon of that date on the chart clock, made by the same `pillars()` as the natal chart (so beside the date line too). The "Pillars for DATE" line reads month and year at Beijing's noon instead (`pillarsOn`), so on the day a solar term falls the two can differ.
 - A ZWDS star or palace is off: core-chinese.js (iztro does the placements).
 - A Chinese term has no English, or the wrong English: the `GLOSS` dictionary in extras.js.
+- A Sanskrit term has no English under `--gloss`: `EN` and `glossTerms` in core-jyotish.js.
 - Firdaria, zodiacal releasing, profections, solar return, fixed stars, lunar mansions: extras.js.
 - The planetary hour, or Shadbala's lord of the hour, is off near the poles: `nextSunCrossing` in extras.js, which core-west.js and shadbala.js both call.
 - A Jyotish position, nakshatra, varga (D1-D30), dasha or yoga is off: core-jyotish.js. D16-D60, Vimsopaka, ashtakavarga, chara karakas: extras.js. Shadbala: shadbala.js.

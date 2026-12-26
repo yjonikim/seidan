@@ -52,7 +52,7 @@ function parse(o) {
     q = line.match(/Lords: year \w+ · month \w+ · weekday (\S+) · hora (\S+) · third of the \w+ (\S+);/);
     if (q) { r.lords = [q[1], q[2], q[3]]; continue; }
     q = line.match(/^Panchanga: (.*?)  \[/); if (q) { r.panch = q[1]; continue; }
-    q = line.match(/^Sadhe Sati .*, (\d+)th from natal Moon/); if (q) { r.sadhe = +q[1]; continue; }
+    q = line.match(/^Sadhe Sati .*, (\d+)(?:st|nd|rd|th) from natal Moon/); if (q) { r.sadhe = +q[1]; continue; }
     q = line.match(/balance at birth: (\w+) ([\d.]+)y/); if (q) { r.bal = [q[1], +q[2]]; continue; }
     if (/^(Ke|Ve|Su|Mo|Ma|Ra|Ju|Sa|Me)@\d{4}\.\d\d/.test(line)) { r.mds = line.trim().split(/\s+/).map(x => x.replace("◀", "")); continue; }
     if (/^  (Ke|Ve|Su|Mo|Ma|Ra|Ju|Sa|Me)\/\w\w@/.test(line)) { r.ads.push(...line.trim().split(/\s+/).map(x => x.replace("◀", ""))); continue; }

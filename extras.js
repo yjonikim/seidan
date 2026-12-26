@@ -544,16 +544,17 @@ function charaKarakaOrder(grahas, scheme) {   /* -> [{ body, deg }] highest firs
   return grahas.filter(g => seven.includes(g.body) || (scheme === 8 && g.body === "Rahu"))
     .map(g => ({ body: g.body, deg: g.body === "Rahu" ? 30 - (g.lon % 30) : g.lon % 30 })).sort((a, b) => b.deg - a.deg);
 }
+const inSign = (d) => d < 30 && d >= 29.995 ? "29.99" : d.toFixed(2);   /* two decimals, but a planet still inside its sign never prints 30.00 */
 function charaKarakas(grahas, scheme) {     /* grahas: [{ body, lon (sidereal) }]; scheme 7 (default) or 8 */
   const K = ["Atmakaraka (self)", "Amatyakaraka (career)", "Bhratrikaraka (siblings)", "Matrikaraka (mother)", "Putrakaraka (children)", "Gnatikaraka (rivals)", "Darakaraka (partner)"];
   if (scheme === 8) {
     const K8 = K.slice(0, 4).concat("Pitrikaraka (father)", K.slice(4));
     return ["Chara karakas (8-karaka scheme, by degree within the sign; Rahu counted as 30° minus its degree): " +
-      charaKarakaOrder(grahas, 8).map((g, i) => `${K8[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
+      charaKarakaOrder(grahas, 8).map((g, i) => `${K8[i]} ${g.body} ${inSign(g.deg)}°`).join(" · ")];
   }
   const seven = grahas.filter(g => ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"].includes(g.body))
     .map(g => ({ body: g.body, deg: g.lon % 30 })).sort((a, b) => b.deg - a.deg);
-  return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${g.deg.toFixed(2)}°`).join(" · ")];
+  return ["Chara karakas (7-karaka scheme, by degree within the sign): " + seven.map((g, i) => `${K[i]} ${g.body} ${inSign(g.deg)}°`).join(" · ")];
 }
 
 /* ---------------- higher vargas D16-D60 (traditional Parashara, BPHS ch. 6) ----------------
@@ -628,15 +629,18 @@ function nextSunCrossing(A, obs, dir, from) {
 
 /* ---------------- sunrise-based weekday (vara) ----------------
    The Vedic day runs sunrise to sunrise. Same search as shadbala.js: the last sunrise at or before the
-   birth, and the weekday of that sunrise on the birth clock. Returns 0 (Sunday) .. 6, or null where the
-   Sun does not rise. */
+   birth, and the weekday of that sunrise on the birth clock. Returns 0 (Sunday) .. 6, or null where no Vedic
+   day is running: the Sun does not rise, or the day or night the birth falls in does not end within two days
+   (the first days of the midnight sun and of the polar night). shadbala.js leaves Vara at zero in the same cases. */
 function sunriseWeekday(A, ut, lat, lon, clockoff) {
   try {
-    const rise = A.SearchRiseSet(A.Body.Sun, new A.Observer(lat, lon, 0), +1, ut, -2).date;
+    const obs = new A.Observer(lat, lon, 0), rise = A.SearchRiseSet(A.Body.Sun, obs, +1, ut, -2).date;
+    const set = nextSunCrossing(A, obs, -1, rise).date;            /* null.date throws: no weekday */
+    if (ut >= set && !nextSunCrossing(A, obs, +1, set)) return null;
     return new Date(rise.getTime() + clockoff * 3600e3).getUTCDay();
   } catch (e) { return null; }
 }
 
-const API = { degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, nextSunCrossing, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, solarReturnMoment, baziExtras, charaKarakas, ZR_YEARS };
+const API = { ord, degMin, fmtDegMin, signDegMin, fmtSignDegMin: fmt, charaKarakaOrder, vargaSign, higherVargaLines, vimsopaka, vimsopakaLine, VIMSOPAKA_W, HIGHER_VARGAS, VARGA_NAMES, nextSunCrossing, sunriseWeekday, GLOSS, glossOf, glossParts, lunarDateGloss, luckPillars, currentLuck, mcOfRamc, ramcOfMc, ascOfRamc, progressedAngles, progressedAngleRows, directedAngles, NAIBOD, FIRD_YEARS, firdariaOrder, firdariaPeriods, firdariaAt, firdariaLabel, porphyryCusps, cuspHouse, PORPHYRY_NOTE, ashtakavarga, ashtakavargaTable, baziLunar, behenian, starLongitudes, mansionLine, mansionWindows, mansionReport, manzilOf, MANZIL, zodiacalReleasing, zrLevel1, zrLevel2, profections, solarReturn, solarReturnMoment, baziExtras, charaKarakas, ZR_YEARS };
 if (IS_NODE) module.exports = API; else window.SeidanExtras = API;
 })();

@@ -64,7 +64,8 @@ node chart.js DATE TIME CLOCK_UTC_OFFSET STD_OFFSET LAT LON male|female
 
 `--gloss` prints an English gloss after every Chinese term in the BaZi and ZWDS
 sections (`戊辰 Wu-Dragon`, `正财 Direct Wealth`, `贪狼 Tan Lang (平 neutral) ·禄 Lu`,
-`◀身 Body`). Without it the output is hanzi only, as before.
+`◀身 Body`), and after every Sanskrit term in the Jyotish section (`Mesha ‹Aries›`,
+`kendra ‹angular house›`). Without it the output is as before.
 
 `--only` gates what prints, never what is computed. Full flag notes are in
 the `chart.js` header. `extras.js` and `synastry.js` are loaded by both the

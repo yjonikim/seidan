@@ -41,6 +41,7 @@ ok("Lahiri ayanamsa at J2000 within 1 arcsecond of 23.85306", Math.abs(c.sid.aya
 {
   const { charts } = require("./golden/charts.json"), bazi = require("./golden/bazi.json").charts, zwds = require("./golden/zwds.json").charts, { hours } = require("./tests-golden.js");
   for (const g of charts) {
+    if (g.skip && g.skip.bazi) continue;                 /* kept for another system: the key has no pillars for it */
     c = S.build({ name: "t", date: g.date, time: g.time, clockoff: hours(g.clock), stdoff: hours(g.std), lat: g.lat, lon: g.lon, gender: g.gender });
     ok(`${g.id}: synastry pillars are the answer key's`, c.pillars.join(" ") === bazi[g.id].pillars.join(" "));
     const l = c.zwds.rawDates.lunarDate; ok(`${g.id}: synastry lunar date is the answer key's`, JSON.stringify([l.lunarYear, l.lunarMonth, l.lunarDay, l.isLeap]) === JSON.stringify(zwds[g.id].lunar));
