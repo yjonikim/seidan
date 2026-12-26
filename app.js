@@ -75,10 +75,11 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [y, m, d] = v.split("-").map(Number); return { y, m, d }; }
     const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
   }
+  function asOfDay() { const { y, m, d } = asOfYMD(); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
   function asOfLabel() { const v = $("asofDate") ? $("asofDate").value : ""; return v ? "as of " + v : "today"; }
   /* born after the as-of moment: no "current" layer applies (same test and wording as the CLI) */
   function isUnborn(p) { return asOf().getTime() < utDate(p).getTime(); }
-  function unbornNote() { return "not born yet as of " + asOf().toISOString().slice(0, 10); }
+  function unbornNote() { return "not born yet as of " + asOfDay(); }
 
   /* ---------- shared time math ---------- */
   function utDate(p) { return window.SeidanWest.utDate(p); }   /* core-west.js */
@@ -217,9 +218,9 @@
     try {
       const E = window.SeidanExtras, dg = dignities(w), lp = lotsAndProfection(w, p.date), as = asOf();
       $("timingExtra").textContent = [
-        ...E.zodiacalReleasing({ fortune: lp.fortune, spirit: lp.spirit, ut: bd, asof: as }), "",
-        ...E.profections({ asc: w.asc, birth: p.date, asof: as }), "",
-        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: as.getUTCFullYear(), lat: p.lat, lon: p.lon, birth: p.date, asof: as }),
+        ...E.zodiacalReleasing({ fortune: lp.fortune, spirit: lp.spirit, ut: bd, asof: as, asofYmd: asOfDay() }), "",
+        ...E.profections({ asc: w.asc, birth: p.date, asof: as, asofYmd: asOfDay() }), "",
+        ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: asOfYMD().y, lat: p.lat, lon: p.lon, birth: p.date, asof: as, asofYmd: asOfDay() }),
       ].join("\n");
     } catch (err) { $("timingExtra").textContent = ""; }
   }
@@ -302,11 +303,11 @@
      core-chinese.js, shared with chart.js; this only shapes it for renderBazi and wraps the terms in gloss spans */
   function calcBazi(p) {
     const t = chineseTime(p), utMs = utDate(p).getTime();
-    const A0 = asOfYMD(), nowYmd = `${A0.y}-${String(A0.m).padStart(2, "0")}-${String(A0.d).padStart(2, "0")}`;
-    const bz = window.SeidanChinese.bazi({ ct: t, utMs, gender: p.gender, asofYmd: nowYmd, unborn: isUnborn(p) });
+    const nowYmd = asOfDay(), place = { lat: p.lat, lon: p.lon, clockoff: p.clockoff, stdoff: p.stdoff, useSolar: !!p.solartime };
+    const bz = window.SeidanChinese.bazi({ ct: t, utMs, gender: p.gender, asofYmd: nowYmd, place, unborn: isUnborn(p) });
     const ROLE = { year: "Year 年", month: "Month 月", day: "Day 日", hour: "Hour 時" };
     let extras = [];
-    try { extras = window.SeidanChinese.baziExtras({ ct: t, utMs, gender: p.gender, asof: asOf(), gl: glMark }); } catch (err) { /* optional layer */ }
+    try { extras = window.SeidanChinese.baziExtras({ ct: t, utMs, gender: p.gender, asof: asOf(), asofYmd: nowYmd, place, gl: glMark }); } catch (err) { /* optional layer */ }
     return {
       extras, xk: bz.xunKong,
       luckArr: bz.luck.pillars.map(l => ({ gz: l.gz, age: l.age, year: l.year, start: l.start, god: l.god, current: l.current })),
@@ -386,7 +387,7 @@
     }
     /* flying transformations for the as-of date (same layers and the same in-effect test as the CLI's --fly: core-chinese.js zwdsFly) */
     try {
-      const A = asOfYMD(), fly = window.SeidanChinese.zwdsFly(chart, `${A.y}-${String(A.m).padStart(2, "0")}-${String(A.d).padStart(2, "0")}`, p.date);
+      const fly = window.SeidanChinese.zwdsFly(chart, asOfDay(), p.date);
       if (!fly.ok) throw new Error(fly.error);
       const LABEL = { decadal: "Decade \u5927\u9650", yearly: "Year \u6D41\u5E74", monthly: "Month \u6D41\u6708", daily: "Day \u6D41\u65E5" };
       let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${g("\u7984")} \u00B7 ${g("\u6743")} \u00B7 ${g("\u79D1")} \u00B7 ${g("\u5FCC")}); the Life palace of each layer falls on the natal palace shown.</p>` +
@@ -476,6 +477,20 @@
     s += `<text x="160" y="160" font-size="11" text-anchor="middle" dominant-baseline="central" fill="var(--seal)">${title}</text></svg>`;
     return s;
   }
+  /* English after every Sanskrit term of the tab, from the list chart.js --gloss uses (core-jyotish.js glossLine), in the spans the
+     "EN glosses" button shows and hides. Done on the finished tab, text by text, so nothing above has to know about it. */
+  function glossJyotish() {
+    const mark = (term, en) => `\u0001${term}\u0002${term ? en : "= " + en}\u0003`, found = [];
+    for (const id of ["panchOut", "nakBody", "vargaOut", "karakaOut", "avOut", "sbOut", "yogaOut", "dashaOut", "drishtiOut", "jyMeta"]) {
+      const walk = document.createTreeWalker($(id), 4 /* text */);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentNode.closest(".gl")) found.push(n);
+    }
+    for (const n of found) {
+      const text = n.data.split("\n").map((l) => SJ.glossLine(l, mark)).join("\n");
+      if (text === n.data) continue;
+      const s = document.createElement("span"); s.innerHTML = glossHtml(text); n.parentNode.replaceChild(s, n);
+    }
+  }
   const HIGHER_VARGA_NAMES = { 16: "\u1E62o\u1E0Da\u015B\u0101m\u015Ba", 20: "Vim\u015B\u0101m\u015Ba", 24: "Chaturvim\u015B\u0101m\u015Ba", 27: "Bh\u0101m\u015Ba",
                                40: "Khaved\u0101m\u015Ba", 45: "Ak\u1E63aved\u0101m\u015Ba", 60: "\u1E62a\u1E63\u1E6Dyam\u015Ba" };
   let vargaMore = false, karaka8 = false;
@@ -502,7 +517,7 @@
         `<td>${digBits.join(" ") || "\u2014"}</td>`;
       tb.appendChild(tr);
     }
-    let vh = `<p class="bazimeta">Vargas (Parashara divisions; vargottama = same sign in D1 and D9):</p><table><thead><tr><th>Graha</th>` +
+    let vh = `<p class="bazimeta"><span class="gl">${SJ.GLOSS_KEY.join("<br>")}</span></p><p class="bazimeta">Vargas (Parashara divisions; vargottama = same sign in D1 and D9):</p><table><thead><tr><th>Graha</th>` +
       VARGA_ORDER.map(v => `<th>${v}</th>`).join("") + `</tr></thead><tbody>`;
     for (const v of j.vargas)
       vh += `<tr><td>${v.body}${v.vargottama ? ' <span class="rx">vargottama</span>' : ""}</td>` + VARGA_ORDER.map(k => `<td>${RASI3[v.signs[k]]}</td>`).join("") + `</tr>`;
@@ -561,6 +576,7 @@
       `Lahiri ayan\u0101\u1E43\u015Ba ${am}\u00B0${String(amin).padStart(2,"0")}\u2032 at birth. ` +
       `Sidereal = tropical \u2212 ayan\u0101\u1E43\u015Ba (\u00B11\u2032); whole-sign bh\u0101vas from Lagna; mean-node R\u0101hu; ` +
       `da\u015B\u0101 year = 365.25d; nodal d\u1E5B\u1E63\u1E6Di omitted (conventions vary). Charts use tropical Asc \u2212 ayan\u0101\u1E43\u015Ba, same birth moment as Western (no solar-time shift).`;
+    glossJyotish();
   }
   $("jyStyleBtn").addEventListener("click", () => {
     jyStyle = jyStyle === "north" ? "south" : "north";

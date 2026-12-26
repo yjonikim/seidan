@@ -224,6 +224,7 @@ function yogas(j, style) {
     if (g.combust) f.push("combust");
     if (g.dig === "debilitated") f.push("debilitated");
     return f.length ? ` [${f.join(", ")}]` : ""; };
+  const named = (b) => flag(G[b]).replace("[", `[${b} `);      /* where two planets are in the line, the flag says whose it is */
   const MAHA = { Mars: T.Ruchaka, Mercury: T.Bhadra, Jupiter: T.Hamsa, Venus: T.Malavya, Saturn: T.Sasa };
   for (const b in MAHA) { const g = G[b];
     if ((g.dig === "own" || g.dig === "exalted") && KENDRA.includes(g.house))
@@ -282,7 +283,7 @@ function yogas(j, style) {
     if (seen.has(key)) return;
     const s = samb(a, b);
     if (s) { seen.add(key);
-      Y.push({ name: nm, rule: `${lordName(a)} + ${lordName(b)} ${s}${flag(G[a])}${flag(G[b])}` }); } };
+      Y.push({ name: nm, rule: `${lordName(a)} + ${lordName(b)} ${s}${named(a)}${named(b)}` }); } };
   const L = (h) => J_LORD[(lagS + h - 1) % 12];
   pairYoga(L(9), L(10), T.DharmaKarma, "raja");
   for (const a of new Set(KENDRA.map(L))) for (const b of new Set(TRIKONA.map(L))) pairYoga(a, b, T.Raja, "raja");
@@ -422,8 +423,9 @@ function shadbalaInput(j, o) {
 }
 
 /* ---------------- English for the Sanskrit terms (chart.js --gloss) ----------------
-   glossLine(line): one printed line of the Jyotish section (plain spelling) with the English in ‹ › after each term,
-   the first time the term stands in that line. Rows of the strength table get it at the end, so the columns stay straight;
+   glossLine(line, mark, extra): one printed line of the Jyotish section (either spelling) with the English in ‹ › after each term,
+   the first time the term stands in that line. mark(term, english) -> text, for a caller that wants another form (the site's
+   spans); extra: more terms, { term: english } (synastry.js: the matching). Rows of the strength table get it at the end, so the columns stay straight;
    the varga and ashtakavarga tables print three-letter signs, which GLOSS_KEY explains once at the top. A term is matched
    whole and the longest one wins ("Siddhi yoga" before "yoga"). A new Sanskrit word in the printout needs an entry here:
    tests-torture-jyotish.js looks for terms without one. */
@@ -455,30 +457,43 @@ const ROW_EN = { uchcha: "exaltation", saptavargaja: "dignity in seven divisions
   Dig: "strength of direction", nathonnatha: "day or night", paksha: "phase of the Moon", tribhaga: "third of the day or night", abda: "lord of the year", masa: "lord of the month", vara: "lord of the weekday",
   hora: "lord of the hour", ayana: "north or south declination", yuddha: "planetary war", Kala: "strength of time", Cheshta: "strength of motion", Naisargika: "natural strength", Drik: "strength from aspects",
   Rupas: "total in units of 60", SAV: "all seven rows summed" };
+/* the words of the site's own sentences (app.js), in its spelling */
+const EN_SITE = { "pañchāṅga": "five limbs of the day", "vāra": "weekday", "karaṇa": "half lunar day", "Sāḍhe Sātī": "Saturn's seven and a half years", "Vimśottarī": "120-year planetary periods",
+  "mahādaśās": "great periods", "mahādaśā": "great period", "Antardaśās": "sub-periods", "daśā": "period", "Graha dṛṣṭi": "aspects of the planets", "dṛṣṭi": "aspects", "ayanāṃśa": "gap between the zodiacs", "Rāhu": "north node",
+  "bhāvas": "houses", "Ṣoḍaśāmśa": "sixteenth", "Vimśāmśa": "twentieth", "Chaturvimśāmśa": "twenty-fourth", "Bhāmśa": "twenty-seventh", "Khavedāmśa": "fortieth", "Akṣavedāmśa": "forty-fifth", "Ṣaṣṭyamśa": "sixtieth" };
 let glossTable = null;
 function glossTerms() {
   if (glossTable) return glossTable;
-  const N = NAMES.plain, t = {}, add = (names, en, tail) => names.forEach((n, i) => { t[n + (tail || "")] = en[i]; });
-  add(RASI, EN.SIGN); add(NAKS, EN.NAK); add(N.TITHI, EN.TITHI); add(N.NITYA, EN.NITYA, " yoga"); add(N.KARM, EN.KARM, " karana"); add(N.KAR_FIXED, EN.KAR_FIXED, " karana"); add(N.VARA, EN.VARA);
+  const t = Object.assign({}, EN_SITE);
+  for (const style of ["iast", "plain"]) glossNames(NAMES[style], t);
+  return (glossTable = t);
+}
+function glossNames(N, t) {
+  const add = (names, en, tail) => names.forEach((n, i) => { t[n + (tail || "")] = en[i]; });
+  add(RASI, EN.SIGN); add(NAKS, EN.NAK); add(N.TITHI, EN.TITHI); add(N.NITYA, EN.NITYA, " yoga"); for (const k of [" karana", " karaṇa"]) { add(N.KARM, EN.KARM, k); add(N.KAR_FIXED, EN.KAR_FIXED, k); t[N.KIMSTUGHNA + k] = "insect"; } add(N.VARA, EN.VARA);
   for (const k in EN.Y) t[N.Y[k]] = EN.Y[k];
   for (const [k, en] of [["Maha", "great exchange of signs"], ["Khala", "mixed exchange of signs, 3rd house"], ["Dainya", "poor exchange of signs, 6th, 8th or 12th house"]]) t[N.Y[k] + " Parivartana"] = en;
-  return (glossTable = Object.assign(t, {
-    [N.PURNIMA]: "full moon", [N.AMAVASYA]: "new moon", [N.SHUKLA]: "waxing half", [N.KRISHNA]: "waning half", [N.KIMSTUGHNA + " karana"]: "insect", [N.DHAIYYA]: "the lesser two and a half years",
+  return Object.assign(t, {
+    [N.PURNIMA]: "full moon", [N.AMAVASYA]: "new moon", [N.SHUKLA]: "waxing half", [N.KRISHNA]: "waning half", [N.DHAIYYA]: "the lesser two and a half years",
     JYOTISH: "Vedic astrology", ayanamsa: "gap between the zodiacs", Rahu: "north node", Ketu: "south node", Lagna: "Ascendant", lagna: "Ascendant", Vargas: "divisional charts", vargottama: "same sign in D1 and D9",
     "Vimsopaka bala": "strength over the divisions", Shodashavarga: "sixteen divisions", "Chara karakas": "movable significators", Ashtakavarga: "eight-point support", bindus: "points", Shadbala: "six-fold strength",
     virupas: "strength points", rupa: "unit of 60", hora: "planetary hour", Drik: "aspect strength", Tribhaga: "third of the day", Vara: "weekday", Hora: "planetary hour", Kala: "strength of time",
     Panchanga: "five limbs of the day", vara: "weekday", "Sadhe Sati": "Saturn's seven and a half years", Vimshottari: "120-year planetary periods", dasha: "period", mahadasha: "great period", Drishti: "aspects",
     Yogas: "planetary combinations", kendra: "angular house", trikona: "trinal house", dusthana: "house of trouble", upachayas: "houses of growth", parivartana: "exchange of signs", dispositor: "lord of its sign",
-    grahas: "planets", karaka: "significator", yoga: "combination", "Jagannatha Hora": "a Jyotish program" }));
+    grahas: "planets", karaka: "significator", yoga: "combination", "Jagannatha Hora": "a Jyotish program" });
 }
-let glossRe = null;
-function glossLine(line) {
+const reCache = new Map();
+function termRe(T, key) {
+  if (!reCache.has(key)) reCache.set(key, new RegExp("(?<![\\p{L}\\p{N}_.])(?:" + Object.keys(T).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{N}_])", "gu"));
+  return reCache.get(key);
+}
+function glossLine(line, mark, extra) {
+  const say = mark || ((m, en) => m ? `${m} ‹${en}›` : `   = ${en}`);
   const row = line.match(/^ {2,4}([A-Za-z]+) +-?\d+(?:\.\d+)?\*?(?: +-?\d+(?:\.\d+)?\*?){6,}/);      /* a row of figures: the English goes to the end */
-  if (row) return ROW_EN[row[1]] ? `${line}   = ${ROW_EN[row[1]]}` : line;
-  if (/^ +\S+(?: +[A-Z][a-z]{2}){7,}/.test(line)) return line.replace(/ vargottama$/, " vargottama ‹same sign in D1 and D9›");      /* a row of signs: GLOSS_KEY */
-  const T = glossTerms(), seen = new Set();
-  if (!glossRe) glossRe = new RegExp("(?<![\\w.])(?:" + Object.keys(T).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")).join("|") + ")(?!\\w)", "g");
-  return line.replace(glossRe, (m) => { if (seen.has(m)) return m; seen.add(m); return `${m} ‹${T[m]}›`; });
+  if (row) return ROW_EN[row[1]] ? line + say("", ROW_EN[row[1]]) : line;
+  if (/^ +\S+(?: +[A-Z][a-z]{2}){7,}/.test(line)) return line.replace(/ vargottama$/, " " + say("vargottama", "same sign in D1 and D9"));      /* a row of signs: GLOSS_KEY */
+  const T = extra ? Object.assign({}, glossTerms(), extra) : glossTerms(), seen = new Set();
+  return line.replace(termRe(T, extra || glossTerms), (m) => { if (seen.has(m)) return m; seen.add(m); return say(m, T[m]); });
 }
 
 /* ---------------- everything for one chart ---------------- */

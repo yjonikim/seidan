@@ -77,6 +77,10 @@ with sync_playwright() as p:
         before = pg.inner_text("#board"); pg.uncheck("#gloss"); pg.wait_for_function("document.getElementById('status').textContent.includes('strips')", timeout=90000)
         after = pg.inner_text("#board"); say(before != after and "Ding-Goat" in before and "Ding-Goat" not in after, f"{tag} unticking the glosses redraws the board without them")
         say(json.loads(pg.evaluate("localStorage.getItem('calculador.board.v1')"))["gloss"] is False and pg.evaluate("localStorage.getItem('calculador.profiles.v1')") == m["saved"] and pg.evaluate("localStorage.getItem('calculador.gloss')") is None, f"{tag} the switch is kept under the page's own key; the saved charts and the main page's toggle are untouched")
+        # another birth time: the old board does not stay beside it
+        pg.fill("#btime", "13:00")
+        say(pg.is_hidden("#out") and pg.is_disabled("#csvBtn") and "Press Show the board" in pg.inner_text("#status"), f"{tag} a change of the birth data takes the board away and says so", pg.inner_text("#status"))
+        pg.click("#calcBtn"); pg.wait_for_selector("#board .sg", timeout=90000)
         # a span that cannot be: nothing stays on screen
         pg.fill("#from", "1990"); pg.fill("#to", "1995"); pg.click("#calcBtn")
         say(pg.is_visible("#errbox") and "birth year" in pg.inner_text("#errbox") and pg.is_hidden("#out") and pg.is_disabled("#csvBtn"), f"{tag} a span before the birth clears the board and says why", pg.inner_text("#errbox"))

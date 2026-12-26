@@ -306,7 +306,9 @@ Reads one person against Joni's chart (override with `--self "..."` and
 neutral listing: Western aspects with reception, house overlays and antiscia;
 BaZi pillar-to-pillar relations, element gaps and the stars each chart assigns
 to the other; ZWDS birth-year-enters-the-chart both ways; Jyotish ashtakoota
-(36-point Moon matching) and Mangal dosha. Nothing is weighted except the
+(36-point Moon matching) and Mangal dosha (from the lagna, the Moon and
+Venus, as in chart.js). With no birth time on a day when the month or year
+pillar turns, both pillars are printed. Nothing is weighted except the
 ashtakoota, which is a traditional points system. Use `-` for an unknown
 birth time. `--selftest` runs 21 checks, including a published ashtakoota
 example reproduced koota for koota. Conventions are in the file header.

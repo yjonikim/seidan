@@ -294,5 +294,20 @@ for (const [n, from, days, exp] of REF.mansions) {
   ok(crypto.createHash("sha256").update(back).digest("hex") === "87041e18bce434cdffa63f83097a2cc5a5185d58c95ef722784f561b8a6d6bd6", "fixture west/timing output byte-identical to the pinned truncated-print build");
 }
 
+/* the owner's questions 1, 2 and 4 of STITCH2-QUESTIONS.md, settled 2026-12-26. The instants are Swiss Ephemeris's. */
+{
+  const { A } = require("./libs.js"), W = require("./core-west.js"), at = (s) => new Date(s);
+  const before = W.prenatalSyzygy(A, at("1991-04-28T20:57:00Z")), after = W.prenatalSyzygy(A, at("1991-04-28T20:59:00Z"));   /* Full Moon 1991-04-28 20:58:1x UT */
+  ok(before.isNew && before.daysBefore > 14 && !after.isNew && after.daysBefore >= 0 && after.daysBefore < 0.001, "syzygy: a birth in the minute after an exact Full Moon gets that Full Moon, one before it the New Moon");
+  let worst = 0; for (let k = 0; k < 60; k++) { const ut = new Date(Date.UTC(1905, 2, 3, 5) + k * 877.31 * 864e5), z = W.prenatalSyzygy(A, ut), t = new Date(ut.getTime() - z.daysBefore * 864e5);
+    const e = ((W.bodyLon(A, "Moon", t) - W.bodyLon(A, "Sun", t) - (z.isNew ? 0 : 180) + 540) % 360) - 180; worst = Math.max(worst, Math.abs(e) * 3600); }
+  ok(worst < 0.1, `syzygy: the Sun and Moon the chart prints are exactly 0° or 180° apart then (${worst})`);
+  const rx = (s) => W.natal(A, { ut: at(s), lat: 45, lon: 10 }).rows.find((r) => r.body === "Mercury").rx;       /* Mercury stationed retrograde 1973-03-04 12:57 UT */
+  ok(!rx("1973-03-04T12:37:00Z") && !rx("1973-03-04T12:50:00Z") && rx("1973-03-04T13:05:00Z"), "Rx: the mark comes on at the station, not half an hour before");
+  const X4 = require("./extras.js"), p = (o) => X4.profections({ asc: 100, birth: "1990-03-15", asof: at("2026-03-15T02:00:00Z"), years: 1, ...o })[1];
+  ok(/age 36 /.test(p({})) && /age 35 /.test(p({ asofYmd: "2026-03-14" })), "profection table: goes by the calendar day it is given (evening before the birthday in New York)");
+  ok(require("child_process").execFileSync(process.execPath, ["-e", "const D=Date;global.Date=class extends D{constructor(...a){super(...(a.length?a:[Date.UTC(2026,2,15,2)]))}};process.argv=[process.argv[0],'chart.js',...'1990-03-15 12:00 -5 -5 40.7 -74 female --only west,timing'.split(' ')];require('./chart.js')"], { cwd: __dirname, encoding: "utf8", env: { ...process.env, TZ: "America/New_York" } }).match(/Profection age 35:[\s\S]*age 35 \(from 2025-03-15\).*◀/) !== null, "chart.js with no as-of date: the line and the table both keep the old age until the birthday begins on this computer");
+}
+
 console.log(fail ? `tests-west: ${fail} FAILED, ${pass} passed` : `tests-west passed (${pass} assertions).`);
 process.exit(fail ? 1 : 0);

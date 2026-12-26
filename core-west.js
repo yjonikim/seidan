@@ -115,11 +115,13 @@ function isDayChart(sunLon, ramc, lat, eps) {
   return Math.sin(lat * D2R) * Math.sin(dec) + Math.cos(lat * D2R) * Math.cos(dec) * Math.cos(H) > 0;
 }
 
-/* one planet row: longitude now and an hour on, retrograde flag */
+/* one planet row: longitude now and an hour on (for applying and separating), and the retrograde flag: which way the planet moves
+   at the moment itself, taken over the hour around it (until 2026-12-26 over the hour to come: half an hour early at a station) */
 function bodyRow(A, b, ut) {
   const L = bodyLon(A, b, ut);
   const L2 = bodyLon(A, b, new Date(ut.getTime() + 3600e3));
-  const rx = b !== "Sun" && b !== "Moon" && (((L2 - L + 540) % 360) - 180) < 0;
+  const near = (dt) => bodyLon(A, b, new Date(ut.getTime() + dt));
+  const rx = b !== "Sun" && b !== "Moon" && (((near(1800e3) - near(-1800e3) + 540) % 360) - 180) < 0;
   return { body: b, lon: L, lon2: L2, rx };
 }
 
@@ -302,11 +304,16 @@ function planetaryHour(A, o) {
     return { day: DAYR[wd], hour: hourR, idx, isDayHour: idx < 12, number: (idx % 12) + 1, minutes: Math.round(len / 60000) };
   } catch (e) { return null; }
 }
+/* the last instant at which the Sun and Moon this file prints stood 0 or 180 degrees apart. Not the library's own phase search:
+   it leaves the aberration of light out of the Sun's place and lands about 40 seconds late (TORTURE-WEST.md, W3). */
 function prenatalSyzygy(A, ut) {    /* -> { isNew, moonLon, daysBefore }, or null when the search fails */
   try {
-    const phase = A.MoonPhase(ut), isNew = phase < 180, back = (isNew ? phase : phase - 180) / 12.19 + 1.5;
-    const syz = A.SearchMoonPhase(isNew ? 0 : 180, new Date(ut.getTime() - back * 864e5), 4).date;
-    return { isNew, moonLon: A.EclipticGeoMoon(syz).lon, daysBefore: (ut - syz) / 864e5 };
+    const n360 = (x) => ((x % 360) + 360) % 360, RATE = 12.19 / 864e5, el = (t) => n360(bodyLon(A, "Moon", new Date(t)) - bodyLon(A, "Sun", new Date(t)));   /* degrees a ms the Moon gains on the Sun, on average */
+    const gone = el(ut.getTime()), isNew = gone < 180, target = isNew ? 0 : 180;
+    let t = ut.getTime() - (gone - target) / RATE;
+    for (let i = 0; i < 12; i++) { const step = (((el(t) - target + 540) % 360) - 180) / RATE; t -= step; if (Math.abs(step) < 5) break; }
+    t = Math.min(t, ut.getTime());
+    return { isNew, moonLon: bodyLon(A, "Moon", new Date(t)), daysBefore: (ut.getTime() - t) / 864e5 };
   } catch (e) { return null; }
 }
 /* o: { rows, asc, mc, isDay, fortune, spirit, ut, lat, lon, clockoff } -> the data behind the block */

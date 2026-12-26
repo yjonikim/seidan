@@ -76,5 +76,40 @@ ok("tree.js shows Jia-Dragon | Bing-Tiger for the 立春 chart", tree.includes("
   /* inside the polar circle Placidus is undefined in both, as in chart.js */
   ok("synastry.js: no Placidus cusps inside the polar circle", mk("1980-01-15", "09:00", 2, 78.22, 15.65, "female").cusps === null);
 }
+/* no birth time, on a day the month (and year) pillar turns: both are printed, with the clock time of the turn */
+{
+  const { A } = require("./libs.js"), CN = require("./core-chinese.js"), at = (d, t) => mk(d, t, 0, 51, 0, "male");
+  let turns = 0, bad = 0;
+  for (let k = 0; k < 365; k++) { const d = new Date(Date.UTC(1991, 0, 1 + k)).toISOString().slice(0, 10), u = at(d, "-"), a = at(d, "00:00").pillars, b = at(d, "23:59").pillars;
+    if (u.open) { turns++; const [h, m] = u.open.clock.split(":").map(Number), t = (x) => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`, mid = h * 60 + m;
+      if (u.open.month.join() !== [a[1], b[1]].join() || !!u.open.year !== (a[0] !== b[0]) || at(d, t(mid - 2)).pillars[1] !== a[1] || at(d, t(mid + 2)).pillars[1] !== b[1]) bad++; }
+    else if (a[1] !== b[1] || a[0] !== b[0]) bad++; }
+  ok(`open pillars: ${turns} days of 1991 on which the month turns, each with the right pair and time, no others`, turns === 12 && bad === 0);
+  const line = (d, self) => execFileSync("node", ["synastry.js", d, "-", "+0", "+0", "51", "0", "male", "--name", "T", "--self", self || "1991-04-18 12:00 +0 +0 51 0 female", "--only", "bazi"], { cwd: __dirname, encoding: "utf8" });
+  const o = line("1991-04-05"), y = line("1991-02-04");
+  ok("synastry prints both months, the time, and the relations of each", /month Xin-Rabbit 辛卯 or Ren-Dragon 壬辰/.test(o) && /month pillar turns that day at about 07:0\d/.test(o) && /T month \(if Xin-Rabbit 辛卯\)/.test(o) && /T month \(if Ren-Dragon 壬辰\)/.test(o) && /pillars of noon: T month Ren-Dragon/.test(o));
+  ok("synastry prints both years at 立春", /year Geng-Horse 庚午 or Xin-Goat 辛未 \| month Ji-Ox 己丑 or Geng-Tiger 庚寅/.test(y));
+  ok("nothing of the kind on an ordinary day", !/ or |if |of noon/.test(line("1991-04-15").split("BAZI")[1].split("Day masters")[0]));
+  ok("tree prints both too", /Geng-Horse or Xin-Goat \| Ji-Ox or Geng-Tiger/.test(execFileSync("node", ["tree.js", "1991-02-04", "-", "+0", "+0", "51", "0", "male", "--name", "T"], { cwd: __dirname, encoding: "utf8" })));
+}
+/* fan yin: synastry and tree by one rule, over every pair of day pillars; and Mars counted from three places, as in the chart */
+{
+  const LU = require("./libs.js").LunarUtil, ST = "甲乙丙丁戊己庚辛壬癸", BR = "子丑寅卯辰巳午未申酉戌亥", all = Array.from({ length: 60 }, (_, i) => ST[i % 10] + BR[i % 12]);
+  let clash = 0, n = 0, wrong = 0;
+  for (const x of all) for (const y of all) { const c = Math.abs(BR.indexOf(x[1]) - BR.indexOf(y[1])) === 6, el = (s) => Math.floor(ST.indexOf(s) / 2), cuts = (p, q) => (el(q) - el(p) + 5) % 5 === 2 && (ST.indexOf(p) - ST.indexOf(q)) % 2 === 0;
+    const f = S.fanYin(x, y); clash += c; if (f) n++;
+    if (!!f !== (c && (cuts(x[0], y[0]) || cuts(y[0], x[0]))) || (f && !cuts(f[0][0], f[1][0]))) wrong++; }
+  ok(`fan yin: ${n} of ${clash} branch-clashing pairs, wherever one stem controls the other, and it names the one that cuts`, wrong === 0 && n === 120 && clash === 300);
+  const two = ["1991-04-24", "12:00", "+0", "+0", "51", "0", "male", "--name", "T", "--self", "1991-04-18 12:00 +0 +0 51 0 female"], run = (f, ...x) => execFileSync("node", [f, ...two, ...x], { cwd: __dirname, encoding: "utf8" });
+  ok("fan yin: synastry and tree say the same of Wu-Horse and Jia-Rat", /FAN YIN.*Jia Wood cuts Wu Earth, Rat clashes Horse/.test(run("synastry.js", "--only", "bazi")) && /FAN YIN.*Jia Wood cuts Wu Earth/.test(run("tree.js")));
+  let same = 0, off = 0;
+  for (let k = 0; k < 24; k++) { const b = [`19${60 + k}-0${1 + k % 9}-1${k % 9}`, `${String(k).padStart(2, "0")}:20`, "+0", "+0", "40", "10", "female"];
+    const ch = (execFileSync("node", ["chart.js", ...b, "--only", "jyotish"], { cwd: __dirname, encoding: "utf8" }).match(/dosha — Mars in (.*?)(?: \(| —|$)/m) || ["", ""])[1];
+    const sy = S.jyotish(S.build({ name: "B", date: b[0], time: b[1], clockoff: 0, stdoff: 0, lat: 40, lon: 10, gender: "female" }), mk("1990-01-01", "12:00", 0, 40, 10, "male")).lines.find((l) => l.startsWith("Mangal")).match(/B: (?:Mars in )?(.*?);/)[1];
+    if (sy === (ch || "clear")) same++; else { off++; console.log(b.join(" "), "|", ch, "|", sy); } }
+  ok(`Mangal dosha: synastry counts what chart.js counts (${same} charts)`, off === 0 && same === 24);
+  const J = require("./core-jyotish.js"), js = S.jyotish(mk("1990-06-15", "10:00", 0, 51, 0, "male"), Object.assign(mk("1991-04-18", "12:00", 0, 51, 0, "female"), { name: "u" })).lines.join("\n");
+  ok("synastry's Jyotish part has English beside its Sanskrit", ["Varna", "Vashya", "Tara", "Yoni", "Graha Maitri", "Gana", "Bhakoot", "Nadi", "pada", "gana", "nadi", "Ashtakoota"].concat(J.RASI.filter((r) => js.includes(r))).every((w) => js.includes(`${w} ‹`)) && !/‹[^›]*‹/.test(js));
+}
 console.log(`synastry/tree tests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

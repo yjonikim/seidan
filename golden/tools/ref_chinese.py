@@ -295,12 +295,16 @@ def bazi(c, jd, notes):
         g = gz(mi + (i + 1) * (1 if forward else -1))
         luck.append([g, ten_god(dm, g[0]), sy + 10 * i - y + 1, sy + 10 * i, begins(i)])
 
-    # pillars of the as-of calendar day by the almanac's rule: a day on which a 節 falls (Beijing) already belongs to the new month
+    # pillars of the as-of calendar day: those of a birth at the same place at that date's noon by true solar time
     ay, am, ad = map(int, asof.split("-"))
-    midnight = swe.julday(ay, am, ad, 24.0) - 8 / 24.0
-    ya, ma = year_month(midnight - 1e-6)
-    if min(abs(midnight + k - t) for t in jie_around(midnight) for k in (0, -1)) * 1440 < 1.6:
-        notes.append("a 節 falls within 1.6 min of midnight on the as-of date")
+    noon = swe.julday(ay, am, ad, 12.0)
+    at_noon = noon - std / 24.0
+    for _ in range(4):
+        qy, qm, qd, qmin = true_solar(at_noon, c["lon"], std)
+        at_noon += noon - swe.julday(qy, qm, qd, 0.0) - qmin / 1440.0
+    ya, ma = year_month(at_noon)
+    if min(abs(at_noon - t) for t in jie_around(at_noon)) * 1440 < 2.6:
+        notes.append("a 節 falls within 2.6 min of noon on the as-of date")
 
     # what the pillars do to each other, and what the luck pillar and year now in force and the next five years do to them. Each
     # coming year carries the luck pillar in force on its 立春, and the one that takes over before the next 立春

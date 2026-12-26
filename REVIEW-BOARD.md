@@ -107,7 +107,7 @@ because it changes what charts print. The board says 1 March, and both turn the 
 - **Q7. Year lengths.** Firdaria uses 365.2422-day years, bounds 365.2425, Vimshottari 365.25 and releasing 360. Each
   is stated in the header, and each matches chart.js or megacal. Vimshottari is the one where schools differ (360-day
   years would move the dates by years). Keep all four?
-- **Q8. Editing the form.** If you change the birth data or the years, the old board stays on screen until you press
+- **Q8. Editing the form.** *(Settled 26 December 2026: same rule here; the board goes away.)* If you change the birth data or the years, the old board stays on screen until you press
   "Show the board". The strike calendar page never leaves an old result beside new settings. Same rule here?
 
 ## 3. What was checked and found sound

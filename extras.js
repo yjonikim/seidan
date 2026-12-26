@@ -81,10 +81,10 @@ function zrLevel2(l1) {
   }
   return out;
 }
-function zodiacalReleasing(o) {     /* o: { fortune, spirit, ut:Date, asof:Date } */
+function zodiacalReleasing(o) {     /* o: { fortune, spirit, ut:Date, asof:Date, asofYmd (optional: the day to print for it) } */
   const L = [], now = o.asof.getTime(), fSign = Math.floor(o.fortune / 30);
   const ang = (s) => { const h = ((s - fSign + 12) % 12) + 1; return [1, 4, 7, 10].includes(h) ? ` [${ord(h)} from Fortune${h === 10 ? ", peak" : ""}]` : ""; };
-  L.push(`Zodiacal releasing (as of ${ymd(now)}${now < o.ut.getTime() ? ", not born yet: listed from birth" : ""}; 360-day years; LB = loosing of the bond):`);
+  L.push(`Zodiacal releasing (as of ${o.asofYmd || ymd(now)}${now < o.ut.getTime() ? ", not born yet: listed from birth" : ""}; 360-day years; LB = loosing of the bond):`);
   for (const [name, lot] of [["Spirit", o.spirit], ["Fortune", o.fortune]]) {
     const l1s = zrLevel1(Math.floor(lot / 30), o.ut.getTime(), Math.max(now, o.ut.getTime()) + 40 * 360 * DAY);
     const found = l1s.find(p => now >= p.start && now < p.end), cur = found || l1s[0];   /* none found = not born yet: list from birth, no "now" marks */
@@ -98,12 +98,12 @@ function zodiacalReleasing(o) {     /* o: { fortune, spirit, ut:Date, asof:Date 
 }
 
 /* ---------------- profections ---------------- */
-function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, years } */
-  const [y, m, d] = o.birth.split("-").map(Number), a = o.asof;
-  let age = a.getUTCFullYear() - y;
-  if (a.getUTCMonth() + 1 < m || (a.getUTCMonth() + 1 === m && a.getUTCDate() < d)) age--;
+function profections(o) {           /* o: { asc, birth:"YYYY-MM-DD", asof:Date, asofYmd (the calendar day to go by, optional: without it the UT day of asof), years } */
+  const [y, m, d] = o.birth.split("-").map(Number), day = o.asofYmd || ymd(o.asof.getTime()), [ay, am, ad] = day.split("-").map(Number);
+  let age = ay - y;
+  if (am < m || (am === m && ad < d)) age--;
   const unborn = age < 0, ascS = Math.floor(o.asc / 30);   /* born after the as-of date: list from birth, no current mark */
-  const L = [`Annual profections (whole-sign from the Ascendant, changing at each birthday${unborn ? `; not born yet as of ${ymd(a.getTime())}, listed from birth` : ""}):`];
+  const L = [`Annual profections (whole-sign from the Ascendant, changing at each birthday${unborn ? `; not born yet as of ${day}, listed from birth` : ""}):`];
   if (unborn) age = 0;
   /* born on 29 February: in a common year the age turns on 1 March (as in the count above), and that date is printed */
   const from = (Y) => new Date(Date.UTC(Y, m - 1, d)).toISOString().slice(0, 10);
@@ -123,8 +123,8 @@ function solarReturnMoment(A, o) {
   /* over five centuries or more the return drifts up to three days from the birthday: look wider when it is not there */
   return A.SearchSunLongitude(o.natalSun, start, 8) || A.SearchSunLongitude(o.natalSun, new Date(start.getTime() - 3 * DAY), 14);
 }
-function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date, asof? Date (only the site passes it: its return is "for the as-of year", so an unborn chart has none) } */
-  if (o.asof && o.asof.getTime() < o.ut.getTime()) return [`Solar return: not born yet as of ${ymd(o.asof.getTime())}`];
+function solarReturn(A, o) {        /* o: { rows (natal), asc (natal), ut, year, lat, lon, birth? "YYYY-MM-DD" civil birth date, asof? Date, asofYmd? its day (only the site passes them: its return is "for the as-of year", so an unborn chart has none) } */
+  if (o.asof && o.asof.getTime() < o.ut.getTime()) return [`Solar return: not born yet as of ${o.asofYmd || ymd(o.asof.getTime())}`];
   /* an explicit year before the birth year (CLI --return) is still cast, and tagged */
   const preBirth = o.year < (o.birth ? +o.birth.slice(0, 4) : o.ut.getUTCFullYear()) ? ` \u2014 before birth (born ${o.birth || ymd(o.ut.getTime())})` : "";
   const bodyLon = (name, t) => name === "Sun" ? A.SunPosition(t).elon : name === "Moon" ? A.EclipticGeoMoon(t).lon : A.Ecliptic(A.GeoVector(A.Body[name], t, true)).elon;
@@ -363,7 +363,7 @@ function baziLunar(lib, ct, utMs) {
   return out;
 }
 
-function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, utMs (birth instant, optional), gender, asof:Date, rel:{stemRel,branchRel}, gl (optional: term -> term with its gloss) } */
+function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct:{y,m,d,hh,mm}, utMs (birth instant, optional), gender, asof:Date, asofYmd (its calendar day, optional: else the UT day), asofYearGz (that day's year pillar, optional), rel:{stemRel,branchRel}, gl (optional: term -> term with its gloss) } */
   const lunar = baziLunar(lib, o.ct, o.utMs), ec = lunar.getEightChar();
   const gl = o.gl || ((t) => t);    /* without o.gl every line is exactly as before */
   const P = [["year", ec.getYear()], ["month", ec.getMonth()], ["day", ec.getDay()], ["hour", ec.getTime()]], L = [];
@@ -379,15 +379,16 @@ function baziExtras(lib, o) {       /* lib: { Solar, Lunar, LunarUtil }; o: { ct
     L.push("Relations inside the chart:" + (inner.length ? "" : " none"));
     L.push(...inner);
     /* current luck pillar and current year, against the natal pillars */
-    const yun = ec.getYun(o.gender === "male" ? 1 : 0), asY = o.asof.getUTCFullYear(), dm = ec.getDay()[0];
+    const yun = ec.getYun(o.gender === "male" ? 1 : 0), asofDay = o.asofYmd || ymd(o.asof.getTime()), asY = +asofDay.slice(0, 4), dm = ec.getDay()[0];
     /* born after the as-of date: no luck pillar or year is "current" for this chart yet */
-    const unborn = o.utMs != null ? o.asof.getTime() < o.utMs : ymd(o.asof.getTime()) < `${o.ct.y}-${String(o.ct.m).padStart(2, "0")}-${String(o.ct.d).padStart(2, "0")}`;
-    if (unborn) L.push(`Luck pillar and year against the natal pillars: not born yet as of ${ymd(o.asof.getTime())}`);
+    const unborn = o.utMs != null ? o.asof.getTime() < o.utMs : asofDay < `${o.ct.y}-${String(o.ct.m).padStart(2, "0")}-${String(o.ct.d).padStart(2, "0")}`;
+    if (unborn) L.push(`Luck pillar and year against the natal pillars: not born yet as of ${asofDay}`);
     /* the pillar in effect on the as-of date by its real start date (birth + start offset, then every ten years), not from 1 January of its start year */
-    const cur = currentLuck(yun, ymd(o.asof.getTime())), luck = cur && cur.pillar;
-    /* the as-of UT calendar date, not Lunar.fromDate(asof): that reads local getters, so 12:00 UT is already the next day east of UTC+12 */
-    const yearGz = lib.Solar.fromYmdHms(asY, o.asof.getUTCMonth() + 1, o.asof.getUTCDate(), 12, 0, 0).getLunar().getYearInGanZhiByLiChun();
-    if (!unborn) for (const [label, gz] of [[luck ? `Luck pillar ${gl(luck.getGanZhi())} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${gl(yearGz)} (as of ${ymd(o.asof.getTime())})`, yearGz]]) {
+    const cur = currentLuck(yun, asofDay), luck = cur && cur.pillar;
+    /* the year pillar comes with the caller's place (core-chinese.js pillarsOn); without it, by the whole day.
+       Not Lunar.fromDate(asof): that reads local getters, so 12:00 UT is already the next day east of UTC+12 */
+    const yearGz = o.asofYearGz || lib.Solar.fromYmdHms(asY, +asofDay.slice(5, 7), +asofDay.slice(8, 10), 12, 0, 0).getLunar().getYearInGanZhiByLiChun();
+    if (!unborn) for (const [label, gz] of [[luck ? `Luck pillar ${gl(luck.getGanZhi())} (from ${luck.getStartYear()}, age ${luck.getStartAge()})` : null, luck && luck.getGanZhi()], [`Year ${gl(yearGz)} (as of ${asofDay})`, yearGz]]) {
       if (!label) continue;
       const god = lib.LunarUtil.SHI_SHEN[dm + gz[0]] || "";
       const hits = P.map(([n, p]) => [n, pairRel(gz, p)]).filter(([, r]) => r.length).map(([n, r]) => `natal ${n}: ${r.join("; ")}`);

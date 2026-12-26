@@ -132,7 +132,7 @@ const inFigures = (text) => (String(text).match(/\d+/g) || []).map(Number).conca
 const reading = (t) => [`${t.y}-${pad(t.m)}-${pad(t.d)}`, t.hh * 60 + t.mm];
 function readBazi(c) {
   const { ut, asof } = moment(c), ct = chineseClock(c, ut), plain = chineseClock(c, ut, false), pp = C.pillars({ ct: plain, utMs: ut.getTime() });
-  const b = C.bazi({ ct, utMs: ut.getTime(), gender: c.gender, asofYmd: c.asof, unborn: asof < ut });
+  const place = { lat: c.lat, lon: c.lon, clockoff: hours(c.clock), stdoff: hours(c.std), useSolar: true }, b = C.bazi({ ct, utMs: ut.getTime(), gender: c.gender, asofYmd: c.asof, place, unborn: asof < ut });
   const L = X.baziLunar({ Solar }, ct, ut.getTime()), e = L.getEightChar(), S = { "从年": "/年", "从日": "/日", "(日干)": "/日干", "(年干)": "/年干", "": "" }, k = b.luck;
   return {
     tst: reading(ct), standard: reading(plain).concat(pp.year, pp.month, pp.day, pp.hour), pillars: b.pillars.map((p) => p.gz), gods: b.pillars.map((p) => p.god),
@@ -141,7 +141,7 @@ function readBazi(c) {
     luck: k.pillars.map((p) => [p.gz, p.god, p.age, p.year, p.start]), current: k.pillars.findIndex((p) => p.current), asof: b.asofPillars,
     lunar: [L.getYear(), Math.abs(L.getMonth()), L.getDay(), L.getMonth() < 0], lunarText: inFigures(b.lunarEn), nayin: [e.getYearNaYin(), e.getMonthNaYin(), e.getDayNaYin(), e.getTimeNaYin()],
     stages: [e.getYearDiShi(), e.getMonthDiShi(), e.getDayDiShi(), e.getTimeDiShi()], taiyuan: e.getTaiYuan(), ming: e.getMingGong(), shen: e.getShenGong(),
-    mansion: L.getXiu(), relations: readRelations(C.baziExtras({ ct, utMs: ut.getTime(), gender: c.gender, asof })), stars: b.stars.map((s) => `${s.star}@${s.pos}${S[s.tag]}`).sort(),
+    mansion: L.getXiu(), relations: readRelations(C.baziExtras({ ct, utMs: ut.getTime(), gender: c.gender, asof, asofYmd: c.asof, place })), stars: b.stars.map((s) => `${s.star}@${s.pos}${S[s.tag]}`).sort(),
   };
 }
 

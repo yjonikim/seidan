@@ -121,11 +121,12 @@ const asofDate = "--asof" in opt ? opt["--asof"] : null;
 if (asofDate !== null && !parseYmd(asofDate)) die(dateErr(asofDate, "--asof"));
 const asofD = asofDate ? new Date(asofDate + "T12:00:00Z") : new Date();
 const asofMs = asofD.getTime();
+const localYmd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+const asofYmd = asofDate || localYmd(asofD);                  /* the as-of calendar day: "today" is this computer's own day, not Greenwich's */
 const asofTag = asofDate ? `as of ${asofDate}` : "today";
 
 /* ---- flying 四化 date (--fly [DATE]); bare --fly = the as-of date, else today (local calendar day) ---- */
-const localYmd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-const flyDate = !("--fly" in opt) ? null : opt["--fly"] !== true ? opt["--fly"] : (asofDate || localYmd(new Date()));
+const flyDate = !("--fly" in opt) ? null : opt["--fly"] !== true ? opt["--fly"] : asofYmd;
 if (flyDate !== null && !parseYmd(flyDate)) die(dateErr(flyDate, "--fly"));
 
 /* ---- discipline selection (--only) ---- */
@@ -148,7 +149,7 @@ const [y, m, d] = date.split("-").map(Number);
 const [hh, mm] = time.split(":").map(Number);
 const ut = CW.utDate({ date, time, clockoff });
 const unborn = asofMs < ut.getTime();                          /* born after the as-of date: no "current" layer applies */
-const unbornNote = `not born yet as of ${asofD.toISOString().slice(0, 10)}`;
+const unbornNote = `not born yet as of ${asofYmd}`;
 
 /* transit orbs only (not positions): degrees and minutes, minutes rounded with carry; matches the site's transit table */
 const degMin = (x) => { let dg = Math.floor(x), mn = Math.round((x % 1) * 60); if (mn === 60) { mn = 0; dg++; } return [dg, mn]; };
@@ -190,7 +191,7 @@ console.log(`\n${isDay ? "Diurnal" : "Nocturnal"} chart.`);
 const { fortune, spirit } = westLots;
 console.log(`Fortune ${fmt(fortune)}   Spirit ${fmt(spirit)}`);
 /* UTC calendar fields, as in X.profections — local getters made the age depend on the host's time zone */
-const prof = CW.profection(asc, { y, m, d }, { y: asofD.getUTCFullYear(), m: asofD.getUTCMonth() + 1, d: asofD.getUTCDate() });
+const prof = CW.profection(asc, { y, m, d }, (([y, m, d]) => ({ y, m, d }))(asofYmd.split("-").map(Number)));
 if (prof.unborn) console.log(`Profection age 0 from birth (not born yet ${asofDate ? asofTag : "as of today"}): ${SIGNS[prof.profSign]} (${prof.lord} lord of the year)`);
 else console.log(`Profection age ${prof.age}: ${SIGNS[prof.profSign]} (${prof.lord} lord of the year)`);
 console.log("Dignities:");
@@ -212,7 +213,8 @@ const tstr = CN.timeLabel(ct, useSolar);
 if (want("bazi")) {
 /* pillars, ten gods, hidden stems, luck pillars, 神煞 and the as-of pillars all come from core-chinese.js; this block only formats.
    --asof is a calendar date; without it the as-of day is the machine's local today. */
-const bz = CN.bazi({ ct, utMs: ut.getTime(), gender, asofYmd: asofDate || localYmd(asofD) });
+const place = { lat, lon, clockoff, stdoff, useSolar };
+const bz = CN.bazi({ ct, utMs: ut.getTime(), gender, asofYmd, place });
 const [pY, pM, pD, pH] = bz.pillars;
 console.log(`\n=== BAZI (hour from ${tstr} time) ===`);
 console.log(`Year ${gl(pY.gz)}  Month ${gl(pM.gz)}  Day ${gl(pD.gz)}  Hour ${gl(pH.gz)}`);
@@ -236,12 +238,12 @@ console.log(`${asofDate ? `Pillars for ${asofDate}` : "Today's pillars"}: ${bz.a
   else console.log("神煞: " + (found.join("  ") || "—") +
     `\n空亡 (day ${xk})` + " — 天乙 convention: 甲戊庚→丑未; group stars from year & day branch");
 }
-for (const line of CN.baziExtras({ ct, utMs: ut.getTime(), gender, asof: asofD, gl: gloss ? gl : null })) console.log(line);
+for (const line of CN.baziExtras({ ct, utMs: ut.getTime(), gender, asof: asofD, asofYmd, place, gl: gloss ? gl : null })) console.log(line);
 }
 
 /* ---- BaZi day by day (--daily [N]); always prints when given. core-chinese.js baziDays does the work; this block only formats ---- */
 if (dailyN) {
-  const from = asofDate || localYmd(asofD), dd = CN.baziDays({ ct, utMs: ut.getTime(), gender, fromYmd: from, days: dailyN, place: { lat, lon, clockoff, stdoff, useSolar } });
+  const from = asofYmd, dd = CN.baziDays({ ct, utMs: ut.getTime(), gender, fromYmd: from, days: dailyN, place: { lat, lon, clockoff, stdoff, useSolar } });
   const MARK = { yuepo: "月破 month-breaker (day branch clashes the month branch)", suipo: "歲破 year-breaker (day branch clashes the year branch)",
                  noble: "天乙貴人 Heavenly Noble of the day master", lu: "祿 Lu, the day master's own root", void: "空亡 natal void branch" };
   console.log(`\n=== BAZI DAY BY DAY (${dailyN} day${dailyN === 1 ? "" : "s"} from ${from}; natal ${dd.natal.map(gl).join(gloss ? " \u00B7 " : " ")}) ===`);
@@ -295,7 +297,7 @@ if (want("jyotish")) {
   /* every formula and rule of this section is in core-jyotish.js, shared with the site; this block only formats */
   const J = require("./core-jyotish.js");
   /* --gloss: everything this block prints goes through glossLine, which puts the English after each Sanskrit term */
-  const console = gloss ? { log: (text) => globalThis.console.log(text.split("\n").map(J.glossLine).join("\n")) } : globalThis.console;
+  const console = gloss ? { log: (text) => globalThis.console.log(text.split("\n").map((l) => J.glossLine(l)).join("\n")) } : globalThis.console;
   const j = J.compute(A, { ut, rows, asc, mc, lat, lon, clockoff, date, asof: asofD, unborn, satNow: bodyLon("Saturn", asofD) }, "plain");
   const RASI = J.RASI, RASI3 = J.RASI3, AB = J.GRAHA_AB, gs = j.grahas;
   const fmtS = (L) => { const q = J.sidDegMin(L);   /* whole minutes; never 60′, never 30° */
@@ -372,8 +374,8 @@ if (want("timing")) {
   console.log("Directed hits (1\u00B0 orb):");
   for (const x of tm.hits) console.log(`  ${x.tag} ${x.t} ${x.nm} n${x.n}  ${x.orb.toFixed(2)}\u00B0`);
   }
-  for (const line of X.zodiacalReleasing({ fortune: westLots.fortune, spirit: westLots.spirit, ut, asof: asofD })) console.log(line);
-  for (const line of X.profections({ asc, birth: date, asof: asofD })) console.log(line);
+  for (const line of X.zodiacalReleasing({ fortune: westLots.fortune, spirit: westLots.spirit, ut, asof: asofD, asofYmd })) console.log(line);
+  for (const line of X.profections({ asc, birth: date, asof: asofD, asofYmd })) console.log(line);
 }
 
 /* ---- Arabic lunar mansion finder (--mansion N [--days D] [--tz OFFSET]) ---- */

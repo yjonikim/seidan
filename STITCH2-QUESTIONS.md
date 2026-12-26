@@ -1,5 +1,8 @@
 # Your 31 questions, in plain words (26 December 2026)
 
+> **Later the same day:** 1, 2, 3, 4, 5, 6, 7, 8, 10 and 22 have been settled as recommended and are done on this branch.
+> The other 21 stay as they are for now and are kept in QUESTIONS.md, the question archive. The text below is as it was asked.
+
 These are the open questions from STITCH-2026-12-26.md, with the same numbers. Nothing here has been changed in the
 program: every one waits for you. The ones that look like bugs come first.
 

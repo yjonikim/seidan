@@ -221,12 +221,12 @@ const OUT = REF.map(e => cli(e.c, ["--full", "--karakas", "8"]));
     const $ = site.$, sq = (s) => String(s).replace(/\s+/g, " ").trim();
     const cells = (html) => (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).map(tr => (tr.match(/<td[^>]*>[\s\S]*?<\/td>/g) || []).map(td => sq(decode(td)))).filter(r => r.length);
     ok("site calculates the first chart without an error", site.calc(REF[0].c) === "", $("errbox").textContent);
-    const base = $("vargaOut").innerHTML;
+    const bare = () => $("vargaOut").innerHTML.replace(/<span class="gl">.*?<\/span>/g, ""), base = bare();      /* without the English key, which names every division */
     ok("site default: base varga table only (9 varga columns), 7-karaka line, toggles read off / 7",
        !/vargaHiTable|D60|Vimsopaka/.test(base) && (base.match(/<th>/g) || []).length === 10 && /7-karaka scheme/.test($("karakaOut").textContent) && /off$/.test($("vargaMoreBtn").textContent) && /: 7$/.test($("karakaBtn").textContent));
     $("vargaMoreBtn").click(); $("karakaBtn").click();
     ok("site toggles: stored, and the buttons say so", site.store.get("calculador.vargaMore") === "on" && site.store.get("calculador.karakas") === "8" && /on$/.test($("vargaMoreBtn").textContent) && /8/.test($("karakaBtn").textContent));
-    ok("site: the base table's markup is untouched when the higher vargas are shown", $("vargaOut").innerHTML.startsWith(base));
+    ok("site: the base table's markup is untouched when the higher vargas are shown", bare().startsWith(base));
     const pick = [0, 5, 11, 17, 23, 29, 35, 36, 37, 40, 43, 46, 50, 53, 55, 56, 57, 58, 59, 60, 62, 64, 66, 67];
     const badV = [], badK = [], badW = [], badVim = []; let nD = 0;
     for (const n of pick) {

@@ -285,6 +285,21 @@ for (const [where, clock, std, lat, lon] of [["New York", -5, -5, 40.7, -74.0], 
   if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
 }
 
+/* "today" is the reader's own calendar day in every line, not Greenwich's: at 22:00 in New York on the evening before a birthday
+   the table, the one-line profection and the solar return year still belong to the day before. */
+{
+  const tz = process.env.TZ, D = Date, now = Date.UTC(2027, 0, 1, 3);           /* 31 December 2026, 22:00 in New York; 1 January in Greenwich */
+  process.env.TZ = "America/New_York";
+  if (new Date(now).getDate() !== 31) SKIP("own calendar day", "this Node cannot switch TZ at runtime");
+  else {
+    site.win.Date = class extends D { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
+    const e = site.calc(["1990-01-01", "12:00", -5, -5, 40.7, -74.0, "female", true, ""]), dig = decode($("dignityOut").innerHTML), t = $("timingExtra").textContent;
+    ok("own calendar day: line and table give the same age on the evening before a birthday, the return is the old year's", !e && /Profection age 36:/.test(dig) && /age 36 \(from 2026-01-01\).*◀/.test(t) && /Solar return 2026/.test(t) && /as of 2026-12-31/.test(t), { e, dig: dig.slice(0, 200), t: t.slice(0, 80) });
+    site.win.Date = D;
+  }
+  if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+}
+
 /* polar circles: the site follows chart.js — rising-point Ascendant, geometric sect, Placidus undefined with a
    visible note and whole-sign houses, same lots, houses and Shadbala. Synthetic births; the second is the
    Swiss Ephemeris check case (true Asc 26°34′ Aries, Sun below the horizon). */

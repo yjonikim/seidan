@@ -28,6 +28,9 @@
            across all 16 pillar pairs; day×day prints first. Element counts
            are surface only (stem + branch main qi; hidden stems not counted).
            Three-harmony pairs are "half combos" — two of the three branches.
+           Fan yin (day pillars): the branches clash and one stem controls the
+           other, as in tree.js. No birth time on a day the month or year
+           pillar turns: both pillars are printed, with the relations of each.
    ZWDS    "Birth year enters the chart" (太歲入卦): the other person's lunar
            year BRANCH picks the palace they sit in; their year STEM sends its
            four transformations into the board. iztro default school.
@@ -36,7 +39,8 @@
            Gana: with a woman and a man, she takes the bride seat; otherwise A
            takes it and the swapped total is printed too. Gana and Vashya
            tables vary by source (here: Deva bride × Rakshasa groom = 0,
-           Rakshasa bride × Deva groom = 1). Yoni uses the classical 14×14
+           Rakshasa bride × Deva groom = 1). Mangal dosha is counted from the
+           lagna, the Moon and Venus, as in chart.js, and says from which. Yoni uses the classical 14×14
            grid. VALIDATION: --selftest replays a published worked example
            (Shravana/Capricorn bride × Chitra/Virgo groom = 17.5) and matches
            it koota for koota. One example is not a full audit of every cell. */
@@ -91,6 +95,12 @@ const SIHUA = { "甲":["廉贞","破军","武曲","太阳"], "乙":["天机","�
                 "癸":["破军","巨门","太阴","贪狼"] };
 const MARK = ["prosperity 禄", "authority 权", "recognition 科", "obstruction 忌"];
 const gl = (map, k) => map[k] || k;
+/* English for the words of the matching, beside those core-jyotish.js already has (glossLine) */
+const MATCH_EN = { Ashtakoota: "eight-point matching", pada: "quarter", gana: "nature", nadi: "constitution", yoni: "animal", varna: "temperament", vashya: "who sways whom",
+  Varna: "temperament", Vashya: "who sways whom", Tara: "star count", Yoni: "animal", "Graha Maitri": "friendship of the sign lords", Gana: "nature", Bhakoot: "sign distance", Nadi: "constitution",
+  Deva: "divine", Manushya: "human", Rakshasa: "fierce", Adi: "first", Madhya: "middle", Antya: "last", vata: "air", pitta: "fire", kapha: "water", Brahmin: "priest", Kshatriya: "warrior", Vaishya: "merchant", Shudra: "servant",
+  "BHAKOOT DOSHA": "fault of sign distance", "NADI DOSHA": "fault of constitution", "Mangal dosha": "Mars affliction", nakshatra: "lunar mansion",
+  Chatushpada: "four-footed", Manava: "human", Jalachara: "water creature", Vanachara: "wild creature", Keeta: "insect" };
 const gz = (x) => x ? `${STEM[x[0]].split(" ")[0]}-${BRANCH[x[1]]} ${x}` : "unknown";
 
 /* ---------- chart builder ---------- */
@@ -101,6 +111,8 @@ const JYB = () => IS_NODE ? require("./core-jyotish.js") : window.SeidanJyotish;
 const ayanamsa = (t) => JYB().lahiri(A, t);
 const meanNode = (t) => JYB().meanNode(t);
 
+/* the civil day of a birth without a time, for openPillars (core-chinese.js) */
+const dayEnds = (ct, p) => { const t0 = Date.UTC(ct.y, ct.m - 1, ct.d) - p.clockoff * 3600e3; return { ct, fromMs: t0, toMs: t0 + 864e5 - 1000 }; };
 function build(p) {
   const timed = !!p.time && p.time !== "-";
   const [y, m, d] = p.date.split("-").map(Number);
@@ -125,6 +137,8 @@ function build(p) {
   const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon, clockoff: p.clockoff, stdoff: p.stdoff }) : { y, m, d, hh: 12, mm: 0 };
   const bp = CN.pillars({ ct, utMs: ut.getTime() });
   c.pillars = [bp.year, bp.month, bp.day, timed ? bp.hour : null];
+  c.open = timed ? null : CN.openPillars(dayEnds(ct, p));   /* no birth time: the month (and year) pillar may turn during that day */
+  if (c.open) c.open.clock = new Date(Math.round((c.open.atMs + p.clockoff * 3600e3) / 60e3) * 60e3).toISOString().slice(11, 16);
   c.dm = bp.dayMaster; c.dayBranch = bp.dayBranch;
   c.void = bp.xunKong;
   c.yearStem = bp.lunarYearStem; c.yearBranch = bp.lunarYearBranch;   // lunar-year (ZWDS convention, matches iztro)
@@ -251,29 +265,44 @@ function elements(c) {
   for (const p of c.pillars) if (p) { n[STEM_EL[p[0]]]++; n[BRANCH_EL[p[1]]]++; }
   return n;
 }
+/* the pillars chart c may have at place i: one, or both where the birth time is missing and it turns that day */
+const mayBe = (c, i) => (c.open && c.open[POS[i]]) || [c.pillars[i]];
+/* 反吟, "heaven clashes, earth clashes", between two day pillars: the branches clash and one stem controls the other (the Seven
+   Killings relation), the rule of tree.js. -> the pillar whose stem cuts and the one that is cut, or null */
+function fanYin(x, y) {
+  if (B_CLASH[x[1]] !== y[1]) return null;
+  return LunarUtil.SHI_SHEN[x[0] + y[0]] === "七杀" ? [y, x] : LunarUtil.SHI_SHEN[y[0] + x[0]] === "七杀" ? [x, y] : null;
+}
 function bazi(a, b) {
   const L = [], found = [];
   L.push("\n=== BAZI (hour from true solar time) ===");
-  for (const c of [a, b]) L.push(`${c.name.padEnd(8)} ${c.pillars.map((p, i) => `${POS[i]} ${gz(p)}`).join(" | ")}`);
+  for (const c of [a, b]) L.push(`${c.name.padEnd(8)} ${c.pillars.map((p, i) => `${POS[i]} ${mayBe(c, i).map(gz).join(" or ")}`).join(" | ")}`);
+  for (const c of [a, b]) if (c.open) L.push(`  ${c.name} has no birth time, and the ${c.open.year ? "year and month pillars turn" : "month pillar turns"} that day at about ${c.open.clock} by the birth clock: the first before it, the second after`);
   const tgAB = LunarUtil.SHI_SHEN[a.dm + b.dm], tgBA = LunarUtil.SHI_SHEN[b.dm + a.dm];
   L.push(`Day masters: ${a.name} ${STEM[a.dm]}, ${b.name} ${STEM[b.dm]}`);
   L.push(`  To ${a.name}, ${b.name} is ${tgAB} — ${gl(TEN, tgAB)}`);
   L.push(`  To ${b.name}, ${a.name} is ${tgBA} — ${gl(TEN, tgBA)}`);
   if (a.pillars[2] === b.pillars[2]) { found.push("fuyin"); L.push(`  Identical day pillars (${gz(a.pillars[2])}): fu yin 伏吟, the mirror`); }
-  if (B_CLASH[a.dayBranch] === b.dayBranch && pair(S_CLASH, a.dm, b.dm)) { found.push("fanyin");
-    L.push("  FAN YIN 反吟: day pillars clash in both stem and branch (heaven-clash-earth-clash)"); }
+  const fan = fanYin(a.pillars[2], b.pillars[2]);
+  if (fan) { found.push("fanyin");
+    L.push(`  FAN YIN 反吟: day pillars in heaven-clash-earth-clash (${STEM[fan[0][0]]} cuts ${STEM[fan[1][0]]}, ${BRANCH[fan[0][1]]} clashes ${BRANCH[fan[1][1]]})`); }
   L.push("Pillar-to-pillar relations (day×day first):");
   const order = [[2, 2]];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (!(i === 2 && j === 2)) order.push([i, j]);
   let any = false;
   for (const [i, j] of order) {
-    const x = a.pillars[i], y = b.pillars[j]; if (!x || !y) continue;
+    if (!a.pillars[i] || !b.pillars[j]) continue;
+    const xs = mayBe(a, i), ys = mayBe(b, j), which = (list, z) => list.length > 1 ? ` (if ${gz(z)})` : "";
+    for (const x of xs) for (const y of ys) {
     const rels = [stemRel(x[0], y[0]), ...branchRel(x[1], y[1])].filter(Boolean);
     if (i === 2 && j === 2 && !rels.length) { L.push(`  ${a.name} day × ${b.name} day: no combination, clash, harm or punishment`); continue; }
     if (rels.length) { any = true; found.push(...rels.map(r => `${i}${j}:${r}`));
-      L.push(`  ${a.name} ${POS[i]} × ${b.name} ${POS[j]}: ${rels.join("; ")}`); }
+      L.push(`  ${a.name} ${POS[i]}${which(xs, x)} × ${b.name} ${POS[j]}${which(ys, y)}: ${rels.join("; ")}`); }
+    }
   }
   if (!any) L.push("  (nothing else)");
+  const open = [a, b].filter((c) => c.open);
+  if (open.length) L.push(`Counted from here on with the pillars of noon: ${open.map((c) => `${c.name} ${[0, 1].filter((i) => mayBe(c, i).length > 1).map((i) => `${POS[i]} ${gz(c.pillars[i])}`).join(", ")}`).join("; ")}`);
   const ea = elements(a), eb = elements(b);
   L.push(`Elements on the surface (wood/fire/earth/metal/water): ${a.name} ${Object.values(ea).join("/")}   ${b.name} ${Object.values(eb).join("/")}`);
   for (const [x, ex, y, ey] of [[a, ea, b, eb], [b, eb, a, ea]])
@@ -369,7 +398,7 @@ const FRIEND = { Sun: { f: ["Moon","Mars","Jupiter"], e: ["Venus","Saturn"] }, M
                  Mars: { f: ["Sun","Moon","Jupiter"], e: ["Mercury"] }, Mercury: { f: ["Sun","Venus"], e: ["Moon"] },
                  Jupiter: { f: ["Sun","Moon","Mars"], e: ["Mercury","Venus"] }, Venus: { f: ["Mercury","Saturn"], e: ["Sun","Moon"] },
                  Saturn: { f: ["Mercury","Venus"], e: ["Sun","Moon","Mars"] } };
-const VASHYA_N = ["Chatushpada (quadruped)", "Manava (human)", "Jalachara (water)", "Vanachara (wild)", "Keeta (insect)"];
+const VASHYA_N = ["Chatushpada", "Manava", "Jalachara", "Vanachara", "Keeta"];
 const VASHYA_PTS = [[2, 1, 1, 0.5, 1], [1, 2, 0.5, 0, 1], [1, 0.5, 2, 1, 1], [0, 0, 0, 2, 0], [1, 1, 1, 0, 2]];   // [bride][groom]
 const GANA_PTS = [[6, 5, 0], [6, 6, 0], [1, 0, 6]];                                                                // [bride][groom]
 function moonFacts(L) {
@@ -382,7 +411,7 @@ function moonFacts(L) {
 function ashtakoota(bride, groom) {
   const k = [];
   k.push(["Varna", groom.varna >= bride.varna ? 1 : 0, 1, `${VARNA_N[bride.varna]} / ${VARNA_N[groom.varna]}`]);
-  k.push(["Vashya", VASHYA_PTS[bride.vashya][groom.vashya], 2, `${VASHYA_N[bride.vashya].split(" ")[0]} / ${VASHYA_N[groom.vashya].split(" ")[0]}`]);
+  k.push(["Vashya", VASHYA_PTS[bride.vashya][groom.vashya], 2, `${VASHYA_N[bride.vashya]} / ${VASHYA_N[groom.vashya]}`]);
   const tara = (from, to) => { const r = (((to - from + 27) % 27) + 1) % 9; return [3, 5, 7].includes(r) ? 0 : 1.5; };
   const t1 = tara(bride.i, groom.i), t2 = tara(groom.i, bride.i);
   k.push(["Tara", t1 + t2, 3, `counted each way: ${t1 ? "good" : "bad"} / ${t2 ? "good" : "bad"}`]);
@@ -399,7 +428,8 @@ function ashtakoota(bride, groom) {
   return { k, total: k.reduce((s, x) => s + x[1], 0) };
 }
 function jyotish(a, b) {
-  const L = [];
+  /* every line carries its English, as the Chinese parts do */
+  const g = (s) => JYB().glossLine(s, null, MATCH_EN), L = { list: [], push: (s) => { L.list.push(g(s)); } };
   L.push("\n=== JYOTISH (Lahiri; Moon-nakshatra matching) ===");
   const F = {};
   for (const c of [a, b]) {
@@ -422,8 +452,8 @@ function jyotish(a, b) {
     const [bride, groom] = hetero ? (a.gender === "female" ? [a, b] : [b, a]) : [a, b];
     res = ashtakoota(F[bride.name], F[groom.name]);
     L.push(`Ashtakoota — ${bride.name} in the bride seat, ${groom.name} in the groom seat:`);
-    for (const [n, pts, max, why] of res.k) L.push(`  ${n.padEnd(13)} ${String(pts).padStart(3)} / ${max}   ${why}`);
-    L.push(`  TOTAL         ${res.total} / 36   (traditional floor for a match is 18)`);
+    for (const [n, pts, max, why] of res.k) L.list.push(`  ${`${n} ‹${MATCH_EN[n]}›`.padEnd(43)} ${String(pts).padStart(3)} / ${max}   ${g(why)}`);
+    L.push(`  ${"TOTAL".padEnd(43)} ${String(res.total).padStart(3)} / 36   (traditional floor for a match is 18)`);
     const either = (x) => x.alt ? [x, x.alt] : [x], totals = either(F[bride.name]).flatMap(x => either(F[groom.name]).map(y => ashtakoota(x, y).total));
     res.range = [Math.min(...totals), Math.max(...totals)];
     if (res.range[0] !== res.range[1]) L.push(`  The missing birth time leaves Vashya open: the total is between ${res.range[0]} and ${res.range[1]}`);
@@ -434,14 +464,16 @@ function jyotish(a, b) {
     const ms = Math.floor(c.sid.mars / 30), refs = [];
     if (c.timed) refs.push(["lagna", Math.floor(c.sid.lagna / 30)]);
     if (c.sid.moon !== undefined) refs.push(["Moon", Math.floor(c.sid.moon / 30)]);
+    refs.push(["Venus", Math.floor(c.sid.venus / 30)]);      /* the three places of the chart's own Mangal line (core-jyotish.js yogas) */
+    const lost = [!c.timed && "lagna", c.sid.moon === undefined && "Moon"].filter(Boolean);
     const hit = refs.map(([n, s]) => [n, ((ms - s + 12) % 12) + 1]).filter(([, h]) => [1, 2, 4, 7, 8, 12].includes(h));
-    /* "clear" needs both reference points: without a birth time the lagna is missing, and Mars may still offend from there */
-    return { hit: hit.length > 0, unknown: !hit.length && refs.length < 2, text: `${c.name}: ${hit.length ? "Mars in H" + hit.map(([n, h]) => `${h} from ${n}`).join(", H") : refs.length > 1 ? "clear" : refs.length ? `clear from ${refs[0][0]}, lagna unknown` : "unknown"}` };
+    /* "clear" needs all three reference points: without a birth time the lagna (and perhaps the Moon) is missing, and Mars may still offend from there */
+    return { hit: hit.length > 0, unknown: !hit.length && lost.length > 0, text: `${c.name}: ${hit.length ? "Mars in H" + hit.map(([n, h]) => `${h} from ${n}`).join(", H") : !lost.length ? "clear" : `clear from ${refs.map((r) => r[0]).join(" and ")}, ${lost.join(" and ")} unknown`}` };
   };
   const ma = manglik(a), mb = manglik(b);
-  L.push(`Mangal dosha (Mars in 1/2/4/7/8/12 from lagna or Moon): ${ma.text}; ${mb.text}` +
+  L.push(`Mangal dosha (Mars in 1/2/4/7/8/12 from lagna, Moon or Venus): ${ma.text}; ${mb.text}` +
     (ma.hit && mb.hit ? " — both carry it, traditionally read as cancelling" : (ma.hit !== mb.hit && !ma.unknown && !mb.unknown) ? " — one-sided" : ""));
-  return { lines: L, res, F };
+  return { lines: L.list, res, F };
 }
 
 /* ================= report / CLI ================= */
@@ -455,7 +487,7 @@ function report(a, b, want) {
   return L;
 }
 function run(a, b, want) { console.log(report(a, b, want).join("\n")); }
-const API = { stemRel, branchRel, B_CLASH, build, report, west, westAspects, bazi, zwds, jyotish, ashtakoota, moonFacts, DEFAULT_SELF };
+const API = { stemRel, branchRel, fanYin, dayEnds, B_CLASH, build, report, west, westAspects, bazi, zwds, jyotish, ashtakoota, moonFacts, DEFAULT_SELF };
 if (IS_NODE) module.exports = API; else window.SeidanSynastry = API;
 
 if (IS_NODE && require.main === module) {

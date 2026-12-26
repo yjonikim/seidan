@@ -229,6 +229,9 @@ $("clusters").addEventListener("click", (e) => { const b = e.target.closest("but
 $("calcBtn").addEventListener("click", calculate);
 $("loadBtn").addEventListener("click", () => { if (fillForm($("profileSel").value)) calculate(); });
 $("csvBtn").addEventListener("click", () => { if (R) download(`seidan-board-${R.span.from}-${R.span.to}.csv`, BD.toCsv(R), "text/csv"); });
+/* a board never stands beside birth data or years it was not made with: any change of them takes it away until the button is pressed */
+for (const id of ["bdate", "btime", "clockoff", "stdoff", "lat", "lon", "gender", "solartime", "from", "to", "clusterDays", "clusterMin"])
+  for (const type of ["input", "change"]) $(id).addEventListener(type, () => { if (R) blank("Changed. Press Show the board to draw it again.", false); });
 for (const id of ["gloss", "deep", "yearly", "circKey"]) $(id).addEventListener("change", () => { if (R) calculate(); });
 
 showControls();

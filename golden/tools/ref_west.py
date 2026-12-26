@@ -23,7 +23,7 @@ YEAR = 365.2422
 HEAD = {
     "tool2": "flatlib 0.2.3 (dignity tables, star catalogue)",
     "sources": {
-        "lon": "Swiss Ephemeris", "rx": "Swiss Ephemeris, longitude an hour later", "eps": "Swiss Ephemeris", "armc": "Swiss Ephemeris",
+        "lon": "Swiss Ephemeris", "rx": "Swiss Ephemeris, motion over the hour around the birth", "eps": "Swiss Ephemeris", "armc": "Swiss Ephemeris",
         "asc": "Swiss Ephemeris", "mc": "Swiss Ephemeris", "system": "Swiss Ephemeris (it refuses Placidus where that is undefined)",
         "cusps": "Swiss Ephemeris", "whole": "counted from Swiss Ephemeris positions", "quadrant": "Swiss Ephemeris positions between Swiss Ephemeris cusps",
         "day": "Swiss Ephemeris, true altitude of the Sun", "lots": "Swiss Ephemeris positions, lots as in Paulus",
@@ -235,9 +235,10 @@ def west(c, jd, notes):
     from edges import room
     lat, lng = c["lat"], c["lon"]
     now, later = {n: lon(jd, n) for n in NAMES}, {n: lon(jd + 1 / 24.0, n) for n in NAMES}
-    rx = [n for n in NAMES[2:] if sdiff(later[n], now[n]) < 0]
+    motion = {n: sdiff(lon(jd + 1 / 48.0, n), lon(jd - 1 / 48.0, n)) for n in NAMES}
+    rx = [n for n in NAMES[2:] if motion[n] < 0]
     for n in NAMES[2:]:
-        if abs(sdiff(later[n], now[n])) * 3600 < 0.02:
+        if abs(motion[n]) * 3600 < 0.02:
             notes.append("%s is stationary to within 0.02 arcsec an hour" % n)
     system, cusps, asc, mc, armc = RA.houses(jd, lat, lng)
     eps = RA.obliquity(jd)

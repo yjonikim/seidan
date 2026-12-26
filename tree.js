@@ -122,12 +122,13 @@ function build(p) {
   const ct = timed ? CN.trueSolarLocal({ ut, lat: p.lat, lon: p.lon, clockoff: p.clockoff, stdoff: p.stdoff }) : { y, m, d, hh: 12, mm: 0 };
   const bp = CN.pillars({ ct, utMs: ut.getTime() });
   c.pillars = [bp.year, bp.month, bp.day, timed ? bp.hour : null];
+  c.open = timed ? null : CN.openPillars(SY.dayEnds(ct, p));   /* no birth time, and the month (or year) pillar turns that day */
   c.dm = bp.dayMaster; c.dayBranch = bp.dayBranch;
   c.yearStem = bp.lunarYearStem;                      // lunar-year stem (ZWDS convention, matches iztro)
   if (timed) c.zwds = CN.zwdsChart({ ct, gender: p.gender });
   return c;
 }
-const XT = require("./extras.js");
+const XT = require("./extras.js"), SY = require("./synastry.js");
 const placHouse = (c, L) => c.cusps ? (CW.placidusHouse(c.cusps, L) || null) : c.porphyry ? XT.cuspHouse(c.porphyry, L) : null;
 const quad = (c) => c.porphyry ? "Porphyry" : "Placidus";   /* which quadrant system placHouse used for this chart */
 const wsHouse = (c, L) => CW.wholeSignHouse(L, c.asc);
@@ -155,7 +156,7 @@ function screen(self, them) {
     else add("bazi", "-", `Day branches clash (${BRANCH[self.dayBranch]} vs ${BRANCH[them.dayBranch]})`);
   }
   if (COMBO[self.dayBranch] === them.dayBranch) add("bazi", "+", `Day branches combine (${BRANCH[self.dayBranch]} + ${BRANCH[them.dayBranch]})`);
-  add("bazi", ".", `Pillars (year month day hour): ${them.pillars.map(x => x ? `${STEM[x[0]].split(" ")[0]}-${BRANCH[x[1]]}` : "unknown").join(" | ")}`);
+  add("bazi", ".", `Pillars (year month day hour): ${them.pillars.map((x, i) => x ? ((them.open && [them.open.year, them.open.month][i]) || [x]).map(z => `${STEM[z[0]].split(" ")[0]}-${BRANCH[z[1]]}`).join(" or ") : "unknown").join(" | ")}${them.open ? " (no birth time, and it turns that day; neither pillar is scored)" : ""}`);
 
   /* ZWDS: them → self */
   const WORK = ["命宫", "财帛", "官禄"];

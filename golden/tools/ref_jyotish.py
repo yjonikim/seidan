@@ -17,7 +17,7 @@ HEAD = {
     "tool2": "flatlib 0.2.3 (rulers and exaltations), jyotishganit 0.1.7 and PyJHora 5.0.8.5 (ashtakavarga places)",
     "sources": {
         "ayanamsa": "Swiss Ephemeris, SIDM_LAHIRI", "lon": "Swiss Ephemeris, sidereal mode", "sign": "Swiss Ephemeris, sidereal mode",
-        "house": "counted from Swiss Ephemeris positions", "drawn": "counted from Swiss Ephemeris positions", "rx": "Swiss Ephemeris, longitude an hour later; the mean nodes always run back", "nakshatra": "Swiss Ephemeris, sidereal mode", "varga": "Swiss Ephemeris positions, Parashara's rules",
+        "house": "counted from Swiss Ephemeris positions", "drawn": "counted from Swiss Ephemeris positions", "rx": "Swiss Ephemeris, motion over the hour around the birth; the mean nodes always run back", "nakshatra": "Swiss Ephemeris, sidereal mode", "varga": "Swiss Ephemeris positions, Parashara's rules",
         "dignity": "Swiss Ephemeris positions, flatlib tables", "combust": "Swiss Ephemeris positions, classical orbs", "waxing": "Swiss Ephemeris",
         "benefics": "Swiss Ephemeris positions, seidan's stated rule", "drishti": "Swiss Ephemeris positions, Parashara's rules",
         "panchanga": "Swiss Ephemeris positions and sunrise", "balance": "Swiss Ephemeris Moon, 365.25-day years", "mahadasha": "Swiss Ephemeris Moon, 365.25-day years",
@@ -193,7 +193,7 @@ def jyotish(c, jd, notes):
     out = {
         "ayanamsa": [R(true), R(mean)], "lon": [R(L[n], 7) for n in ORDER], "lagnaStretch": lagna_stretch, "sign": [sign[n] for n in ORDER], "house": [house[n] for n in ORDER],
         "nakshatra": [[int(L[n] * 27 // 360), int(L[n] * 108 // 360) % 4 + 1] for n in ORDER],
-        "varga": [vargas[n] for n in ORDER], "vargaEdge": edge, "rx": [n for n in SEVEN if sdiff(RA.lon(jd + 1 / 24.0, n), RA.lon(jd, n)) < 0] + ["Rahu", "Ketu"],
+        "varga": [vargas[n] for n in ORDER], "vargaEdge": edge, "rx": [n for n in SEVEN if sdiff(RA.lon(jd + 1 / 48.0, n), RA.lon(jd - 1 / 48.0, n)) < 0] + ["Rahu", "Ketu"],
         "dignity": dignity, "combust": combust, "waxing": waxing, "benefics": sorted(benefics), "drishti": looks,
         "panchanga": {"vara": vara, "sunriseVara": rise_vara, "tithi": int(elong // 12), "karana": karana, "yoga": int(total * 27 // 360)},
         "balance": [balance[0], R(balance[1], 5)], "mahadasha": [[x[0], iso(x[1])] for x in dashas], "currentMahadasha": cur,

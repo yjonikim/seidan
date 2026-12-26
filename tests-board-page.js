@@ -51,6 +51,9 @@ const ymd = (t) => new Date(t).toISOString().slice(0, 10);
   ok("the page opens on the first saved chart it can use: a blank or broken one is passed over", P.firstUsable({ Bb: good, Aa: blank, A0: null, A1: 5, A2: { ...good, lat: 95 } }) === "Bb" && P.firstUsable({ Zz: good, Bb: good }) === "Bb");
   ok("with no usable chart it opens on the empty form", P.firstUsable({}) === null && P.firstUsable({ Aa: blank }) === null); }
 
+{ const m = SRC.match(/for \(const id of \[([^\]]*)\]\)\s*for \(const type of \["input", "change"\]\)[^\n]*blank\(/), ids = m ? m[1].replace(/["\s]/g, "").split(",") : [];
+  ok("a change of any birth field, of the years or of the cluster numbers takes the board away (REVIEW-BOARD.md Q8)", ["bdate", "btime", "clockoff", "stdoff", "lat", "lon", "gender", "solartime", "from", "to", "clusterDays", "clusterMin"].every((id) => ids.includes(id)), ids); }
+
 /* ---------- the strips against the engine ---------- */
 for (const [args, o] of [["2000-01-01 12:00 0 0 51.5 0 female", { from: 2027, to: 2036, gloss: true }], ["1975-06-10 03:15 -4 -5 40.7 -74 male", { from: 2030, to: 2032, deep: true, clusterYearly: true }], ["2029-03-03 22:10 9 9 35 139 female", { from: 2029, to: 2031 }], ["1990-02-02 03:00 2 2 69.6 18.9 male", { from: 2027, to: 2028 }]]) {
   const a = args.split(" "), person = { date: a[0], time: a[1], clockoff: +a[2], stdoff: +a[3], lat: +a[4], lon: +a[5], gender: a[6] };

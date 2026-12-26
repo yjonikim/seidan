@@ -43,7 +43,7 @@ const chart = (birth, ...flags) => run("chart.js", [...birth.split(" "), "--only
   const q = SY.jyotish(a, none); ok("J4 no such note when the Moon keeps to one half", !/turns at 15°|between/.test(q.lines.join("\n")) && q.res.range[0] === q.res.range[1]);
   const bad = []; let partial = 0;
   for (let k = 0; k < 4000; k += 7) { const c = p("B", new Date(Date.UTC(1990, 0, 1 + k)).toISOString().slice(0, 10), "-", "male"), line = SY.jyotish(a, c).lines.find((l) => l.startsWith("Mangal"));
-    if (/B: clear from Moon, lagna unknown/.test(line)) partial++; if (/B: clear(?! from Moon, lagna unknown)/.test(line) || (/one-sided/.test(line) && !/B: Mars in H/.test(line))) bad.push(line); }
+    if (/B: clear from (Moon and )?Venus, lagna( and Moon)? unknown/.test(line)) partial++; if (/B: clear(?! from (Moon and )?Venus, lagna)/.test(line) || (/one-sided/.test(line) && !/B: Mars in H/.test(line))) bad.push(line); }
   ok(`J5 without a birth time Mars is never called clear outright, nor the pair one-sided on that ground (${partial} such days)`, !bad.length && partial > 5, bad[0]); }
 
 /* J6: --gloss puts English after every Sanskrit term, and changes nothing else */
@@ -62,6 +62,17 @@ const chart = (birth, ...flags) => run("chart.js", [...birth.split(" "), "--only
     for (const l of g.split("\n")) { if (row.test(l) || J.GLOSS_KEY.includes(l)) continue; const first = new Set(), bare = l.replace(/‹[^›]*›/g, (m) => m.replace(/\w/g, "_"));
       for (const m of bare.matchAll(re)) { met.add(m[1]); if (!first.has(m[1]) && !m[2] && !/^ +\S+ +[\d-]/.test(l)) bad.push(`${m[1]} in: ${l}`); first.add(m[1]); } } }
   ok(`J6 24 full charts with --gloss: every term (${met.size} different ones met) is followed by its English, the rest of the text is unchanged`, !bad.length, bad.slice(0, 4).join("\n     ")); }
+
+/* the site's spelling: every term of the engine's lists has English there too, once a line, in whatever form the page asks for */
+{ const N = J.namesOf("iast"), Y = N.Y, skip = ["papaNote", "dilutes", "kalaNote", "kemaNone", "mangalNote", "Maha", "Khala", "Dainya"], words = [...J.RASI, ...J.NAKS, ...N.TITHI, N.PURNIMA, N.AMAVASYA, N.SHUKLA, N.KRISHNA, N.DHAIYYA, ...N.VARA, ...N.NITYA.map((x) => x + " yoga"),
+    ...N.KARM.concat(N.KAR_FIXED, N.KIMSTUGHNA).map((x) => x + " kara\u1E47a"), ...Object.keys(Y).filter((k) => !skip.includes(k)).map((k) => Y[k])], mark = (t, en) => `[${t}|${en}]`;
+  const bad = words.filter((w) => !J.glossLine(`x ${w} y ${w}`, mark).startsWith(`x [${w}|`) || J.glossLine(`x ${w} y ${w}`, mark).split("[").length !== 2);
+  ok(`the site's spelling: all ${words.length} terms have English, the first time in a line`, !bad.length, bad.join("; "));
+  ok("a term inside a longer word is left alone", J.glossLine("Mah\u0101r\u0101ja Meshan", mark) === "Mah\u0101r\u0101ja Meshan"); }
+/* two planets in one line: the flag names its planet */
+{ const lines = []; for (let y = 1950; y < 1990; y++) lines.push(...chart(`${y}-07-10 12:00 +0 +0 45 0 female`).split("\n").filter((l) => /mutual aspect|conjunction|exchange/.test(l) && /\[/.test(l)).map((l) => [y, l]));
+  const bad = lines.filter(([, l]) => (l.match(/\[[^\]]*\]/g) || []).some((f) => { const m = f.match(/^\[(\w+) (combust|debilitated|combust, debilitated)\]$/); return !m || !l.split("[")[0].includes(m[1]); }));
+  ok(`${lines.length} yoga lines of two planets: each flag says whose it is`, lines.length > 20 && !bad.length, bad.slice(0, 3).join("\n     ")); }
 
 /* J7: a planet in the last 18 seconds of a sign */
 { const o = chart("1955-12-16 00:00 +0 +0 40 10 female", "--asof", "2000-01-01");      /* Sun at 29 deg 59.9 min of Vrischika */

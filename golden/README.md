@@ -135,5 +135,5 @@ Add `--check` to either tool to compare with the stored key and write nothing. D
 | `snapshot.json` | the frozen values |
 | `tolerances.json` | how far off a number may be, by century, and how that was measured |
 | `dlr.json` | Da Liu Ren: 720 boards and the solar instants they turn on. Made by `tools/make_dlr.py`, read by tests-dlr.py, not by tests-golden.js |
-| `known-disagreements.json` | what is waiting for a decision |
+| `known-disagreements.json` | differences that are known and explained |
 | `tools/` | the scripts that make the key |

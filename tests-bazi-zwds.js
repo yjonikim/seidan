@@ -202,6 +202,16 @@ for (const r of ZREF) {
   ok("--asof 2020-12-21 with the machine at UTC−11: day still 戊戌", t("2020-12-21", { TZ: "Pacific/Pago_Pago" }) === "庚子 戊子 戊戌");
 }
 
+/* the day a 節 falls: the as-of line, the year line and the day-by-day list all go by the instant, at that date's noon at the birthplace */
+{
+  const at = (place, d) => { const o = run([...place, "--only", "bazi", "--asof", d, "--daily", "1"]), l = o.match(/Pillars for \S+: (\S+) (\S+) (\S+)/), f = o.match(/^Month (\S+) · Year (\S+)/m), y = o.match(/^Year (\S+) \(as of/m)[1];
+    return l[1] === f[2] && l[2] === f[1] && l[1] === y && o.includes(`${d} `) ? l.slice(1).join(" ") : `they differ: ${l.slice(1)} / ${f.slice(1)} / ${y}`; };
+  const shanghai = ["1988-06-11", "14:20", "+8", "+8", "31.2", "121.5", "female"], samoa = ["1995-06-11", "10:20", "-11", "-11", "-13.8", "-171.8", "female"];
+  ok("2028-02-04, 立春 at 16:31 in Shanghai: at noon still 丁未 癸丑", at(shanghai, "2028-02-04") === "丁未 癸丑 己未", at(shanghai, "2028-02-04"));
+  ok("2028-02-05 in Shanghai: 戊申 甲寅", at(shanghai, "2028-02-05") === "戊申 甲寅 庚申", at(shanghai, "2028-02-05"));
+  ok("2028-02-04 in Samoa (UT-11) noon comes after it: 戊申 甲寅", at(samoa, "2028-02-04") === "戊申 甲寅 己未", at(samoa, "2028-02-04"));
+}
+
 /* ================= 8. fixture unchanged where nothing was wrong ================= */
 {
   const f = run([...FIX, "--only", "bazi,zwds", "--full", "--asof", "2026-12-09"]);
