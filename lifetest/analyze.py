@@ -4,6 +4,7 @@ python3 analyze.py OUTDIR EVENTS.jsonl check            false alarms and planted
 python3 analyze.py OUTDIR EVENTS.jsonl dev              tunes on the development half, writes OUTDIR/frozen.json
 python3 analyze.py OUTDIR EVENTS.jsonl held             the held-out half, once: refuses a second time
 python3 analyze.py OUTDIR EVENTS.jsonl both             both halves, partly tuned; only after held
+python3 analyze.py DEATHDIR MAINDIR/frozen.json death   the month of death in the last ten years of life (decoys.py --death); only after held
 EVENTS: { id, kind, date "YYYY[-MM[-DD]]", hard } a line."""
 import sys, json, os, random, zlib
 import numpy as np
@@ -30,6 +31,9 @@ def events():
         if len(L) > 15: L = random.Random(f"{SEED}:cap:{p['id']}").sample(L, 15)
         res[p["id"]] = L
     return res
+
+if mode == "death":
+    events = lambda: {p["id"]: [{"ms": [p["m1"] - p["m0"]], "hard": True, "exact": True}] for p in index}
 
 def halves():
     ids = sorted(p["id"] for p in index); random.Random(SEED).shuffle(ids); h = (len(ids) + 1) // 2
@@ -122,6 +126,9 @@ if mode == "dev":
     w = np.linalg.solve(C + np.eye(36) * np.trace(C) / 36, d); w /= np.abs(w).sum()
     json.dump({"pick": pick, "ridge": w.tolist(), "events_crc": zlib.crc32(open(evf, "rb").read())}, open(f"{out}/frozen.json", "w")); people = grp("dev")
 else:
+    if mode == "death":
+        assert os.path.exists(os.path.join(os.path.dirname(evf), "held.done")), "held first"
+        M, T, N, _ = table(index, ev, json.load(open(evf))["pick"]); json.dump(report(M, T, N, "OWN DEATH, last ten years of life"), open(f"{out}/result_death.json", "w")); sys.exit()
     fz = json.load(open(f"{out}/frozen.json")); pick = fz["pick"]; assert fz["events_crc"] == zlib.crc32(open(evf, "rb").read()), "the events changed after tuning"
     lock = f"{out}/held.done"
     if mode == "held": assert not os.path.exists(lock), "the held-out half has been run"; open(lock, "w").write("1")

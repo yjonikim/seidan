@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real chart + decoys for each person (PROTOCOL.md section 6), as input for score.js.
-python3 decoys.py PEOPLE.jsonl OUTDIR [--n 400] [--shards 4]
+python3 decoys.py PEOPLE.jsonl OUTDIR [--n 400] [--shards 4] [--death]
+--death: the window is the last ten years of life up to the month of death, for the separate death analysis.
 PEOPLE: { id, date, time, clockoff, stdoff, lat, lon, gender, death "YYYY-MM" } a line. Keep it outside the repository.
 Writes shard_K.jsonl (person by person, the real chart first), ages_K.jsonl (every real chart from 16 to 80, for the age swap), index.json."""
 import sys, json, random, datetime as dt
@@ -9,6 +10,7 @@ n = int(a[a.index("--n") + 1]) if "--n" in a else 400
 K = int(a[a.index("--shards") + 1]) if "--shards" in a else 4
 def window(p):
     y, m, _ = map(int, p["date"].split("-")); dy, dm = map(int, p["death"].split("-")[:2])
+    if "--death" in a: return dy * 12 + dm - 120, dy * 12 + dm - 1
     return (y + 16) * 12 + m - 1 + 1, min((y + 80) * 12 + m - 1, dy * 12 + dm - 1 - 12)
 F = [open(f"{out}/shard_{k}.jsonl", "w") for k in range(K)]; G = [open(f"{out}/ages_{k}.jsonl", "w") for k in range(K)]; index = []
 keys = ("clockoff", "stdoff", "lat", "lon", "gender")
