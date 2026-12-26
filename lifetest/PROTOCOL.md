@@ -147,3 +147,10 @@ Protocol v1 saved 2026-12-26T20:55:42Z
 - Ten people read twice: 73 events by each reader, 70 of them the same (kind and year).
 - Later waves fetch more people than needed, always the next in order; the sample is then what the rule gives when applied strictly in order to those with enough events.
 - A person whose biography states a birth time that contradicts the registry one by more than 15 minutes is left out (found in one case; the biographies are not otherwise searched for it, and readers do not see it).
+
+## Data locked (2026-12-26T22:07Z), before any real chart is computed
+
+99 people (35 women, 64 men; the list read so far ran out one short of 100, and it was left there): France 30, United States 28, Germany 18, Italy 14, Belgium 4, Netherlands 4, Algeria 1.
+922 events, 473 of them dated to the month or day; 412 hard. Fingerprints (SHA-256) of the two files, which stay outside the repository:
+people 3b5a793bcc6dce13ec7723e3888131c7fbc89fe4206d057cfa331239310a341b
+events 19d0a635b3ff185cf81f44fd0f5e6336d87379ca4c21d364b20eb0d4d8c72ae7
