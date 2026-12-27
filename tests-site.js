@@ -77,7 +77,7 @@ class El {
   select() {} focus() {}
 }
 const SAVED = { Seed: { name: "Seed", date: "1970-01-01", time: "12:00", clockoff: 0, stdoff: 0, lat: 0, lon: 0, gender: "male" } };
-function makeSite(saved) {      /* saved: the charts already in this browser's storage, or null for a first visit */
+function makeSite(saved, tint) {      /* saved: the charts already in this browser's storage, or null for a first visit */
   const els = {}, store = new Map();
   const document = {
     getElementById: (id) => els[id] || (els[id] = new El("div", id)),
@@ -95,6 +95,7 @@ function makeSite(saved) {      /* saved: the charts already in this browser's s
     Astronomy: A, Solar: LJ.Solar, Lunar: LJ.Lunar, LunarUtil: LJ.LunarUtil, iztro, SeidanExtras: X, SeidanSynastry: S, SeidanShadbala: SB, SeidanWest: require("./core-west.js") };
   win.SeidanChinese = require("./core-chinese.js");   /* shared Chinese engine, loaded before app.js as in index.html */
   win.SeidanJyotish = require("./core-jyotish.js");   /* shared Jyotish engine */
+  win.SeidanTint = tint || require("./tint.js");   /* the coloring; the check at the end hands in one that colors nothing */
   win.window = win;
   document.getElementById("startNote").hidden = true;      /* as in index.html */
   if (saved) localStorage.setItem("calculador.profiles.v1", JSON.stringify(saved));
@@ -167,8 +168,8 @@ const RASI = ["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vris
 const carry = (t) => t.replace(/(\d+)°60′ (\w+)/g, (all, d, sg) => { const L = SIGNS.includes(sg) ? SIGNS : RASI.includes(sg) ? RASI : null; if (!L) return all;
   let dd = +d + 1, si = L.indexOf(sg); if (dd === 30) { dd = 0; si = (si + 1) % 12; } return `${dd}°00′ ${L[si]}`; });
 const sq = (s) => String(s).replace(/\s+/g, " ").trim();
-const cells = (html) => (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).map(tr => (tr.match(/<td[^>]*>[\s\S]*?<\/td>/g) || []).map(td => sq(decode(td.replace(/<span class="gl">[^<]*<\/span>/g, ""))))).filter(r => r.length);
-const noGl = (h) => sq(decode(h.replace(/<span class="gl">[^<]*<\/span>/g, "")));
+const cells = (html) => (html.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).map(tr => (tr.match(/<td[^>]*>[\s\S]*?<\/td>/g) || []).map(td => sq(decode(td.replace(/<span class="gl">(?:[^<]|<span class="e-[a-z]+">[^<]*<\/span>)*<\/span>/g, ""))))).filter(r => r.length);
+const noGl = (h) => sq(decode(h.replace(/<span class="gl">(?:[^<]|<span class="e-[a-z]+">[^<]*<\/span>)*<\/span>/g, "")));
 
 const CHARTS = [   /* synthetic only: date, time, clock off, std off, lat, lon, gender, true solar, as-of */
   ["1975-03-09", "06:15", -5, -5, 40.7, -74.0, "male", true, "2026-06-01"],
@@ -224,12 +225,12 @@ function parity(c, tzLabel) {
   ok(`${tag}: four pillars`, sp === pills, { site: sp, cli: pills });
   const luckCli = (L.find(l => /^\S\S·\S+@\d+\(\d+\)/.test(l)) || "").trim().split(/\s+/).map(x => x.replace(/·\S+@/, "@").replace(/\((\d+)\)/, " $1"));
   const luckSite = ($("luckOut").innerHTML.match(/<div class="role">[\s\S]*?<\/div><div class="god">[\s\S]*?<\/div><div class="gan">[\s\S]*?<\/div><div class="zhi">[\s\S]*?<\/div>/g) || [])
-    .map(h => { const m = h.match(/role">(\d+)歲(?:<span class="gl">[^<]*<\/span>)?<br>(\d+)</); const gz = (h.match(/<div class="(?:gan|zhi)">[\s\S]*?<\/div>/g) || []).map(noGl).join(""); return `${gz}@${m[1]} ${m[2]}`; });
+    .map(h => { const m = h.match(/role">(\d+)歲(?:<span class="gl">(?:[^<]|<span class="e-[a-z]+">[^<]*<\/span>)*<\/span>)?<br>(\d+)</); const gz = (h.match(/<div class="(?:gan|zhi)">[\s\S]*?<\/div>/g) || []).map(noGl).join(""); return `${gz}@${m[1]} ${m[2]}`; });
   ok(`${tag}: luck pillars`, JSON.stringify(luckSite) === JSON.stringify(luckCli), { site: luckSite, cli: luckCli });
   const bx = L.slice(L.findIndex(l => l.startsWith("Na yin")), L.findIndex(l => l.startsWith("=== ZWDS"))).filter(Boolean).map(sq);
   ok(`${tag}: BaZi extras`, JSON.stringify($("baziExtra").innerHTML.split("\n").filter(Boolean).map(noGl)) === JSON.stringify(bx), bx[0]);
   const today = out.match(/^(?:Pillars for \S+|Today's pillars): (.*)$/m)[1];
-  const metaTxt = decode($("baziMeta").innerHTML.replace(/<span class="gl">[^<]*<\/span>/g, ""));
+  const metaTxt = decode($("baziMeta").innerHTML.replace(/<span class="gl">(?:[^<]|<span class="e-[a-z]+">[^<]*<\/span>)*<\/span>/g, ""));
   ok(`${tag}: as-of pillars`, metaTxt.includes(`: ${today}`), { site: metaTxt.split("\n")[1], cli: today });
   /* zwds */
   const zi = L.findIndex(l => l.startsWith("=== ZWDS")), zcli = {};
@@ -368,6 +369,23 @@ for (const [where, clock, std, lat, lon] of [["New York", -5, -5, 40.7, -74.0], 
 }
 
 /* import: malformed files and bad entries are refused cleanly; names are stored as data */
+/* ---------- the coloring (tint.js) adds tags and nothing else ---------- */
+{
+  const T = require("./tint.js"), plain = Object.assign({}, T, { tint: (h) => h, aspect: (n) => n, hua: (h) => h, signVar: () => "var(--ink)" });
+  const NAME = "Leo 甲 <b>fire</b> & Aries", a = makeSite(null), b = makeSite(null, plain);
+  const IDS = ["anglesOut", "houseNote", "dignityOut", "transitOut", "timingOut", "timingExtra", "wheel", "pillarsOut", "luckOut", "baziExtra", "baziMeta", "zwOut", "zwFlyOut", "rasiOut", "navamsaOut", "panchOut", "vargaOut", "karakaOut", "avOut", "sbOut", "yogaOut", "dashaOut", "drishtiOut", "jyMeta"];
+  const all = (s) => Object.fromEntries([...IDS.map(id => [id, s.$(id).textContent]), ...["planetTable", "nakTable"].map(id => [id, s.$(id).querySelector("tbody").textContent])]);
+  const bad = [], seen = { a: "", b: "" };
+  for (const c of CHARTS) {
+    for (const s of [a, b]) { s.calc([...c.slice(0, 9), NAME]); s.$("transitDate").value = "2026-07-07"; s.$("transitBtn").click(); }
+    const x = all(a), y = all(b); for (const k in x) if (x[k] !== y[k]) bad.push(`${c[0]} ${k}`);
+    for (const id of [...IDS]) { seen.a += a.$(id).innerHTML; seen.b += b.$(id).innerHTML; }
+  }
+  ok(`coloring: with and without it, the words of every tab are the same (${CHARTS.length} charts, ${IDS.length + 2} parts each)`, !bad.length, bad);
+  ok("coloring: it is really there in one and not in the other", ["e-wood", "e-fire", "e-earth", "e-metal", "e-water", "e-air", "a-flow", "a-tense", "hua-lu", "hua-quan", "hua-ke", "hua-ji"].every(k => seen.a.includes(`class="${k}"`) || seen.a.includes(` ${k}"`)) && !/class="(e|a)-|class="hua/.test(seen.b));
+  ok("coloring: a chart name stays escaped and uncolored, even one that holds a sign, a stem and a tag", a.$("zwOut").innerHTML.includes('<div class="who">Leo 甲 &lt;b&gt;fire&lt;/b&gt; &amp; Aries</div>'));
+}
+
 (async () => {
   /* blind packet at polar latitudes, through the Blind test tab: three saved charts ticked, "Build blind packet" pressed.
      The midnight-sun chart (1992-06-21 23:30, 78.22N) must read diurnal and the polar-night chart (1980-01-15, 78.22N)

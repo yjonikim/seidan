@@ -23,6 +23,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | **Site (the website)** | | |
 | index.html | The page itself: layout, styles, and the list of scripts it loads | "the page HTML" |
 | app.js | Everything the website does: draws the tabs, wheel and boards, saves charts in the browser, import/export, blind-test tab | "the site code" |
+| tint.js | The color code of the main page: decides which word gets which color (stems, branches, signs, aspects, the four transformations). The colors themselves are at the top of index.html | "the color code" |
 | elect.html | The strike calendar's own page (linked from the top of the main page): layout and styles | "the strike calendar page" |
 | elect-app.js | Everything that page does: draws the year, the day panel, the rule switches, the hour finder, keyboard use, saves rules in the browser, CSV and calendar downloads | "the strike calendar page code" |
 | board.html | The technique board's own page (linked from the top of the main page): layout and styles | "the board page" |
@@ -45,6 +46,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 | tests-jyotish.js, tests-vargas.js | Jyotish against Swiss Ephemeris and PyJHora; higher vargas, Vimsopaka, karakas | "the Jyotish tests", "the varga tests" |
 | tests-torture-jyotish.js | What the second Jyotish stress test left behind: seven findings, all fixed | "the Jyotish torture tests" |
 | tests-site.js | Runs the real site code without a browser and compares it with chart.js | "the site tests" |
+| tests-tint.js | The color code: every stem, branch and sign gets the right element, no letter changes, every color is readable on its ground | "the color tests" |
 | tests-cli.js | Bad input, flags, and random fuzzing for chart.js, synastry.js, tree.js, blind.js | "the CLI tests" |
 | tests-synastry-tree.js | Synastry and tree share the engine fixes | "the synastry tests" |
 | tests-elect.js | Every edge of the 2027 strike calendar against Swiss Ephemeris, its rules, finder and command line | "the election tests" |
@@ -83,6 +85,7 @@ The math lives in a few "engine" files: one for Western astrology, one for the C
 
 - A degree prints one minute apart in two places: the truncating helper `signDegMin` / `fmtDegMin` in extras.js.
 - The website looks wrong but the command line is right: app.js (or index.html for layout). If an engine change does not show on the site, check the `?v=` number on its script tag in index.html.
+- A word has the wrong color, or none: tint.js. The color itself, or the small key above a tab: index.html.
 - A planet, house, aspect, lot or dignity is off: core-west.js.
 - A BaZi pillar or luck pillar (or its start date) is off: core-chinese.js, with `baziLunar` and `luckPillars` in extras.js. A whole day off, near the date line: `dateLineDays` in core-chinese.js.
 - The day-by-day BaZi list (`--daily`) is off: `baziDays` in core-chinese.js; the relation wording comes from synastry.js; the printing (and its English under `--gloss`) is in chart.js. Command line only so far, not on the site. Each row is the pillars a birth at the birthplace would have at noon of that date on the chart clock, made by the same `pillars()` as the natal chart (so beside the date line too). The "Pillars for DATE" line and the "Year ... (as of ...)" line use the same function (`pillarsOn`), so they cannot differ from the list.
@@ -154,7 +157,8 @@ node tests-jyotish.js        # 56, ~7 s
 node tests-vargas.js         # 42, ~8 s
 node tests-torture-jyotish.js  # 16, ~10 s (the checks left by the second Jyotish stress test)
 node tests-cli.js            # 149, ~26 s (--fuzz N [--seed S] for more)
-node tests-site.js           # 724, ~8 s
+node tests-site.js           # 727, ~8 s
+node tests-tint.js           # 78, under 1 s (the color code; run it with tests-site.js when tint.js, app.js or the palette in index.html changes)
 node tests-synastry-tree.js  # 135, ~9 s
 node tests-timing.js         # 6540, ~50 s
 node tests-gloss.js          # 132, ~60 s
@@ -179,7 +183,8 @@ Run the suite(s) for the files you touched before proposing a merge; run tests-s
 - Engines are pure: plain inputs in, plain data (or text lines) out; no DOM, no console, no `process`, no reading the clock ("today" is passed in). The astronomy library is passed in as `A`.
 - Every engine file works in both Node and the browser via the `IS_NODE` switch at its top: `module.exports` under Node, a `window.Seidan*` global in the browser (SeidanWest, SeidanChinese, SeidanJyotish, SeidanExtras, SeidanShadbala, SeidanSynastry). Keep that pattern in any new shared file.
 - One copy of each borrowed library, for the site and for Node. Under Node take them from libs.js (`const { A, Solar, astro } = require("./libs.js")`), never from an npm package by name: a separate install drifted from the site once (iztro 2.7.1 against 2.6.1, wrong ZWDS boards on the site for 23:xx births at a lunar month-end). tests-site.js fails if a script does.
-- index.html loads the vendored libraries (tagged with their version numbers, which must match libs.js), then synastry.js, extras.js, shadbala.js, the three core-*.js files, then app.js, each with a `?v=N` cache-buster. Bump the number of any script you change so browsers fetch the new copy.
+- index.html loads the vendored libraries (tagged with their version numbers, which must match libs.js), then synastry.js, extras.js, shadbala.js, the three core-*.js files, tint.js, then app.js, each with a `?v=N` cache-buster. Bump the number of any script you change so browsers fetch the new copy.
+- The color code is for eyes only. tint.js (global SeidanTint) takes finished markup and adds `<span>`s, never a letter: visible text, copied text, the blind packet, the synastry text, the JSON export and the saved wheel PNG are the same with and without it (tests-site.js runs app.js both ways). The palette is defined once, as CSS variables at the top of index.html, each at 4.5:1 or better on its ground. Color text on its way into `innerHTML`, never inside `fmtLon` / `fmtSid` (the blind packet prints those), and never a chart name. The page's words name two colors, "Day master in red" and "red/gold center lines": the red frame and label of the day master, `--tense` (a red) and `--flow` (a gold) keep them true. The keys are drawn with CSS `content`, so they are not in the page's text. No red = bad or green = good. The board and the strike calendar are deliberately left out: the board's tones only tell neighbours apart, and the calendar's marks have meanings of their own.
 - Printed positions truncate to the arcminute through one helper, `signDegMin` in extras.js (orbs: `fmtDegMin`; Jyotish via `sidDegMin`, which calls it). 29°59′59″ prints 29°59′, never the next sign. Do not add a rounding formatter. (Exception left as is: transit orbs in chart.js round.)
 - The varga rules exist once (`vargaSignAt` in core-jyotish.js); `vargaSign` in extras.js and shadbala.js read them from there. The Lahiri ayanamsa and mean node exist only in core-jyotish.js.
 - tests-west.js evaluates chart.js source in its own scope and calls `placidusHouse`, `natalAspects`, `boundLord`, `faceLord` by those names. The functions live in core-west.js; chart.js pulls them in under those names on one line. Keep that line.

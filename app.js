@@ -25,6 +25,9 @@
   function signDegMin(L) { return window.SeidanExtras.signDegMin(L); }
   const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo",
                  "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+  /* color: which term gets which element color is decided in tint.js, the colors are in index.html. It only ever adds tags to finished
+     markup, never to a chart name, and fmtLon and the like stay plain because the blind packet prints them too */
+  const TN = window.SeidanTint, cn = (h) => TN.tint(h, "cn"), sg = (h) => TN.tint(h, "sign");
   const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
   /* ---------- profiles ---------- */
@@ -109,11 +112,11 @@
     for (const r of w.rows) {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${r.body}${r.rx ? ' <span class="rx">Rx</span>' : ""}</td>` +
-        `<td>${fmtLon(r.lon)}</td><td class="num">${r.lon.toFixed(2)}°</td><td>P${r.ph}${w.porphyry ? " · Po" + r.po : ""} · WS${r.house}</td>`;
+        `<td>${sg(fmtLon(r.lon))}</td><td class="num">${r.lon.toFixed(2)}°</td><td>P${r.ph}${w.porphyry ? " · Po" + r.po : ""} · WS${r.house}</td>`;
       tb.appendChild(tr);
     }
     $("anglesOut").innerHTML =
-      `<span>Asc ${fmtLon(w.asc)}</span><span>MC ${fmtLon(w.mc)}</span>`;
+      sg(`<span>Asc ${fmtLon(w.asc)}</span><span>MC ${fmtLon(w.mc)}</span>`);
     $("houseNote").textContent = w.porphyry ? `${window.SeidanExtras.PORPHYRY_NOTE} (polar circle; Po = Porphyry house, wheel spokes are Porphyry cusps).` : "";
     const dg = dignities(w);
     const lp = lotsAndProfection(w, $("bdate").value);
@@ -127,7 +130,7 @@
     html += `<p class="bazimeta">Aspects \u2014 traditional orbs (Sun 15\u00B0, Moon 12\u00B0, Mercury/Venus 7\u00B0, Mars 8\u00B0, Jupiter/Saturn 9\u00B0, outers 5\u00B0); in aspect when within the mean of the two orbs.</p>` +
       `<table><thead><tr><th>Planet</th><th>Aspect</th><th>Planet</th><th class="num">Orb</th><th>Motion</th></tr></thead><tbody>`;
     for (const x of natalAspects(w.rows, w.asc, w.mc))
-      html += `<tr><td>${x.a}</td><td>${x.name}${x.outOfSign ? " (out of sign)" : ""}</td><td>${x.b}</td><td class="num">${dmo(x.orb)}</td><td>${x.motion}</td></tr>`;
+      html += `<tr><td>${x.a}</td><td>${TN.aspect(x.name)}${x.outOfSign ? " (out of sign)" : ""}</td><td>${x.b}</td><td class="num">${dmo(x.orb)}</td><td>${x.motion}</td></tr>`;
     html += "</tbody></table>";
     try {
       const pf = readForm();
@@ -135,7 +138,7 @@
         ut: utDate(pf), lat: pf.lat, lon: pf.lon, clockoff: pf.clockoff, fmt: fmtLon });
       html += `<p class="bazimeta">${ex.map(x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("\n")}</p>`;
     } catch (err) { /* extras are optional */ }
-    $("dignityOut").innerHTML = html;
+    $("dignityOut").innerHTML = sg(html);
     lastW = w;
     renderWheel(w, lastTransits);
   }
@@ -173,11 +176,11 @@
       html += `<table><thead><tr><th>Transit</th><th>Aspect</th><th>Natal</th><th class="num">Orb</th></tr></thead><tbody>`;
       for (const h of tr.hits) {
         const tm = Math.round(h.orb * 60), om = Math.floor(tm / 60), os = tm % 60;
-        html += `<tr><td>${h.t} ${fmtLon(tr.rows.find(r=>r.body===h.t).lon)}</td><td>${h.name}</td><td>${h.n}</td><td class="num">${om}°${String(os).padStart(2,"0")}′</td></tr>`;
+        html += `<tr><td>${h.t} ${fmtLon(tr.rows.find(r=>r.body===h.t).lon)}</td><td>${TN.aspect(h.name)}</td><td>${h.n}</td><td class="num">${om}°${String(os).padStart(2,"0")}′</td></tr>`;
       }
       html += "</tbody></table>";
     }
-    $("transitOut").innerHTML = html;
+    $("transitOut").innerHTML = sg(html);
   }
 
   /* ---------- timing: firdaria, progressions, solar arc ---------- */
@@ -210,18 +213,18 @@
     h += `</tbody></table>`;
     if (t.hits.length) {
       h += `<table><thead><tr><th>Directed</th><th>Aspect</th><th>Natal</th><th class="num">Orb</th></tr></thead><tbody>`;
-      for (const x of t.hits) h += `<tr><td>${x.tag} ${x.t}</td><td>${x.nm}</td><td>${x.n}</td><td class="num">${x.orb.toFixed(2)}\u00B0</td></tr>`;
+      for (const x of t.hits) h += `<tr><td>${x.tag} ${x.t}</td><td>${TN.aspect(x.nm)}</td><td>${x.n}</td><td class="num">${x.orb.toFixed(2)}\u00B0</td></tr>`;
       h += `</tbody></table>`;
     } else h += `<p class="bazimeta">No progressed/SA hits within 1\u00B0.</p>`;
     }
-    $("timingOut").innerHTML = h;
+    $("timingOut").innerHTML = sg(h);
     try {
       const E = window.SeidanExtras, dg = dignities(w), lp = lotsAndProfection(w, p.date), as = asOf();
-      $("timingExtra").textContent = [
+      $("timingExtra").innerHTML = sg(esc([
         ...E.zodiacalReleasing({ fortune: lp.fortune, spirit: lp.spirit, ut: bd, asof: as, asofYmd: asOfDay() }), "",
         ...E.profections({ asc: w.asc, birth: p.date, asof: as, asofYmd: asOfDay() }), "",
         ...E.solarReturn(window.Astronomy, { rows: w.rows, asc: w.asc, ut: bd, year: asOfYMD().y, lat: p.lat, lon: p.lon, birth: p.date, asof: as, asofYmd: asOfDay() }),
-      ].join("\n");
+      ].join("\n")));
     } catch (err) { $("timingExtra").textContent = ""; }
   }
   /* ---------- wheel ---------- */
@@ -243,7 +246,7 @@
       const [x1, y1] = pt(i * 30, 164), [x2, y2] = pt(i * 30, 190);
       s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink-faded)" stroke-width="1"/>`;
       const [gx, gy] = pt(i * 30 + 15, 177);
-      s += `<text x="${gx}" y="${gy}" font-size="15" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${SIGN_GLYPHS[i]}${VS}</text>`;
+      s += `<text x="${gx}" y="${gy}" font-size="15" text-anchor="middle" dominant-baseline="central" fill="${TN.signVar(i)}">${SIGN_GLYPHS[i]}${VS}</text>`;
     }
     const spokes = w.cusps || w.porphyry;         /* Placidus, or Porphyry where Placidus is undefined */
     if (spokes) {
@@ -269,7 +272,7 @@
       s += `<text x="${ax}" y="${ay}" font-size="9" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">Asc</text>`;
     }
     // aspect lines (to exact positions on inner circle)
-    const ASP_COL = { 60: "var(--thread)", 90: "var(--seal)", 120: "var(--thread)", 180: "var(--seal)" };
+    const ASP_COL = { 60: "var(--flow)", 90: "var(--tense)", 120: "var(--flow)", 180: "var(--tense)" };
     for (const a of CW.wheelAspects(w.rows)) {   /* which pairs get a line (and at what orbs) is the engine's */
       const [x1, y1] = pt(w.rows[a.i].lon, 70), [x2, y2] = pt(w.rows[a.j].lon, 70);
       s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ASP_COL[a.ang]}" stroke-width="1" opacity="0.55"/>`;
@@ -326,10 +329,10 @@
     for (const pl of b.pillars) {
       const div = document.createElement("div");
       div.className = "pillar" + (pl.dm ? " daymaster" : "");
-      div.innerHTML = `<div class="role">${pl.role}</div>` +
+      div.innerHTML = cn(`<div class="role">${pl.role}</div>` +
         `<div class="god">${g(pl.god)}</div>` +
         `<div class="gan">${g(pl.gz[0])}</div><div class="zhi">${g(pl.gz[1])}</div>` +
-        `<div class="hide">${g("藏")} ${pl.hide.map((hg, i) => `<span class="hs">${g(hg)}·${g(pl.zgods[i])}</span>`).join(" ")}</div>`;
+        `<div class="hide">${g("藏")} ${pl.hide.map((hg, i) => `<span class="hs">${g(hg)}·${g(pl.zgods[i])}</span>`).join(" ")}</div>`);
       out.appendChild(div);
     }
     const lk = $("luckOut");
@@ -340,20 +343,20 @@
       const div = document.createElement("div");
       div.className = "pillar small" + (l.current ? " nowpillar" : "");
       div.title = `starts ${l.start}`;
-      div.innerHTML = `<div class="role">${l.age}${g("歲")}<br>${l.year}</div>` +
+      div.innerHTML = cn(`<div class="role">${l.age}${g("歲")}<br>${l.year}</div>` +
         `<div class="god">${g(l.god)}</div>` +
-        `<div class="gan">${g(l.gz[0])}</div><div class="zhi">${g(l.gz[1])}</div>`;
+        `<div class="gan">${g(l.gz[0])}</div><div class="zhi">${g(l.gz[1])}</div>`);
       row.appendChild(div);
     }
     lk.appendChild(row);
     let ss = `<p class="bazimeta">${g("神煞")}: ${b.stars.length ? b.stars.join("\u2002") : "—"}\n` +
       `${g("空亡")} (day ${g(b.xk)})` + (b.voidLuck.length ? ` — void luck pillars: ${b.voidLuck.map(v => { const [gz, age] = v.split("@"); return `${g(gz)}@${age}`; }).join(", ")}` : "") + `</p>`;
-    lk.insertAdjacentHTML("beforeend", ss);
-    $("baziExtra").innerHTML = (b.extras || []).map(glossHtml).join("\n");
-    $("baziMeta").innerHTML =
+    lk.insertAdjacentHTML("beforeend", cn(ss));
+    $("baziExtra").innerHTML = (b.extras || []).map((l) => cn(glossHtml(l))).join("\n");
+    $("baziMeta").innerHTML = cn(
       `Lunar date: ${gx(b.lunarStr, b.lunarEn)}. Day master in red. Hour from ${b.timeUsed} time.\n` +
       `Pillars ${asOfLabel()}: ${b.today.split(" ").map(g).join(" ")}\n` +
-      `${g("神煞")} conventions: ${g("天乙")} uses ${g("甲戊庚")}→${g("丑未")}; group stars checked from year and day branch.`;
+      `${g("神煞")} conventions: ${g("天乙")} uses ${g("甲戊庚")}→${g("丑未")}; group stars checked from year and day branch.`);
   }
 
   /* ---------- ZWDS ---------- */
@@ -375,8 +378,8 @@
       cell.style.gridColumn = pos[0];
       cell.style.gridRow = pos[1];
       const majors = pal.majors.map(s =>
-        g(s.name) + (s.brightness ? `(${g(s.brightness)})` : "") + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");
-      const minors = pal.minors.map(s => g(s.name) + (s.mutagen ? `·${g(s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
+        g(s.name) + (s.brightness ? `(${g(s.brightness)})` : "") + (s.mutagen ? `·${TN.hua(g(s.mutagen), s.mutagen)}` : "")).join(" ");
+      const minors = pal.minors.map(s => g(s.name) + (s.mutagen ? `·${TN.hua(g(s.mutagen), s.mutagen)}` : "")).join(" ");   /* 左辅 右弼 文昌 文曲 carry 科/忌 too */
       cell.innerHTML = `<div class="pname">${g(pal.name)}${pal.isBody ? ` <span class="shenbadge" title="Body palace 身宫">${g("身")}</span>` : ""}</div>` +
         `<div class="major">${majors || "—"}</div>` +
         `<div class="minor">${minors}</div>` +
@@ -390,19 +393,19 @@
       const fly = window.SeidanChinese.zwdsFly(chart, asOfDay(), p.date);
       if (!fly.ok) throw new Error(fly.error);
       const LABEL = { decadal: "Decade \u5927\u9650", yearly: "Year \u6D41\u5E74", monthly: "Month \u6D41\u6708", daily: "Day \u6D41\u65E5" };
-      let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${g("\u7984")} \u00B7 ${g("\u6743")} \u00B7 ${g("\u79D1")} \u00B7 ${g("\u5FCC")}); the Life palace of each layer falls on the natal palace shown.</p>` +
+      let fh = `<p class="bazimeta">Flying \u56DB\u5316 ${asOfLabel()} (order: ${["\u7984", "\u6743", "\u79D1", "\u5FCC"].map(x => TN.hua(g(x), x)).join(" \u00B7 ")}); the Life palace of each layer falls on the natal palace shown.</p>` +
         `<table><thead><tr><th>Layer</th><th>Stem-branch</th><th>Four transformations</th><th>Life palace on natal</th></tr></thead><tbody>`;
       for (const ly of fly.layers)
         fh += ly.inEffect
-          ? `<tr><td>${LABEL[ly.key]}</td><td>${g(ly.gz)}</td><td>${ly.mutagen.map(x => g(x)).join(" \u00B7 ")}</td><td>${g(ly.palace)}</td></tr>`
+          ? `<tr><td>${LABEL[ly.key]}</td><td>${cn(g(ly.gz))}</td><td>${ly.mutagen.map((x, i) => TN.hua(g(x), i)).join(" \u00B7 ")}</td><td>${g(ly.palace)}</td></tr>`
           : `<tr><td>${LABEL[ly.key]}</td><td colspan="3">none in effect (${fly.beforeBirth ? "before birth" : `past the last ${g("\u5927\u9650")}`})</td></tr>`;   /* the reason the CLI prints too */
       $("zwFlyOut").innerHTML = fh + "</tbody></table>";
     } catch (err) { $("zwFlyOut").innerHTML = ""; }
     const center = document.createElement("div");
     center.className = "zwcenter";
     center.innerHTML = `<div class="who">${esc(p.name || "—")}</div>` +
-      `<div class="bureau">${g(zb.bureau)}</div>` +
-      `<div class="meta">${zb.lunarEn ? gx(zb.lunarDate, zb.lunarEn) : zb.lunarDate}<br>${String(zb.chineseDate).split(" ").map(g).join(" ")}</div>`;
+      `<div class="bureau">${cn(g(zb.bureau))}</div>` +
+      `<div class="meta">${zb.lunarEn ? gx(zb.lunarDate, zb.lunarEn) : zb.lunarDate}<br>${String(zb.chineseDate).split(" ").map(x => cn(g(x))).join(" ")}</div>`;
     out.appendChild(center);
   }
 
@@ -426,11 +429,11 @@
     return { lagnaS: lay.lagnaSign, houseSigns: lay.houseSigns,
       labels: lay.bySign.map(list => list.map(o => o.ab + (useNav ? "" : ` ${o.deg}\u00B0`) + (o.rx ? "\u1D3F" : ""))) };
   }
-  function svgLines(x, y, lines, signNum) {
+  function svgLines(x, y, lines, signNum) {      /* the first line is the sign's number, in the color of its element */
     const all = [`#${signNum}`, ...lines];
     const y0 = y - (all.length - 1) * 5.5;
     return all.map((t, i) =>
-      `<text x="${x}" y="${y0 + i * 11}" font-size="${i ? 10 : 8}" text-anchor="middle" dominant-baseline="central" fill="${i ? "var(--ink)" : "var(--ink-faded)"}" ${i ? 'font-weight="700"' : ""}>${t}</text>`
+      `<text x="${x}" y="${y0 + i * 11}" font-size="${i ? 10 : 8}" text-anchor="middle" dominant-baseline="central" fill="${i ? "var(--ink)" : TN.signVar(signNum - 1)}" ${i ? 'font-weight="700"' : ""}>${t}</text>`
     ).join("");
   }
   /* North Indian diamond: fixed house positions, signs rotate */
@@ -468,7 +471,7 @@
       if (sn === lagnaS)
         s += `<line x1="${x}" y1="${y}" x2="${x + 16}" y2="${y + 16}" stroke="var(--seal)" stroke-width="1.5"/>`;
       /* three letters, top-right: two letters collided (Me/Vr/Ka twice, Ma/Me also planets) and sat under the lagna slash */
-      s += `<text x="${x + 70}" y="${y + 10}" font-size="7" text-anchor="end" fill="var(--ink-faded)">${RASI3[sn]}</text>`;
+      s += `<text x="${x + 70}" y="${y + 10}" font-size="7" text-anchor="end" fill="${TN.signVar(sn)}">${RASI3[sn]}</text>`;
       const ls = labels[sn], y0 = y + 38 - (ls.length - 1) * 5.5;
       for (let i = 0; i < ls.length; i++)
         s += `<text x="${x + 38}" y="${y0 + i * 11}" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${ls[i]}</text>`;
@@ -577,6 +580,7 @@
       `Sidereal = tropical \u2212 ayan\u0101\u1E43\u015Ba (\u00B11\u2032); whole-sign bh\u0101vas from Lagna; mean-node R\u0101hu; ` +
       `da\u015B\u0101 year = 365.25d; nodal d\u1E5B\u1E63\u1E6Di omitted (conventions vary). Charts use tropical Asc \u2212 ayan\u0101\u1E43\u015Ba, same birth moment as Western (no solar-time shift).`;
     glossJyotish();
+    for (const el of [$("panchOut"), tb, $("vargaOut")]) el.innerHTML = sg(el.innerHTML);      /* after the glosses, which look for plain terms */
   }
   $("jyStyleBtn").addEventListener("click", () => {
     jyStyle = jyStyle === "north" ? "south" : "north";
@@ -626,6 +630,7 @@
       renderBazi(calcBazi(p));
       renderZwds(calcZwds(p), p);
       $("startNote").hidden = true;
+      for (const k of document.querySelectorAll(".colorkey")) k.hidden = false;
     } catch (err) {
       showError("Calculation failed: " + ((err && err.message) || String(err)));
     }
@@ -745,7 +750,8 @@
     const svgEl = $("wheel").querySelector("svg");
     if (!svgEl) return;
     const cs = getComputedStyle(document.documentElement);
-    let raw = svgEl.outerHTML;
+    /* the saved picture keeps the plain colors it has always had: exports do not change with the page's coloring */
+    let raw = svgEl.outerHTML.replace(/var\(--(fire|earth|air|water)\)/g, "var(--ink)").replace(/var\(--flow\)/g, "var(--thread)").replace(/var\(--tense\)/g, "var(--seal)");
     for (const v of ["ink","ink-faded","seal","thread","rule","paper"]) {
       raw = raw.split(`var(--${v})`).join(cs.getPropertyValue("--" + v).trim());
     }

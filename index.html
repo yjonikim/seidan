@@ -14,6 +14,14 @@
   --seal:#A63A2E;
   --thread:#8C7A45;
   --rule:#C9C7BE;
+  /* The color code: the one place these colors are defined (which term gets which: tint.js; the numbers are checked by tests-tint.js).
+     Each reads at 4.5:1 or better on the paper. Fire, earth and water mean the same in both element sets; metal is Chinese only, air Western
+     and Jyotish only. Color is never the only clue: the word or character is always there. */
+  --wood:#177B3B; --fire:#D02409; --earth:#653C00; --water:#0B2F9C;
+  --metal:#545B69; --metal-bg:#E0E3E8;   /* metal also has a silver ground, or it would pass for the page's faded print */
+  --air:#9A3FA6;
+  --flow:#836300; --tense:#9C1650;       /* aspects; the note under the wheel calls them gold and red, so they stay a gold and a red */
+  --lu:#6B4A00; --lu-bg:#F6E2A6; --quan:#6E1254; --quan-bg:#E8BFDC; --ke:#0B5F80; --ke-bg:#D9EFF6; --ji:#1E2438; --ji-bg:#C3C7D4;   /* 祿 權 科 忌 */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{font-size:16px}
@@ -89,7 +97,10 @@ td.num{text-align:right}
 .pillar .gan,.pillar .zhi{font-size:1.9rem;line-height:1.25;font-weight:700}
 .pillar .hide{font-size:.75rem;color:var(--ink-faded);margin-top:.4rem}
 .pillar .hide .hs{display:block}
-.daymaster .gan{color:var(--seal)}
+/* the ten-god labels are plain, so that red on this tab is Fire; the day master keeps its red as a frame and on its label */
+#panel-bazi .pillar .god{color:var(--ink)}
+#panel-bazi .daymaster .god{color:var(--seal)}
+.daymaster .gan{width:fit-content;margin:0 auto;padding:0 .35em;outline:2px solid var(--seal)}
 .luckrow{display:flex;gap:.35rem;overflow-x:auto;padding:.2rem 0 .5rem;margin-bottom:.4rem}
 .luckrow .pillar{min-width:3.4rem;padding:.4rem .2rem;flex:0 0 auto}
 .luckrow .pillar .gan,.luckrow .pillar .zhi{font-size:1.25rem}
@@ -133,6 +144,23 @@ pre.extras .gl{font-size:.85em}
 .zwcenter .who{font-size:1.15rem;font-weight:700}
 .zwcenter .meta{font-size:.8rem;color:var(--ink-faded)}
 .zwcenter .bureau{font-size:1rem;color:var(--seal);font-weight:700}
+/* ---- the color code (variables at the top; tint.js decides what gets a class) ---- */
+.e-wood{color:var(--wood)} .e-fire{color:var(--fire)} .e-earth{color:var(--earth)} .e-water{color:var(--water)} .e-air{color:var(--air)}
+.e-metal{color:var(--metal);background:var(--metal-bg);border-radius:2px}
+.a-flow{color:var(--flow)} .a-tense{color:var(--tense)}
+.hua{display:inline-block;padding:0 .25em;line-height:1.35;border:1px solid;border-radius:3px;white-space:nowrap}
+.hua-lu{color:var(--lu);background:var(--lu-bg)} .hua-quan{color:var(--quan);background:var(--quan-bg)}
+.hua-ke{color:var(--ke);background:var(--ke-bg)} .hua-ji{color:var(--ji);background:var(--ji-bg)}
+body.gloss .hua .gl{color:inherit}
+/* in the flying table every star has a label: color and an underline are enough there */
+#zwFlyOut td .hua{background:none;border:0;border-bottom:2px solid;border-radius:0;padding:0}
+/* the silver ground stays inside its own line, clear of the letters above it */
+.pillar .gan .e-metal,.pillar .zhi .e-metal{display:inline-block;line-height:1.15}
+/* the key is drawn by the style sheet, so it is not part of the page's text and is never copied along with a chart */
+.colorkey{user-select:none;-webkit-user-select:none;font-size:.75rem;color:var(--ink-faded);margin:0 0 .7rem}
+.colorkey i{display:inline-block;font-style:normal;margin-right:.7em;padding:0 .15em;white-space:nowrap}
+.colorkey i::before{content:attr(data-k)}
+.e-metal,.hua{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .errbox{border:1px solid var(--seal);color:var(--seal);padding:.6rem .8rem;font-size:.88rem;margin:.8rem 0;display:none}
 footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
        font-size:.75rem;color:var(--ink-faded)}
@@ -218,6 +246,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 </nav>
 
 <section role="tabpanel" id="panel-western">
+  <p class="colorkey" role="img" aria-label="Color key: fire, earth, air and water signs; flowing aspects gold, tense aspects wine red" hidden><i class="e-fire" data-k="fire signs"></i><i class="e-earth" data-k="earth signs"></i><i class="e-air" data-k="air signs"></i><i class="e-water" data-k="water signs"></i><i class="a-flow" data-k="flowing aspects"></i><i class="a-tense" data-k="tense aspects"></i></p>
   <div id="wheel" style="max-width:420px;margin:0 auto .6rem"></div>
   <table id="planetTable">
     <thead><tr><th>Body</th><th>Position</th><th class="num">Longitude</th><th>House</th></tr></thead>
@@ -249,6 +278,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 </section>
 
 <section role="tabpanel" id="panel-bazi" hidden>
+  <p class="colorkey" role="img" aria-label="Color key: wood green, fire red, earth brown, metal grey, water blue" hidden><i class="e-wood" data-k="Wood"></i><i class="e-fire" data-k="Fire"></i><i class="e-earth" data-k="Earth"></i><i class="e-metal" data-k="Metal"></i><i class="e-water" data-k="Water"></i></p>
   <div class="pillars" id="pillarsOut"></div>
   <div id="luckOut"></div>
   <pre class="extras" id="baziExtra"></pre>
@@ -262,6 +292,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 </section>
 
 <section role="tabpanel" id="panel-jyotish" hidden>
+  <p class="colorkey" role="img" aria-label="Color key: fire, earth, air and water signs" hidden><i class="e-fire" data-k="fire signs"></i><i class="e-earth" data-k="earth signs"></i><i class="e-air" data-k="air signs"></i><i class="e-water" data-k="water signs"></i></p>
   <div class="btnrow" style="margin-top:0"><button id="jyStyleBtn">Chart style: North ◇</button></div>
   <div class="jycharts">
     <div id="rasiOut"></div>
@@ -328,6 +359,7 @@ footer{margin-top:2rem;border-top:1px solid var(--rule);padding-top:.6rem;
 <script src="core-west.js?v=4"></script>
 <script src="core-chinese.js?v=8"></script>
 <script src="core-jyotish.js?v=5"></script>
-<script src="app.js?v=37"></script>
+<script src="tint.js?v=1"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
